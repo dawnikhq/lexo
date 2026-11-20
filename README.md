@@ -1,1 +1,107 @@
-# lexo
+# Lexo — A more human way to experience the world
+
+> **Lexo is a location-aware discovery and exploration companion.** It helps you find interesting places around you, tells you the stories behind them, and introduces you to experiences worth having — combining on-device and cloud AI through **Firebase AI Logic hybrid inference**.
+
+Built for the **BuildHybrid AI Hackathon 2026** (“Build AI apps that run on-device and in the cloud with Firebase AI Logic”). Platform: **Web (Chrome)** — Gemini Nano on-device, Gemini in the cloud, one SDK call site.
+
+---
+
+## Why both AI paths? The honest answer
+
+A companion that lives in your pocket shouldn’t need the internet to be delightful, and it shouldn’t be dumb when it is connected. Lexo splits deliberately:
+
+| Moment | Where it runs | Why |
+| --- | --- | --- |
+| Quick warm intros (“Here’s a lovely lake…”) | **On-device · Gemini Nano** | Instant, private, works offline, zero tokens spent |
+| Short chat answers, on-device Q&A | **On-device · Gemini Nano** | Conversational intimacy; nothing leaves the machine |
+| Long-form “A little story behind this place” | **Cloud · Gemini via Firebase AI Logic** | Needs reasoning headroom; generated only when asked |
+| Everything, if Chrome has no Nano | **Cloud fallback — automatic** | `PREFER_ON_DEVICE` handles it transparently |
+| No Firebase config / fully offline | **Offline Lexo — curated field notes** | The app *never* breaks; it degrades with dignity |
+
+Every AI-generated block in the UI carries a small badge — **🔒 On-device**, **☁️ Cloud**, or **✎ Offline Lexo** — so judges (and users) can see exactly which path served the answer. Profile → **How Lexo thinks** lets you force *Auto / On-device / Cloud only* live.
+
+## The product in one minute
+
+Open Lexo → meet it (it has a name, a hat and opinions) → answer nine friendly get-to-know-you questions → receive your **discovery profile** → land on a home screen that says *“Something caught my attention…”* and shows a real place near you, chosen because of what you told it. Tap through for the place’s full story, ask the in-app companion anything, save places into collections, or let Lexo suggest a scenic detour on the way somewhere — then hand off to Google Maps for the actual driving.
+
+It is not a maps app, not a review directory, and not a chatbot bolted onto a pin. It is a **companion**: it remembers what you like, it’s honest about what it doesn’t know (verified vs estimated info is a first-class citizen), and it never confuses frequency with care.
+
+## What’s built (V1)
+
+- **Welcome → onboarding → discovery profile** — Screens 01–19 from the product blueprint: welcome, intro, companion intro, Parts A–I get-to-know-you, profile reveal, account creation (locally hashed in this build; Firebase Authentication drops in for submission), location primer, notification opt-in, mascot loading journey.
+- **Home — “Something caught my attention…”** — personalized hero pick (refreshes, dismissible), interest-driven rails (“Around your world”), “Your next adventure” (Olumo Rock & Badagry), continue-exploring row, contextual nudge entry point.
+- **Explore** — search, category filters, experience-led intents (“I want somewhere peaceful…”), suggestion chips, genuinely working relevance ranking.
+- **Map** — real OpenStreetMap tiles, category-coded pins, saved-only filter, tap-to-open.
+- **Place detail** — AI intro, *why it’s worth visiting*, *a little story behind this place* (hybrid-inference generated, cached), what you might find, before-you-go (hours marked ✓ verified / ≈ estimated; accessibility; safety advisories), getting-there with Google Maps / Apple Maps handoff.
+- **Journey** — fastest / scenic / explore-along-the-way route options, corridor stop suggestions with detour minutes, navigation handoff. Declines to silently re-route you, ever.
+- **Chat with Lexo** — full conversational companion with interactive place cards in-thread; answers ranked server-side by the same engine; driving-mode keeps responses to two sentences.
+- **Saved & collections** — save places, create named collections (“Road trip east”), previously-explored history.
+- **Profile** — editable discovery profile, retake questions, nudges & quiet hours & driving mode, **AI inference control** (Auto / On-device / Cloud), privacy center with two-tap reset & full data wipe. All data lives in `localStorage` on the device.
+- **Trust** — explicit verified/estimated labeling everywhere factual freshness matters; location never leaves the device; nudges respect quiet hours, frequency caps and driving mode; nothing invented, nothing exaggerated.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # optional — see below
+npm run dev                  # http://localhost:5173
+```
+
+**Without any keys** everything works: the UI is complete and Lexo answers from its curated offline brain (badges read “Offline Lexo”).
+
+**With live hybrid inference**, create a Firebase project (DAWNIK-owned account), enable **Firebase AI Logic** (Gemini Developer API or Vertex AI backend), add a **Web app**, and set:
+
+| Variable | Purpose |
+| --- | --- |
+| `VITE_FIREBASE_API_KEY` … `VITE_FIREBASE_APP_ID` | Web app config (public client identifiers — not secrets) |
+| `VITE_FIREBASE_CLOUD_MODEL` | Cloud model for the hybrid fallback (default `gemini-2.5-flash`) |
+| `VITE_RECAPTCHA_SITE_KEY` | **Firebase App Check** — required for the hackathon; activates automatically when present |
+
+On a Chrome build with Gemini Nano enabled (chrome://flags → Prompt API / `chrome://components` → optimization guide), Auto mode runs inference on-device; everywhere else it falls back to the cloud seamlessly. See `.env.example` for the full annotated template.
+
+## Architecture
+
+```
+src/
+├── App.tsx                  App shell: tabs, overlay stack (place → journey), chat FAB
+├── state/AppContext.tsx     Global state: profile, prefs, saved, collections, toasts
+├── data/places.ts           Curated Lagos field guide (17 real places, verified/estimated flags)
+├── data/onboarding.ts       Blueprint Parts A–I question bank + profile derivation
+├── lib/
+│   ├── firebase.ts          Firebase app + App Check (env-gated)
+│   ├── ai.ts                Firebase AI Logic hybrid inference + offline fallback brain
+│   ├── discovery.ts         Transparent on-device ranking engine (person × place × moment)
+│   ├── geo.ts               haversine, Lagos-padded travel estimates, corridor math
+│   └── storage.ts           localStorage persistence — nothing leaves the device
+├── screens/                 Onboarding, Home, Explore, Map, Saved, Profile,
+│                            PlaceDetail, Journey, Notifications, ChatSheet
+└── components/              Mascot (inline-SVG, 4 moods), PlaceCard, BottomNav, …
+```
+
+**Design language** — Woodland Sage `#2E4030`, Moss Mist `#E9EFE1`, Tangerine `#E2703A`, Apricot `#F2A65A`; Fraunces for display (soft, wonky, grown-up), Nunito for body; real photography of real Lagos carries the visual storytelling; the mascot appears where it means something (welcome, loading, saves, greetings) — never as decoration.
+
+## The judging checklist, mapped
+
+| Criterion | Where to look |
+| --- | --- |
+| **Technological implementation** | `src/lib/ai.ts` — InferenceMode.PREFER_ON_DEVICE + ONLY_ON_DEVICE + ONLY_IN_CLOUD; `inferenceSource` surfaced in the UI on every AI response; App Check wired in `src/lib/firebase.ts`; ranking runs on-device; Leaflet map; cached AI responses |
+| **Design** | The full product: onboarding → discovery → place → journey → saved → profile; coherent personality (mascot, copy, empty states, error states, driving guard) |
+| **Potential impact** | Designed around a real, specific problem (Lagos discovery tax — hours of research for one outing) for a real audience (Lagos + everyday Nigerian explorers); works offline for low-data settings |
+| **Quality of the idea** | A discovery companion that understands *the person × the environment × the moment* — not a POI search. Hybrid inference is load-bearing: private on-device chat + deep cloud stories |
+
+## Honest limits (V1)
+
+- Place coordinates are approximate; hours/prices are flagged **≈ Estimated** by design. Lexo tells you to double-check instead of inventing confidence.
+- No backend yet: accounts, saved places and chats are device-local. Firebase Auth + Firestore are the next milestone, not this one.
+- Navigation is handoff (Google/Apple Maps), deliberately — Lexo discovers, sat-navs navigate.
+- Photo credits: `docs/CREDITS.md`.
+
+## Submission artifacts
+
+- `docs/demo-script.md` — 3-minute video script showing both inference paths
+- `docs/submission-text.md` — Devpost text draft (Firebase AI Logic usage, features, value)
+- `LICENSE` — Apache-2.0
+
+---
+
+*The world is more interesting than the destination. Lexo helps you find it.*

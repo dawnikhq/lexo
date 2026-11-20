@@ -1,0 +1,19 @@
+{
+  "name": "Lexo — A more human way to experience the world",
+  "short_name": "Lexo",
+  "description": "A location-aware discovery companion that finds interesting places near you and tells you the stories behind them.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF7EF",
+  "theme_color": "#2E4030",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

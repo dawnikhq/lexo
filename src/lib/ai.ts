@@ -1,0 +1,314 @@
+// Lexo's voice, routed through Firebase AI Logic hybrid inference.
+//
+//   Auto mode  → PREFER_ON_DEVICE: Gemini Nano in Chrome when available
+//                (fast, private, offline-capable), automatic cloud fallback.
+//   On-device  → ONLY_ON_DEVICE:   never leaves the machine. Throws if Nano absent.
+//   Cloud      → ONLY_IN_CLOUD:    Gemini via Firebase AI Logic (deeper stories).
+//
+// Every response carries its provenance (on-device | cloud | offline) so the
+// UI — and hackathon judges — can see exactly which path served it.
+
+import {
+  getAI,
+  getGenerativeModel,
+  GoogleAIBackend,
+  InferenceMode,
+  type GenerativeModel,
+} from 'firebase/ai';
+import { getFirebaseApp, ensureAppCheck, isFirebaseConfigured, CLOUD_MODEL } from './firebase';
+import { aiCacheGet, aiCacheSet, loadSaved } from './storage';
+import { rankPlaces } from './discovery';
+import { PLACE_MAP } from '../data/places';
+import { estimateDrive, haversineKm } from './geo';
+import type { AiMode, AiSource, DiscoveryProfile, Place, Prefs, ChatMessage } from '../types';
+
+export interface LexoAnswer {
+  text: string;
+  source: AiSource;
+  /** Interactive recommendation payload for chat cards. */
+  placeIds?: string[];
+}
+
+/* ── Persona ───────────────────────────────────────────────────────────── */
+
+const PERSONA = `You are Lexo — a location-aware discovery companion. You communicate like a knowledgeable, curious friend: direct, warm, occasionally cheeky, never gushing, never a lecturer.
+Rules you never break:
+- Keep answers short. Two to four sentences for quick questions; at most ~180 words for stories.
+- Never invent facts about a place. Use only the facts provided to you. If something is uncertain (hours, prices, access), say plainly that it should be double-checked.
+- Never exaggerate splendour; one "lovely" is plenty. No bullet-pointed encyclopedia tone.
+- No markdown headings or bold. Plain sentences, calm punctuation.
+- If the user may be driving, keep it to a couple of sentences and tell them to keep their eyes on the road.
+- If asked what you are: you're Lexo, not a generic chatbot — you help people notice interesting places and stories around them.`;
+
+function profileSummary(p: DiscoveryProfile): string {
+  if (!p.onboardingCompleted) return 'New user; no profile yet. Keep it broad and welcoming.';
+  const bits: string[] = [];
+  if (p.attention.length) bits.push(`attention: ${p.attention.join(', ')}`);
+  if (p.experiencesWanted.length) bits.push(`wants: ${p.experiencesWanted.join(', ')}`);
+  if (p.placeTypes.length) bits.push(`gravitates to: ${p.placeTypes.join(', ')}`);
+  if (p.values.length) bits.push(`values: ${p.values.join(', ')}`);
+  if (p.adventurousness) bits.push(`style: ${p.adventurousness}`);
+  if (p.note) bits.push(`their words: ${p.note}`);
+  return bits.join(' | ');
+}
+
+function placeFacts(place: Place): string {
+  const conf = (c: 'verified' | 'estimated') => (c === 'verified' ? 'well-documented' : 'ESTIMATED — treat as approximate');
+  return [
+    `Place: ${place.name} (${place.area}).`,
+    `Known/verified facts: ${place.why}`,
+    `What visitors may find: ${place.whatYouMightFind.join('; ')}.`,
+    `Hours: ${place.hours} [${conf(place.hoursConfidence)}].`,
+    `Accessibility: ${place.accessibility}. Safety: ${place.safety}.`,
+    `Good to know: ${place.goodToKnow} [visit logistics are ${conf('estimated')}].`,
+    `Best for: ${place.bestFor.join('; ')}. Suggested time: ${place.suggestedDuration}.`,
+  ].join('\n');
+}
+
+/* ── Model factory (cached per mode) ─────────────────────────────────────── */
+
+const modelCache = new Map<string, GenerativeModel>();
+
+function getModel(mode: AiMode): GenerativeModel | null {
+  const fb = getFirebaseApp();
+  if (!fb) return null;
+  ensureAppCheck(fb);
+  const cacheKey = mode;
+  const cached = modelCache.get(cacheKey);
+  if (cached) return cached;
+
+  const ai = getAI(fb, { backend: new GoogleAIBackend() });
+  let model: GenerativeModel;
+  if (mode === 'cloud') {
+    model = getGenerativeModel(ai, { model: CLOUD_MODEL });
+  } else {
+    const hybridMode = mode === 'on_device' ? InferenceMode.ONLY_ON_DEVICE : InferenceMode.PREFER_ON_DEVICE;
+    model = getGenerativeModel(ai, {
+      mode: hybridMode,
+      inCloudParams: { model: CLOUD_MODEL },
+    });
+  }
+  modelCache.set(cacheKey, model);
+  return model;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('Lexo timed out')), ms);
+    promise.then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
+
+async function ask(prompt: string, mode: AiMode): Promise<LexoAnswer> {
+  if (!isFirebaseConfigured) throw new Error('Firebase not configured');
+  const model = getModel(mode);
+  if (!model) throw new Error('Firebase not configured');
+  const result = await withTimeout(
+    model.generateContent(prompt),
+    mode === 'cloud' ? 30_000 : 22_000,
+  );
+  const text = result.response.text().trim();
+  const source = result.response.inferenceSource === 'on_device' ? 'on_device' : 'cloud';
+  return { text, source };
+}
+
+/* ── Public API ────────────────────────────────────────────────────────── */
+
+function getCached(key: string, ttlMs: number): LexoAnswer | null {
+  const raw = aiCacheGet(key, ttlMs);
+  if (!raw) return null;
+  try {
+    const o = JSON.parse(raw) as { t: string; s: AiSource };
+    return { text: o.t, source: o.s };
+  } catch {
+    return null;
+  }
+}
+function setCached(key: string, a: LexoAnswer) {
+  aiCacheSet(key, JSON.stringify({ t: a.text, s: a.source }));
+}
+
+/** One-to-two-sentence warm intro for a place. Used on cards and detail. */
+export async function getPlaceIntro(place: Place, profile: DiscoveryProfile, mode: AiMode): Promise<LexoAnswer> {
+  const key = `intro:${place.id}:${mode}:${profile.updatedAt || 0}`;
+  const cached = getCached(key, 30 * 60 * 1000);
+  if (cached) return cached;
+  try {
+    const prompt = `${PERSONA}\n\nPerson: ${profileSummary(profile)}\n\n${placeFacts(place)}\n\nWrite the two-sentence introduction you'd give this person about this place. Address them as 'you'. No preamble, no quotes around it.`;
+    const answer = await ask(prompt, mode);
+    setCached(key, answer);
+    return answer;
+  } catch {
+    return { text: place.shortIntro, source: 'offline' };
+  }
+}
+
+/** The "A little story behind this place" section — longest-form output Lexo produces. */
+export async function getPlaceStory(place: Place, profile: DiscoveryProfile, mode: AiMode): Promise<LexoAnswer> {
+  const key = `story:${place.id}:${mode}:${profile.updatedAt || 0}`;
+  const cached = getCached(key, 60 * 60 * 1000);
+  if (cached) return cached;
+  try {
+    const prompt = `${PERSONA}\n\nPerson: ${profileSummary(profile)}\n\n${placeFacts(place)}\n\nTell this person the story of this place in your own words — roughly 150–200 words. Blend the documented history with what a curious friend would actually say out loud. Stay strictly inside the facts above; where something is estimated, one honest clause ("worth checking before you go") is enough. Do not use headers.`;
+    const answer = await ask(prompt, mode);
+    setCached(key, answer);
+    return answer;
+  } catch {
+    return { text: place.story, source: 'offline' };
+  }
+}
+
+/** Conversational turn. Maintains its own fallback discussion layer. */
+export async function chatWithLexo(
+  history: ChatMessage[],
+  userText: string,
+  ctx: { placeId?: string | null; profile: DiscoveryProfile; prefs: Prefs; ref: { lat: number; lng: number } },
+): Promise<LexoAnswer> {
+  const recs = maybeRecommendations(userText, ctx.profile, ctx.prefs, ctx.ref);
+  const place = ctx.placeId ? PLACE_MAP[ctx.placeId] : null;
+
+  if (!isFirebaseConfigured) return offlineChatReply(userText, { ...ctx, place });
+
+  const recent = history
+    .slice(-8)
+    .map((m) => `${m.role === 'user' ? 'Person' : 'Lexo'}: ${m.text}`)
+    .join('\n');
+
+  const driving = ctx.prefs.notifications.drivingMode || /\b(driving|on the road|in (the|my) car|at the wheel)\b/i.test(userText);
+
+  const prompt = `${PERSONA}\n\nPerson profile: ${profileSummary(ctx.profile)}\nThey are near: ${ctx.ref.lat.toFixed(3)}, ${ctx.ref.lng.toFixed(3)}.\n${place ? `\nCurrent place context:\n${placeFacts(place)}\n` : ''}\nConversation so far:\n${recent || '(beginning)'}\n\nPerson: ${userText}\nLexo:${driving ? '\n(They may be driving — two short sentences max, no lists, no thinking prompts.)' : ''}`;
+
+  try {
+    const answer = await ask(prompt, ctx.prefs.aiMode);
+    return { ...answer, placeIds: recs?.ids };
+  } catch {
+    const fallback = offlineChatReply(userText, { ...ctx, place });
+    return { ...fallback, placeIds: recs?.ids ?? fallback.placeIds };
+  }
+}
+
+/* ── Interactive recommendation hook ─────────────────────────────────────── */
+
+function maybeRecommendations(
+  text: string,
+  profile: DiscoveryProfile,
+  prefs: Prefs,
+  ref: { lat: number; lng: number },
+): { ids: string[] } | null {
+  if (!/\b(somewhere|anywhere|where (can|should)|recommend|suggest|find me|take me|go (to|somewhere)|places? (to|for|near|around)|afternoon|weekend|date|with (my )?(kids|family|friends)|chill|hang out)\b/i.test(text)) {
+    return null;
+  }
+  const picks = rankPlaces(profile, prefs, ref, { limit: 3, includeAdventure: false });
+  return picks.length ? { ids: picks.map((p) => p.id) } : null;
+}
+
+/* ── Offline brain (curated, honest, always on) ─────────────────────────── */
+
+const STOP_WORDS = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'of', 'is', 'it', 'in', 'on', 'for', 'with', 'me', 'my', 'i', 'you', 'your', 'what', 'where', 'how', 'are', 'there']);
+
+function offlineChatReply(
+  userText: string,
+  ctx: { placeId?: string | null; profile: DiscoveryProfile; prefs: Prefs; ref: { lat: number; lng: number }; place?: Place | null },
+): LexoAnswer {
+  const q = userText.toLowerCase();
+  const { profile, prefs, ref } = ctx;
+  const place = ctx.place ?? (ctx.placeId ? PLACE_MAP[ctx.placeId] : null);
+
+  const tokens = new Set(q.split(/[^a-z]+/).filter((t) => t.length > 2 && !STOP_WORDS.has(t)));
+
+  const named = Object.values(PLACE_MAP).find((p) =>
+    p.name.toLowerCase().split(/[\s()—-]+/).filter((w) => w.length > 4).some((w) => tokens.has(w)),
+  );
+
+  const top = (n = 3) => rankPlaces(profile, prefs, ref, { limit: n, includeAdventure: /\b(adventure|trip|day out|far)\b/i.test(q) });
+
+  if (/\b(who|what) are you\b/.test(q)) {
+    return {
+      source: 'offline',
+      text: "I'm Lexo — your discovery companion. I notice the places, stories and pockets of Lagos you'd otherwise drive past. Ask me for somewhere peaceful, somewhere beautiful, or somewhere with a story, and I'll earn my keep.",
+    };
+  }
+  if (/(driv|on the road|in (the|my) car|at the wheel)/.test(q)) {
+    return {
+      source: 'offline',
+      text: "Then eyes on the road — I'll keep it short. There's a lovely Lekki Conservation Centre roughly towards the east if you're heading your usual direction. For anything longer, wait until you're parked.",
+    };
+  }
+  if (/\b(hours?|open|closing|price|ticket|fee|cost)\b/.test(q) && place) {
+    return {
+      source: 'offline',
+      text: `Honest answer: I'd be guessing if I gave you exact hours or prices — Lagos venues change them often. ${place.hours}. Always worth a quick check before you go; I'd rather say that than send you to locked gates.`,
+    };
+  }
+  if (named) {
+    const km = haversineKm(ref, named);
+    return {
+      source: 'offline',
+      placeIds: [named.id],
+      text: `Ah, ${named.name}. ${named.shortIntro} It's about ${km < 10 ? km.toFixed(1) : Math.round(km)} km from you — roughly ${estimateDrive(km).replace('≈ ', '')}. Want its story, or the practical bits?`,
+    };
+  }
+  if (/(peace|quiet|calm|relax|chill)/.test(q)) {
+    const picks = top(3);
+    return {
+      source: 'offline',
+      placeIds: picks.slice(0, 3).map((p) => p.id),
+      text: "Three properly calm options. Muri Okunola Park for a small dose, Lufasi or Jhalobia if you have more time — each one quieter than the last.",
+    };
+  }
+  if (/\b(beautiful|photo|picture|view|scenic|sunset)\b/.test(q)) {
+    const picks = rankPlaces(profile, prefs, ref, { limit: 6 }).filter((p) => p.experiences.includes('photo') || p.categories.includes('scenic') || p.categories.includes('beaches')).slice(0, 3);
+    return {
+      source: 'offline',
+      placeIds: picks.map((p) => p.id),
+      text: "Bring the camera. These three will not disappoint — golden hour at the beaches, the bridge at dusk, and Nike Art Centre any time the light is good inside.",
+    };
+  }
+  if (/\b(family|kids|children)\b/.test(q)) {
+    const picks = rankPlaces(profile, prefs, ref, { limit: 12 }).filter((p) => p.experiences.includes('family')).slice(0, 3);
+    return {
+      source: 'offline',
+      placeIds: picks.map((p) => p.id),
+      text: "Family-wise, you want space and something to wonder at. Oniru by day, Lekki Conservation Centre if they're brave, Lufasi if they're smaller.",
+    };
+  }
+  if (/\b(learn|history|story|stories|museum|old)\b/.test(q)) {
+    const picks = rankPlaces(profile, prefs, ref, { limit: 12 }).filter((p) => p.experiences.includes('learn') || p.categories.includes('history')).slice(0, 3);
+    return {
+      source: 'offline',
+      placeIds: picks.map((p) => p.id),
+      text: "Oh, now you're speaking my language. Freedom Park and the National Museum tell Lagos' biggest stories; Olumo Rock, if you fancy the long version with a climb attached.",
+    };
+  }
+  if (/\b(near|around|close|here|somewhere|anywhere|afternoon|weekend|go)\b/.test(q)) {
+    const picks = top(3);
+    return {
+      source: 'offline',
+      placeIds: picks.map((p) => p.id),
+      text: "Here's where my attention keeps landing. Any of these works; tap one and I'll tell you why I chose it.",
+    };
+  }
+  if (/\b(save|saved|bookmark)\b/.test(q)) {
+    const saved = loadSaved().length;
+    return {
+      source: 'offline',
+      text: saved === 0
+        ? "You haven't saved anything yet — tap the bookmark on any place or card and I'll keep it safe for you."
+        : `You've saved ${saved} place${saved === 1 ? '' : 's'} so far — they're waiting in the Saved tab whenever you need them.`,
+    };
+  }
+  if (/\b(help|what can you do)\b/.test(q)) {
+    return {
+      source: 'offline',
+      text: "I can point you to somewhere peaceful, somewhere beautiful, somewhere with a story — or somewhere to take the family. I can also save places, plan a detour along your route, and tell you the tale behind most things you'll drive past. Ask freely.",
+    };
+  }
+  return {
+    source: 'offline',
+    text: "I might be on my offline brain right now, but I never run dry on Lagos. Ask me for somewhere peaceful, beautiful, or full of history — or name a place and I'll tell you its story.",
+  };
+}
+

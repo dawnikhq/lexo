@@ -1,0 +1,113 @@
+export type PlaceCategory =
+  | 'nature'
+  | 'beaches'
+  | 'culture'
+  | 'history'
+  | 'scenic'
+  | 'recreation';
+
+export type ExperienceTag =
+  | 'peaceful'
+  | 'learn'
+  | 'scenic'
+  | 'photo'
+  | 'family'
+  | 'friends'
+  | 'adventure'
+  | 'different';
+
+export type Confidence = 'verified' | 'estimated';
+
+export interface Place {
+  id: string;
+  name: string;
+  area: string;
+  lat: number;
+  lng: number;
+  categories: PlaceCategory[];
+  experiences: ExperienceTag[];
+  /** Lexo-voice, two sentences max. Safe to say out loud. */
+  shortIntro: string;
+  /** Third-person, what makes it worth the trip. */
+  why: string;
+  /** Lexo-voice long-form story used as the offline fallback (and cloud seed). */
+  story: string;
+  whatYouMightFind: string[];
+  bestFor: string[];
+  suggestedDuration: string;
+  hours: string;
+  hoursConfidence: Confidence;
+  accessibility: string;
+  safety: string;
+  goodToKnow: string;
+  /** Facts that are well documented (history, geology) vs things that change (hours, prices). */
+  historicalConfidence: Confidence;
+  image: string;
+  imageAlt: string;
+  imageCredit: string;
+  gem?: boolean;
+  /** Far enough that it belongs in "Your next adventure". */
+  adventure?: boolean;
+}
+
+export type AiSource = 'on_device' | 'cloud' | 'offline';
+export type AiMode = 'auto' | 'on_device' | 'cloud';
+
+export type ChatRole = 'user' | 'lexo';
+
+export interface ChatMessage {
+  id: string;
+  role: ChatRole;
+  text: string;
+  /** Present on Lexo messages — how the answer was produced. */
+  source?: AiSource;
+  /** Optional interactive recommendation payload rendered as cards. */
+  placeIds?: string[];
+  ts: number;
+}
+
+export interface SavedPlace {
+  id: string;
+  savedAt: number;
+  collectionIds: string[];
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
+export interface DiscoveryProfile {
+  name: string;
+  onboardingCompleted: boolean;
+  attention: string[];
+  experiencesWanted: string[];
+  placeTypes: string[];
+  values: string[];
+  adventurousness: string;
+  distancePref: string;
+  company: string[];
+  needs: string[];
+  note: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface NotificationPrefs {
+  enabled: boolean;
+  nudgesToday: string; // 'YYYY-MM-DD:count'
+  frequency: 'good-stuff' | 'sparingly';
+  quietStart: string; // '21:00'
+  quietEnd: string; // '07:30'
+  drivingMode: boolean;
+}
+
+export interface Prefs {
+  areaId: string;
+  aiMode: AiMode;
+  locationUsed: 'none' | 'device' | 'area';
+  deviceCoords: { lat: number; lng: number } | null;
+  dismissedIds: string[];
+  notifications: NotificationPrefs;
+}
