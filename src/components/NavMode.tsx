@@ -9,28 +9,10 @@ import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
 
-/* Base map: CARTO Voyager raster (OSM data, Google-style warm roads) — free, no key.
-   OSM standard raster as an automatic fallback if Voyager errors. */
-const STYLE_VOYAGER: maplibregl.StyleSpecification = {
+/* Base map: OpenStreetMap standard raster — free, no key, most widely reachable.
+   Esri World Street Map as automatic fallback (also free, no key, Google-like detail). */
+const STYLE_OSM: maplibregl.StyleSpecification = {
   version: 8,
-  sources: {
-    voyager: {
-      type: 'raster',
-      tiles: [
-        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-        'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-        'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-      ],
-      tileSize: 256,
-      attribution: '© OpenStreetMap contributors © CARTO',
-      maxzoom: 20,
-    },
-  },
-  layers: [{ id: 'voyager', type: 'raster', source: 'voyager' }],
-};
-const RASTER_FALLBACK: maplibregl.StyleSpecification = {
-  ...STYLE_VOYAGER,
   sources: {
     osm: {
       type: 'raster',
@@ -41,6 +23,19 @@ const RASTER_FALLBACK: maplibregl.StyleSpecification = {
     },
   },
   layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+};
+const RASTER_FALLBACK: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    esri: {
+      type: 'raster',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      attribution: 'Tiles © Esri, DeLorme, HERE — OSM contributors',
+      maxzoom: 19,
+    },
+  },
+  layers: [{ id: 'esri', type: 'raster', source: 'esri' }],
 };
 
 const bearingBetween = (a: LatLng, b: LatLng): number => {
@@ -115,7 +110,7 @@ export default function NavMode() {
     try {
       map = new maplibregl.Map({
         container: mapContainer.current,
-        style: STYLE_VOYAGER,
+        style: STYLE_OSM,
         center: [pos.lng, pos.lat],
         zoom: 15,
         pitch: 52,

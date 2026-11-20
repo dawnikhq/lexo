@@ -17,15 +17,15 @@ export default function MiniRouteMap({ from, to, destName, stopIds }: { from: La
       zoomControl: false, attributionControl: false, dragging: false,
       scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false,
     }).setView([to.lat, to.lng], 12);
-    const voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
-      maxZoom: 20, subdomains: 'abcd',
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
     });
     let tileErrors = 0;
-    voyager.on('tileerror', () => {
+    osm.on('tileerror', () => {
       tileErrors += 1;
-      if (tileErrors === 3) voyager.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+      if (tileErrors === 3) osm.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
     });
-    voyager.addTo(map);
+    osm.addTo(map);
     mapRef.current = map;
 
     const hereIcon = L.divIcon({ className: 'lexo-marker', html: '<div class="lexo-mini-here"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
@@ -55,7 +55,7 @@ export default function MiniRouteMap({ from, to, destName, stopIds }: { from: La
   return (
     <div className="relative mt-3 overflow-hidden rounded-2xl border border-ink/12 card-shadow">
       <div ref={containerRef} className="h-[150px] w-full bg-[#E8EDDF]" aria-label={`Route preview to ${destName}`} role="img" />
-      <div className="pointer-events-none absolute bottom-1.5 left-2 rounded-full bg-sage-950/70 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-honey/90 backdrop-blur">Route preview · © OpenStreetMap · CARTO</div>
+      <div className="pointer-events-none absolute bottom-1.5 left-2 rounded-full bg-sage-950/70 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-honey/90 backdrop-blur">Route preview · © OpenStreetMap</div>
       {failed && <div className="pointer-events-none absolute bottom-1.5 right-2 rounded-full bg-tangerine px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-sage-950">Offline route</div>}
     </div>
   );

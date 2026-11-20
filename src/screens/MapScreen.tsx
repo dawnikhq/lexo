@@ -30,21 +30,19 @@ export default function MapScreen() {
   useEffect(() => {
     if (!mapRef.current || leafletMap.current) return;
     const map = L.map(mapRef.current, { zoomControl: false, attributionControl: true }).setView([refPoint.lat, refPoint.lng], 12);
-    const voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
-      maxZoom: 20,
-      subdomains: 'abcd',
-      attribution: '© OpenStreetMap contributors © CARTO',
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors',
     });
     let tileErrors = 0;
-    voyager.on('tileerror', () => {
+    osm.on('tileerror', () => {
       tileErrors += 1;
       if (tileErrors === 3) {
-        voyager.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); // fall back to the OSM standard layer
-        voyager.options.attribution = '© OpenStreetMap contributors';
-        map.attributionControl?.setPrefix(false);
+        osm.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'); // Esri fallback — different host family
+        osm.options.attribution = 'Tiles © Esri, DeLorme, HERE — OSM contributors';
       }
     });
-    voyager.addTo(map);
+    osm.addTo(map);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     leafletMap.current = map;
     markersLayer.current = L.layerGroup().addTo(map);
