@@ -438,7 +438,7 @@ export default function Onboarding() {
             </button>
           </form>
           <p className="max-w-[38ch] text-[10.5px] font-semibold leading-relaxed text-ink-soft/80">
-            Demo build: your account lives only in this browser — nothing is transmitted. The submission build signs in with Firebase Authentication.
+            Demo build: your account lives only in this browser — nothing is transmitted.
           </p>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AppProvider, useApp } from './state/AppContext';
 import Onboarding from './screens/Onboarding';
 import Home from './screens/Home';
@@ -40,11 +40,21 @@ function readEntered(): boolean {
 }
 
 function Shell() {
-  const { onboarded, tab, overlays, chatOpen, openChat, activeTrip } = useApp();
+  const { onboarded, tab, overlays, chatOpen, openChat, activeTrip, authUser } = useApp();
   // The landing IS the front door (uber.com-style): every fresh visit shows the
   // website; one tap on "Open Lexo / Get started" enters the app for the rest of
   // the session (sessionStorage), so a reload mid-onboarding doesn't bounce you.
   const [entered, setEntered] = useState<boolean>(readEntered);
+  // Signing out hands you back the website — like signing out of uber.com.
+  const wasSignedIn = useRef(Boolean(authUser));
+  useEffect(() => {
+    const signedIn = Boolean(authUser);
+    if (wasSignedIn.current && !signedIn) {
+      try { window.sessionStorage.removeItem('lexo:entered'); } catch { /* private mode */ }
+      setEntered(false);
+    }
+    wasSignedIn.current = signedIn;
+  }, [authUser]);
   const enter = useCallback(() => {
     setEntered(true);
     try { window.sessionStorage.setItem('lexo:entered', '1'); } catch { /* private mode */ }
@@ -70,7 +80,7 @@ function Shell() {
       <div className="app-main">
         {!online && isFirebaseConfigured && (
           <div className="z-20 flex shrink-0 items-center justify-center gap-2 bg-tangerine px-4 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-sage-950">
-            Offline — Gemini Nano still has your back 🔒
+            You’re offline — Lexo still works 🔒
           </div>
         )}
 

@@ -51,7 +51,7 @@ const STEPS = [
 
 const STATS = [
   { value: String(TOTAL_PLACES), label: 'Curated Lagos gems, hand-picked' },
-  { value: '100%', label: 'On-device-first AI — hybrid when it needs the cloud' },
+  { value: '100%', label: 'Private by default — thinks on this device first' },
   { value: '0', label: 'Ads, sponsorships or paid placements — ever' },
   { value: '★4+', label: 'Only the highly-rated get Lexo’s voice' },
 ];
@@ -118,7 +118,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
           {/* Copy + the “go” widget */}
           <div className="lg:col-span-6">
             <p className="inline-flex items-center gap-2 rounded-full border border-apricot/70 bg-apricot-soft/30 px-3.5 py-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">
-              ✦ Built for BuildHybrid AI 2026 · Firebase AI Logic
+              ✦ Built for BuildHybrid AI 2026
             </p>
             <h1 className="mt-5 font-display text-[46px] font-black leading-[1.0] tracking-tight text-sage-950 sm:text-6xl xl:text-[72px]">
               Somewhere near you is a<br />
@@ -247,7 +247,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               {[
                 '✓ Verified history is marked ✓ Verified; anything that changes — hours, prices, access — is marked ≈ Estimated with “check before you go”.',
                 '✓ Gems are only ★4+ before Lexo’s voice interrupts your ride — cards for everything else, silence for the rest.',
-                '✓ Gemini Nano on your device handles it by default; the cloud only steps in when it truly helps (and tells you when it did).',
+                '✓ Lexo thinks on your phone by default; the cloud only steps in when it truly helps — and tells you when it did.',
               ].map((line) => (
                 <li key={line.slice(0, 24)} className="flex gap-2"><span aria-hidden className="mt-0.5 text-tangerine-deep">◆</span><span>{line.replace(/^✓\s*/, '')}</span></li>
               ))}
@@ -298,7 +298,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-honey font-display text-[19px] font-black text-sage-950">L</div>
                 <span className="font-display text-[22px] font-black text-honey">LEXO</span>
               </div>
-              <p className="mt-3 max-w-[36ch] text-[12px] font-semibold leading-relaxed">A more human way to experience the world — Location-aware discovery with hybrid on-device AI. Made in Lagos.</p>
+              <p className="mt-3 max-w-[36ch] text-[12px] font-semibold leading-relaxed">A more human way to experience the world — Location-aware discovery, private by default. Made in Lagos.</p>
             </div>
             <div className="md:col-span-2">
               <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Product</p>
@@ -310,12 +310,12 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               </ul>
             </div>
             <div className="md:col-span-3">
-              <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Under the hood</p>
+              <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Why it feels different</p>
               <ul className="mt-2.5 space-y-1.5 text-[12px] font-semibold">
-                <li>Firebase AI Logic — hybrid inference</li>
-                <li>Gemini Nano on-device, Gemini in the cloud</li>
-                <li>Firebase Auth + Firestore sync</li>
-                <li>Works offline — no network, no problem</li>
+                <li>Private by default — on your device first</li>
+                <li>Syncs across your phone and laptop</li>
+                <li>Works offline — Lagos networks don’t scare it</li>
+                <li>Verified vs estimated, always labelled</li>
               </ul>
             </div>
             <div className="md:col-span-3">
@@ -333,7 +333,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
             </div>
           </div>
           <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-honey/10 pt-6 text-[9.5px] font-semibold text-honey/50 sm:flex-row sm:items-center">
-            <p>© 2026 Lexo · Built for the Firebase BuildHybrid AI Hackathon · Imagery © respective owners (see docs/CREDITS.md)</p>
+            <p>© 2026 Lexo · Built for the BuildHybrid AI Hackathon · Imagery © respective owners (see docs/CREDITS.md)</p>
             <p className="uppercase tracking-[0.22em]">Done beats deployed</p>
           </div>
         </div>

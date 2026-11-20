@@ -3,19 +3,19 @@ import type { AiSource } from '../types';
 const MAP: Record<AiSource, { label: string; hint: string; className: string; icon: string }> = {
   on_device: {
     label: 'On-device',
-    hint: 'Gemini Nano on this browser — private, offline-capable',
+    hint: 'Private — thinks on this device, works offline',
     icon: '🔒',
     className: 'bg-sage-100 text-sage-800 border-sage-300',
   },
   cloud: {
     label: 'Cloud',
-    hint: 'Gemini via Firebase AI Logic — longer stories, bigger context',
+    hint: 'A little help from the cloud — longer stories, bigger context',
     icon: '☁️',
     className: 'bg-apricot-soft/40 text-tangerine-deep border-apricot',
   },
   offline: {
     label: 'Offline Lexo',
-    hint: 'Curated field notes — no network, no keys needed',
+    hint: 'Curated field notes — no network needed',
     icon: '✎',
     className: 'bg-parchment text-ink-soft border-ink/15',
   },

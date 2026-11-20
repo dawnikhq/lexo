@@ -97,7 +97,7 @@ export default function AuthDialog({ open, initialView = 'signup', onClose }: {
 
         {!isFirebaseConfigured && (
           <p className="mt-4 rounded-2xl border border-apricot/60 bg-apricot-soft/25 px-4 py-2.5 text-[11px] font-bold leading-snug text-tangerine-deep">
-            This build runs in demo mode — accounts live only in this browser. (Firebase connects the moment env is configured.)
+            This is a demo build — accounts live only in this browser. Nothing is uploaded.
           </p>
         )}
 

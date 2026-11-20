@@ -51,7 +51,7 @@ export default function Sidebar() {
           </svg>
           Ask Lexo anything
         </button>
-        <p className="mt-2 px-1 text-[9px] font-bold leading-relaxed text-ink-soft/80">Hybrid inference — Gemini Nano on-device, Gemini in the cloud. You’ll see which answered.</p>
+        <p className="mt-2 px-1 text-[9px] font-bold leading-relaxed text-ink-soft/80">Always one tap away — places, stories and your next move.</p>
       </div>
 
       {/* Footer */}
@@ -60,7 +60,7 @@ export default function Sidebar() {
           {authUser?.email ? authUser.email : profile.name ? `Exploring as ${profile.name.split(' ')[0]}` : 'Curious Explorer'}
         </p>
         <div className="mt-1.5 flex items-center justify-between gap-2">
-          <p className="text-[9px] font-semibold text-ink-soft/60">{isFirebaseConfigured ? 'Firebase connected' : 'Demo mode · works offline'}</p>
+          <p className="text-[9px] font-semibold text-ink-soft/60">{isFirebaseConfigured ? 'Synced across your devices' : 'Demo mode · works offline'}</p>
           {authUser && (
             <button
               onClick={() => { void signOut().then(() => toast('Signed out — your world stays on this device', '👋')); }}

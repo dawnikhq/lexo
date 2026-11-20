@@ -209,7 +209,7 @@ export default function Profile() {
           <section className="mt-4 rounded-3xl border border-ink/10 bg-cream p-4">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-sage-800">Account & cloud</p>
             {!isFirebaseConfigured ? (
-              <p className="mt-2 text-[11px] font-semibold leading-snug text-ink-soft">Demo mode — your account, saved places and field notes live in this browser only. Firebase is wired and ready for the submission build (see <span className="font-bold text-sage-900">docs/firebase-setup.md</span>).</p>
+              <p className="mt-2 text-[11px] font-semibold leading-snug text-ink-soft">Demo mode — your account, saved places and field notes live only in this browser. Sign in to carry them across your devices.</p>
             ) : app.authUser ? (
               <div className="mt-2">
                 <div className="flex items-center gap-3">
@@ -271,8 +271,8 @@ export default function Profile() {
           {/* AI inference — the hybrid control */}
           <section className="mt-4 rounded-3xl border border-apricot/50 bg-apricot-soft/15 p-4">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">🧠 How Lexo thinks</p>
-            <p className="mt-1 text-[11px] font-semibold leading-snug text-ink-soft">Lexo runs on <span className="font-extrabold text-sage-900">Firebase AI Logic hybrid inference</span> — Gemini Nano on this device when Chrome supports it, Gemini in the cloud when it doesn’t (or when a story needs more room).</p>
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Inference mode">
+            <p className="mt-1 text-[11px] font-semibold leading-snug text-ink-soft">Lexo thinks on this device whenever it can — your words never leave your phone. When a story needs more room, it asks the cloud instead — and the small badge on every answer tells you which one spoke.</p>
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Thinking mode">
               {([
                 { id: 'auto', label: 'Auto', sub: 'On-device first' },
                 { id: 'on_device', label: 'On-device', sub: 'Never leaves' },
@@ -290,7 +290,7 @@ export default function Profile() {
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-[9px] font-semibold text-ink-soft/85">{aiModeLabel(prefs.aiMode)} · {isFirebaseConfigured ? 'Firebase AI Logic connected via env config' : 'No Firebase config in this build — curated offline brain active'}</p>
+            <p className="mt-2 text-[9px] font-semibold text-ink-soft/85">{aiModeLabel(prefs.aiMode)} · {isFirebaseConfigured ? 'Ready across your devices' : 'Works fully offline — curated Lexo brain'}</p>
           </section>
 
           {/* Privacy & data */}
@@ -326,7 +326,7 @@ export default function Profile() {
           <footer className="mt-5 flex flex-col items-center gap-1.5 text-center">
             <Mascot mood="welcome" size={44} still />
             <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft/60">Lexo v0.1 · A more human way to experience the world</p>
-            <p className="max-w-[38ch] text-[9px] font-semibold leading-relaxed text-ink-soft/60">Built for the BuildHybrid AI Hackathon. Firebase AI Logic hybrid inference — Gemini Nano on-device, Gemini in the cloud. Imagery © respective owners; see docs/CREDITS.md.</p>
+            <p className="max-w-[38ch] text-[9px] font-semibold leading-relaxed text-ink-soft/60">Built for the BuildHybrid AI Hackathon. Imagery © respective owners; see docs/CREDITS.md.</p>
           </footer>
         </div>
       </main>
