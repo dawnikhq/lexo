@@ -6,7 +6,7 @@
 
 ## What it does
 
-Lexo is a location-aware discovery companion for people who believe there's always something interesting around the corner. Instead of searching a directory of "attractions", you tell Lexo about yourself — a nine-part, two-minute conversation about what catches your eye, what you'd actually do, and how far you'll travel — and it builds a **discovery profile** on your device.
+Lexo is a location-aware discovery companion for people who believe there's always something interesting around the corner. Instead of searching a directory of "attractions", you tell Lexo about yourself — a short five-part conversation about what catches your eye, what you'd actually do, and how far you'll travel — and it builds a **discovery profile** on your device.
 
 From there, your home screen simply says *"Something caught my attention…"* and shows you a real place near you, chosen for you. Open any place and Lexo explains why it's worth your time, then tells you the story behind it. Ask the companion for "somewhere peaceful" or "somewhere with a story" and it replies conversationally with interactive place cards — never encyclopedia paragraphs. Save places into collections, get nudged only when something genuinely lovely is nearby (quiet hours and driving mode respected), or take the scenic route with suggested stops along the way.
 
@@ -23,6 +23,8 @@ Hybrid inference is the backbone of the product, not a checkbox:
 ## Why hybrid, specifically
 
 A discovery companion should work on the bus, in traffic with no signal, and on a cheap data plan — that rules out cloud-only. But "AI that runs anywhere" that can never produce a 200-word story about a 400-year-old prison-turned-nightclub does the product a disservice — that rules out on-device-only. Firebase AI Logic's hybrid mode is exactly the middle path Lexo needs, and it shows in the UI on every answer.
+
+New in this build: **trip mode** (in-app GPS journey tracking with arrival detection and automatic driving-mode answers), **field notes** (visitors grade places with photo evidence; Firebase AI Logic verifies each note and awards creator points), **Firebase Authentication + Firestore sync**, and a fully **responsive** layout from phone to laptop.
 
 ## What makes it different
 

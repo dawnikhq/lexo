@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
-import { getPlaceStory, getPlaceIntro } from '../lib/ai';
-import { recordVisit } from '../lib/storage';
+import { getPlaceStory, getPlaceIntro, communityGrade } from '../lib/ai';
+import { recordVisit, loadNotes, placeTally } from '../lib/storage';
 import InferenceTag from '../components/InferenceTag';
 import Mascot from '../components/Mascot';
 import type { AiSource } from '../types';
@@ -76,9 +76,9 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
   };
 
   return (
-    <div className="flex h-full flex-col bg-paper">
+    <div className="flex h-full flex-col bg-paper md:grid md:grid-cols-2">
       {/* ── Hero ── */}
-      <div className="relative h-56 shrink-0 overflow-hidden">
+      <div className="relative h-56 shrink-0 overflow-hidden md:h-full md:min-h-[420px]">
         <img src={place.image} alt={place.imageAlt} className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/30" />
         <button onClick={app.closeOverlay} aria-label="Back" className="tap absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-black/40 text-honey backdrop-blur-md">
@@ -154,6 +154,46 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
             <InfoRow icon="💡" label="Good to know"><span>{place.goodToKnow}</span></InfoRow>
           </div>
         </Section>
+
+        {/* Community — field notes & Lexo community grade */}
+        {(() => {
+          const tally = placeTally(place.id);
+          const grade = communityGrade(tally);
+          const recent = loadNotes().filter((n) => n.placeId === place.id).slice(0, 2);
+          return (
+            <Section title="Community notes" aside={tally.total > 0 ? <span className="rounded-full bg-sage-100 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-sage-800">{tally.total} note{tally.total === 1 ? '' : 's'}</span> : undefined}>
+              {tally.total === 0 ? (
+                <div className="rounded-2xl border border-dashed border-ink/15 bg-cream/60 p-4 text-[12px] font-semibold text-ink-soft">
+                  No field notes yet — be the first explorer to report back. Honest notes earn Lexo points and help everyone after you.
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-ink/10 bg-cream p-3.5">
+                  <div className="flex items-center gap-3">
+                    <p className="font-display text-[30px] font-black leading-none text-sage-900">{grade.score}<span className="text-[15px] text-ink-soft">/10</span></p>
+                    <div>
+                      <p className="text-[11px] font-extrabold text-sage-800">{grade.label}</p>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">{tally.helpful} helpful · {tally.unverified} unverified{tally.misleading ? ` · ${tally.misleading} flagged` : ''} · AI-graded</p>
+                    </div>
+                  </div>
+                  {recent.length > 0 && (
+                    <ul className="mt-2.5 space-y-2 border-t border-ink/10 pt-2.5">
+                      {recent.map((n) => (
+                        <li key={n.id} className="flex items-start gap-2 text-[11px] font-medium leading-snug text-ink-soft">
+                          {n.photo && <img src={n.photo} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}
+                          <span className="line-clamp-2">“{n.text}” {n.aiVerdict === 'helpful' && <span className="font-extrabold text-sage-700">✓</span>}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <button onClick={() => app.openOverlay({ kind: 'fieldnote', placeId: place.id })} className="tap mt-2 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-sage-800 py-3.5 font-display text-[14px] font-bold text-sage-900">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L11 15l-4 1 1-4z" /></svg>
+                Leave a field note · +10 pts
+              </button>
+            </Section>
+          );
+        })()}
 
         {/* Getting there */}
         <Section title="Getting there">

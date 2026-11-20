@@ -9,6 +9,8 @@ type Step =
   | 'intro'
   | 'companion'
   | PartKey
+  | 'style'
+  | 'practicals'
   | 'note'
   | 'reveal'
   | 'account'
@@ -18,11 +20,11 @@ type Step =
 
 const ORDER: Step[] = [
   'welcome', 'intro', 'companion',
-  'attention', 'experiencesWanted', 'placeTypes', 'values', 'adventurousness', 'distancePref', 'company', 'needs',
+  'attention', 'experiencesWanted', 'placeTypes', 'style', 'practicals',
   'note', 'reveal', 'account', 'location', 'notifications', 'entering',
 ];
 
-const QUESTION_STEPS: PartKey[] = ['attention', 'experiencesWanted', 'placeTypes', 'values', 'adventurousness', 'distancePref', 'company', 'needs'];
+const QUESTION_STEPS: Step[] = ['attention', 'experiencesWanted', 'placeTypes', 'style', 'practicals'];
 
 export default function Onboarding() {
   const app = useApp();
@@ -36,7 +38,7 @@ export default function Onboarding() {
   const questionProgress = useMemo(() => {
     if (step === 'note') return QUESTION_STEPS.length + 1;
     if (step === 'reveal') return QUESTION_STEPS.length + 2;
-    const qi = QUESTION_STEPS.indexOf(step as PartKey);
+    const qi = QUESTION_STEPS.indexOf(step);
     return qi >= 0 ? qi + 1 : 0;
   }, [step]);
 
@@ -168,8 +170,8 @@ export default function Onboarding() {
     );
   }
 
-  /* ── Parts A–H — the getting-to-know-you questions ───────────────────── */
-  if ((QUESTION_STEPS as Step[]).includes(step)) {
+  /* ── The quick getting-to-know-you questions ─────────────────────────── */
+  if ((['attention', 'experiencesWanted', 'placeTypes'] as Step[]).includes(step)) {
     const key = step as PartKey;
     const meta = PART_META[key];
     const options = OPTIONS[key];
@@ -233,7 +235,94 @@ export default function Onboarding() {
     );
   }
 
-  /* ── Part I — the final question ─────────────────────────────────────── */
+
+  /* ── Part D+E — Your style: how adventurous, and how far ─────────────── */
+  if (step === 'style') {
+    const adventure = draft.adventurousness;
+    const distance = draft.distancePref;
+    return (
+      <div className="flex h-full flex-col bg-paper">
+        <div className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4">
+          <button onClick={back} aria-label="Go back" className="tap grid h-10 w-10 place-items-center rounded-full border border-ink/10 bg-cream text-sage-900">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-sage-200"><div className="onboard-progress h-full rounded-full bg-tangerine" style={{ width: `${(questionProgress / questionCount) * 100}%` }} /></div>
+          <button onClick={next} className="text-[11px] font-extrabold uppercase tracking-widest text-ink-soft/80 underline underline-offset-2">Skip</button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-4">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-tangerine-deep">Your style</p>
+          <h2 className="mt-1.5 font-display text-[22px] font-bold leading-snug text-sage-900">How adventurous are you, and how far will you go?</h2>
+          <p className="mt-1 text-[12px] font-semibold text-ink-soft">Two quick ones — tap the closest answer in each.</p>
+
+          <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sage-800">How adventurous are you?</p>
+          <div className="mt-1.5 grid grid-cols-1 gap-2">
+            {OPTIONS.adventurousness.map((o) => (
+              <ChipRow key={o.id} icon={o.icon} label={o.label} active={adventure === o.id} onClick={() => patchProfile({ adventurousness: o.id })} />
+            ))}
+          </div>
+
+          <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sage-800">How far is worth it?</p>
+          <div className="mt-1.5 grid grid-cols-1 gap-2">
+            {OPTIONS.distancePref.map((o) => (
+              <ChipRow key={o.id} icon={o.icon} label={o.label} active={distance === o.id} onClick={() => patchProfile({ distancePref: o.id })} />
+            ))}
+          </div>
+        </div>
+
+        <div className="shrink-0 border-t border-ink/10 bg-cream px-5 pb-8 pt-3">
+          <button onClick={next} className="tap w-full rounded-2xl bg-sage-800 py-4 font-display text-lg font-bold text-honey hover:bg-sage-700">Continue</button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── Part F+G — Practicals: who with, and the little things ───────────── */
+  if (step === 'practicals') {
+    const company = selectedFor('company');
+    const needs = selectedFor('needs');
+    const toggle = (key: 'company' | 'needs', id: string) => {
+      const current = (draft[key] as unknown as string[]) ?? [];
+      patchProfile({ [key]: current.includes(id) ? current.filter((x) => x !== id) : [...current, id] } as Partial<DiscoveryProfile>);
+    };
+    return (
+      <div className="flex h-full flex-col bg-paper">
+        <div className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4">
+          <button onClick={back} aria-label="Go back" className="tap grid h-10 w-10 place-items-center rounded-full border border-ink/10 bg-cream text-sage-900">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-sage-200"><div className="onboard-progress h-full rounded-full bg-tangerine" style={{ width: `${(questionProgress / questionCount) * 100}%` }} /></div>
+          <button onClick={next} className="text-[11px] font-extrabold uppercase tracking-widest text-ink-soft/80 underline underline-offset-2">Skip</button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-4">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-tangerine-deep">The little things</p>
+          <h2 className="mt-1.5 font-display text-[22px] font-bold leading-snug text-sage-900">Usually out on your own, or with company?</h2>
+          <p className="mt-1 text-[12px] font-semibold text-ink-soft">And anything worth keeping in mind when I suggest places. Pick all that apply.</p>
+
+          <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sage-800">Who comes along?</p>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {OPTIONS.company.map((o) => (
+              <Chip key={o.id} icon={o.icon} label={o.label} active={company.includes(o.id)} onClick={() => toggle('company', o.id)} />
+            ))}
+          </div>
+
+          <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.18em] text-sage-800">Anything I should keep in mind?</p>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {OPTIONS.needs.map((o) => (
+              <Chip key={o.id} icon={o.icon} label={o.label} active={needs.includes(o.id)} onClick={() => toggle('needs', o.id)} />
+            ))}
+          </div>
+        </div>
+
+        <div className="shrink-0 border-t border-ink/10 bg-cream px-5 pb-8 pt-3">
+          <button onClick={next} className="tap w-full rounded-2xl bg-sage-800 py-4 font-display text-lg font-bold text-honey hover:bg-sage-700">Almost done</button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── Part I — the final question (now optional flavour) ───────────────── */
   if (step === 'note') {
     return (
       <div className="flex h-full flex-col bg-paper">
@@ -434,6 +523,36 @@ export default function Onboarding() {
   }
 
   return null;
+}
+
+function ChipRow({ icon, label, active, onClick }: { icon?: string; label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      role="radio"
+      aria-checked={active}
+      className={`tap flex items-center gap-3 rounded-2xl border-2 px-4 py-2.5 text-left transition-colors ${active ? 'border-sage-700 bg-sage-100 shadow-sm' : 'border-ink/10 bg-cream hover:border-sage-400'}`}
+    >
+      <span aria-hidden className="text-lg leading-none">{icon}</span>
+      <span className="flex-1 text-[12.5px] font-bold leading-snug text-sage-900">{label}</span>
+      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors ${active ? 'border-sage-700 bg-sage-700 text-honey' : 'border-ink/20 text-transparent'}`}>
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12.5 9.5 18 20 6" /></svg>
+      </span>
+    </button>
+  );
+}
+
+function Chip({ icon, label, active, onClick }: { icon?: string; label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={active}
+      className={`tap inline-flex items-center gap-2 rounded-full border-2 px-3.5 py-2 text-[12px] font-bold transition-colors ${active ? 'border-sage-700 bg-sage-100 text-sage-900' : 'border-ink/10 bg-cream text-ink-soft hover:border-sage-400'}`}
+    >
+      {icon && <span aria-hidden>{icon}</span>}
+      {label}
+    </button>
+  );
 }
 
 function ProfileRow({ label, children }: { label: string; children: React.ReactNode }) {

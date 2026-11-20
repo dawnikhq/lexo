@@ -29,7 +29,7 @@ export default function Saved() {
 
   return (
     <div className="flex h-full flex-col bg-paper">
-      <header className="shrink-0 px-5 pb-3 pt-5">
+      <header className="shrink-0 px-5 pb-3 pt-5 md:mx-auto md:w-full md:max-w-5xl md:px-6 md:pt-6">
         <h1 className="font-display text-[28px] font-bold leading-none text-sage-900">Your world, kept</h1>
         <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">Saved places, collections, and the trail of where you’ve been.</p>
         <div className="mt-3 grid grid-cols-2 rounded-2xl border border-ink/10 bg-cream p-1">
@@ -46,7 +46,7 @@ export default function Saved() {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6">
+      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-5xl md:px-6">
         {tab === 'saved' && (
           <>
             {visiblePlaces.length === 0 ? (
@@ -57,7 +57,7 @@ export default function Saved() {
                 <button onClick={() => app.goTab('explore')} className="tap mt-2 rounded-2xl bg-sage-800 px-6 py-3.5 text-[12px] font-extrabold uppercase tracking-wider text-honey">Find somewhere first</button>
               </div>
             ) : (
-              <ul className="mt-2 space-y-2.5">
+              <ul className="mt-2 space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
                 {visiblePlaces.map(({ place }) => (
                   <li key={place.id} className="flex items-stretch gap-3 rounded-3xl border border-ink/10 bg-cream p-2 card-shadow">
                     <button className="shrink-0" onClick={() => app.openOverlay({ kind: 'place', id: place.id })} aria-label={`Open ${place.name}`}>

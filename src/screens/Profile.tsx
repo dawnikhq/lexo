@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useApp } from '../state/AppContext';
 import { OPTIONS, optionLabel, adventureStyle, DISTANCE_LABEL, companyLabel } from '../data/onboarding';
 import { PLACE_MAP } from '../data/places';
-import { loadHistory } from '../lib/storage';
+import { loadHistory, creatorStats, loadNotes } from '../lib/storage';
 import Mascot from '../components/Mascot';
 import { aiModeLabel } from '../lib/storage';
 import { isFirebaseConfigured } from '../lib/firebase';
+import { signInWithEmail, signUpWithEmail, signInWithGoogle, authErrorMessage } from '../lib/auth';
 import type { AiMode } from '../types';
 
 export default function Profile() {
@@ -14,6 +15,10 @@ export default function Profile() {
   const [editingInterests, setEditingInterests] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [authView, setAuthView] = useState<'closed' | 'signin' | 'signup'>('closed');
+  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
+  const [authBusy, setAuthBusyLocal] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const initials = profile.name
     .trim()
@@ -46,7 +51,7 @@ export default function Profile() {
           </div>
         </div>
 
-        <div className="px-5">
+        <div className="px-5 md:mx-auto md:w-full md:max-w-3xl">
           {/* What Lexo has learned */}
           <section className="mt-5 rounded-3xl border border-sage-200 bg-cream p-4 card-shadow">
             <div className="flex items-center justify-between gap-2">
@@ -103,6 +108,47 @@ export default function Profile() {
             </section>
           )}
 
+          {/* Creator studio — field notes & points */}
+          {(() => {
+            const stats = creatorStats();
+            const recent = loadNotes().slice(0, 3);
+            return (
+              <section className="mt-4 overflow-hidden rounded-3xl border border-sage-800/60 bg-sage-950 text-honey card-shadow">
+                <div className="flex items-center justify-between gap-3 border-b border-honey/10 px-4 py-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">✦ Creator studio</p>
+                  <div className="rounded-2xl bg-tangerine px-3 py-1.5 text-center">
+                    <p className="font-display text-[17px] font-black leading-none text-sage-950">{stats.points}</p>
+                    <p className="text-[7.5px] font-extrabold uppercase tracking-[0.16em] text-sage-900">Lexo pts</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 divide-x divide-honey/10 border-b border-honey/10 text-center">
+                  <div className="px-2 py-2.5"><p className="font-display text-lg font-bold">{stats.notes}</p><p className="text-[8.5px] font-extrabold uppercase tracking-wider text-honey/60">Notes</p></div>
+                  <div className="px-2 py-2.5"><p className="font-display text-lg font-bold">{stats.helped}</p><p className="text-[8.5px] font-extrabold uppercase tracking-wider text-honey/60">Helpful</p></div>
+                  <div className="px-2 py-2.5"><p className="font-display text-lg font-bold">{stats.notes > 0 ? Math.round((stats.helped / stats.notes) * 100) : 0}%</p><p className="text-[8.5px] font-extrabold uppercase tracking-wider text-honey/60">Accuracy</p></div>
+                </div>
+                <div className="px-4 py-3">
+                  {recent.length === 0 ? (
+                    <p className="text-[11.5px] font-semibold leading-snug text-honey/75">You haven’t left a field note yet. Visit a place, drop a photo and a few honest words — <span className="text-apricot-soft">+10 points</span> per note, <span className="text-apricot-soft">+15 more</span> when the AI marks it helpful.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {recent.map((n) => {
+                        const place = PLACE_MAP[n.placeId];
+                        return (
+                          <li key={n.id} className="flex items-center gap-2 text-[10.5px] font-semibold text-honey/85">
+                            <span aria-hidden>{n.aiVerdict === 'helpful' ? '✅' : n.aiVerdict === 'misleading' ? '⚠️' : '≈'}</span>
+                            <span className="min-w-0 flex-1 truncate">{place?.name ?? 'Somewhere'} — “{n.text.slice(0, 64)}{n.text.length > 64 ? '…' : ''}”</span>
+                            <span className="shrink-0 font-extrabold text-apricot-soft">+{n.points}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <p className="mt-2 text-[8.5px] font-semibold leading-relaxed text-honey/45">Rewards for the most helpful creators arrive with Lexo’s creator program — DAWNIK is designing the reward plan. Your points are yours to keep either way. Open any place → Leave a field note.</p>
+                </div>
+              </section>
+            );
+          })()}
+
           {/* Notifications row */}
           <button onClick={() => app.openOverlay({ kind: 'notifications' })} className="tap mt-4 flex w-full items-center gap-3 rounded-3xl border border-ink/10 bg-cream p-4 text-left">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sage-100 text-lg">🔔</span>
@@ -112,6 +158,69 @@ export default function Profile() {
             </span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="text-ink-soft"><path d="m9 6 6 6-6 6" /></svg>
           </button>
+
+          {/* Account & cloud sync */}
+          <section className="mt-4 rounded-3xl border border-ink/10 bg-cream p-4">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-sage-800">Account & cloud</p>
+            {!isFirebaseConfigured ? (
+              <p className="mt-2 text-[11px] font-semibold leading-snug text-ink-soft">Demo mode — your account, saved places and field notes live in this browser only. Firebase is wired and ready for the submission build (see <span className="font-bold text-sage-900">docs/firebase-setup.md</span>).</p>
+            ) : app.authUser ? (
+              <div className="mt-2">
+                <div className="flex items-center gap-3">
+                  <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-sage-100 text-lg">☁️</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-extrabold text-sage-900">{app.authUser.email}</p>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">Synced when online · on-device first</p>
+                  </div>
+                </div>
+                <div className="mt-2.5 flex gap-2">
+                  <button onClick={() => { void app.syncNow().then((st) => toast(st === 'failed' ? 'Sync hiccupped — your data is safe locally' : 'Everything’s in the cloud', st === 'failed' ? '⚠️' : '✅')); }} className="tap flex-1 rounded-xl border-2 border-sage-800 py-2.5 text-[10.5px] font-extrabold uppercase tracking-wider text-sage-900">Sync now</button>
+                  <button onClick={() => { void app.signOut().then(() => toast('Signed out — your world stays on this device', '👋')); }} className="tap flex-1 rounded-xl border border-ink/15 py-2.5 text-[10.5px] font-extrabold uppercase tracking-wider text-ink-soft">Sign out</button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2">
+                <p className="text-[11px] font-semibold leading-snug text-ink-soft">Sign in to keep your saved places, interests, collections and field notes across your phone and laptop.</p>
+                <button onClick={() => setAuthView(authView === 'closed' ? 'signin' : 'closed')} className="tap mt-2.5 w-full rounded-xl bg-sage-800 py-3 text-[11px] font-extrabold uppercase tracking-[0.16em] text-honey">{authView === 'closed' ? 'Sign in / create account' : 'Not now'}</button>
+                {authView !== 'closed' && (
+                  <form className="mt-3 space-y-2 border-t border-ink/10 pt-3" onSubmit={async (e: FormEvent) => {
+                    e.preventDefault();
+                    setAuthError(null);
+                    setAuthBusyLocal(true);
+                    try {
+                      if (authView === 'signup') {
+                        await signUpWithEmail(authForm.name, authForm.email, authForm.password);
+                        toast('Account created — welcome to the cloud', '☁️');
+                      } else {
+                        await signInWithEmail(authForm.email, authForm.password);
+                        toast('Welcome back', '☁️');
+                      }
+                      setAuthView('closed');
+                      setAuthForm({ name: '', email: '', password: '' });
+                    } catch (err) {
+                      setAuthError(authErrorMessage(err));
+                    } finally {
+                      setAuthBusyLocal(false);
+                    }
+                  }}>
+                    {authView === 'signup' && (
+                      <input value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} placeholder="Full name" autoComplete="name" className="w-full rounded-xl border-2 border-ink/10 bg-paper px-3.5 py-2.5 text-[13px] font-semibold focus:border-sage-600" />
+                    )}
+                    <input type="email" value={authForm.email} onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })} placeholder="Email" autoComplete="email" required className="w-full rounded-xl border-2 border-ink/10 bg-paper px-3.5 py-2.5 text-[13px] font-semibold focus:border-sage-600" />
+                    <input type="password" value={authForm.password} onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} placeholder={authView === 'signup' ? '6+ character password' : 'Password'} autoComplete={authView === 'signup' ? 'new-password' : 'current-password'} required className="w-full rounded-xl border-2 border-ink/10 bg-paper px-3.5 py-2.5 text-[13px] font-semibold focus:border-sage-600" />
+                    {authError && <p className="rounded-xl bg-tangerine/15 px-3 py-2 text-[10.5px] font-bold text-tangerine-deep">{authError}</p>}
+                    <button type="submit" disabled={authBusy} className="tap w-full rounded-xl bg-tangerine py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] text-sage-950 disabled:opacity-50">{authBusy ? 'One moment…' : authView === 'signup' ? 'Create account' : 'Sign in'}</button>
+                    <button type="button" onClick={async () => {
+                      setAuthError(null);
+                      try { await signInWithGoogle(); toast('Welcome back', '☁️'); setAuthView('closed'); }
+                      catch (err) { setAuthError(authErrorMessage(err)); }
+                    }} className="tap w-full rounded-xl border-2 border-ink/10 bg-paper py-2.5 text-[11px] font-extrabold text-sage-900 hover:border-sage-500">Continue with Google</button>
+                    <button type="button" onClick={() => setAuthView(authView === 'signin' ? 'signup' : 'signin')} className="block w-full py-1 text-center text-[9.5px] font-bold text-ink-soft underline underline-offset-4 decoration-ink/20">{authView === 'signin' ? 'New to Lexo? Create an account →' : 'Already have one? Sign in →'}</button>
+                  </form>
+                )}
+              </div>
+            )}
+          </section>
 
           {/* AI inference — the hybrid control */}
           <section className="mt-4 rounded-3xl border border-apricot/50 bg-apricot-soft/15 p-4">

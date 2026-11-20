@@ -35,6 +35,7 @@ export default function MapScreen() {
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     leafletMap.current = map;
     markersLayer.current = L.layerGroup().addTo(map);
+    window.setTimeout(() => map.invalidateSize(), 120);
 
     // Reference-point marker (you)
     L.circleMarker([refPoint.lat, refPoint.lng], {

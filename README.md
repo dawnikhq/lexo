@@ -22,14 +22,18 @@ Every AI-generated block in the UI carries a small badge — **🔒 On-device**,
 
 ## The product in one minute
 
-Open Lexo → meet it (it has a name, a hat and opinions) → answer nine friendly get-to-know-you questions → receive your **discovery profile** → land on a home screen that says *“Something caught my attention…”* and shows a real place near you, chosen because of what you told it. Tap through for the place’s full story, ask the in-app companion anything, save places into collections, or let Lexo suggest a scenic detour on the way somewhere — then hand off to Google Maps for the actual driving.
+Open Lexo → meet it (it has a name, a hat and opinions) → answer five quick get-to-know-you questions → receive your **discovery profile** → land on a home screen that says *“Something caught my attention…”* and shows a real place near you, chosen because of what you told it. Tap through for the place’s full story, ask the in-app companion anything, save places into collections, or let Lexo suggest a scenic detour on the way somewhere — then hand off to Google Maps for the actual driving.
 
 It is not a maps app, not a review directory, and not a chatbot bolted onto a pin. It is a **companion**: it remembers what you like, it’s honest about what it doesn’t know (verified vs estimated info is a first-class citizen), and it never confuses frequency with care.
 
 ## What’s built (V1)
 
-- **Welcome → onboarding → discovery profile** — Screens 01–19 from the product blueprint: welcome, intro, companion intro, Parts A–I get-to-know-you, profile reveal, account creation (locally hashed in this build; Firebase Authentication drops in for submission), location primer, notification opt-in, mascot loading journey.
+- **Welcome → onboarding → discovery profile** — welcome, intro, companion intro, a tight five-part getting-to-know-you (attention, experiences, place types, style, practicals), profile reveal, account creation (Firebase Authentication when configured; local hash demo otherwise), location primer, notification opt-in, mascot loading journey. Full-width, responsive from phone to laptop.
 - **Home — “Something caught my attention…”** — personalized hero pick (refreshes, dismissible), interest-driven rails (“Around your world”), “Your next adventure” (Olumo Rock & Badagry), continue-exploring row, contextual nudge entry point.
+- **Responsive everywhere** — bottom-nav phone layout below 768 px; tablet/laptop/desktop get a sidebar workspace, grid layouts, two-pane place detail and a right-docked chat panel. Installable PWA-style shell.
+- **Trip mode** — start a trip in-app (Journey → *Start trip in Lexo*): live GPS distance, Lagos-padded ETA, progress bar, sustained-speed driving detection (auto short-answer mode), arrival detection that prompts a field note. Never re-routes silently.
+- **Field notes (creator program)** — at any place: photo + quick signals + a few honest words. Lexo AI-grades every note (helpful / unverified / misleading) and awards **+10 pts, +15 when marked helpful**. Community grade (x/10) is computed from aggregated notes and shown on every place. Reward plan lands with the creator program — points tracked now.
+- **Firebase, wired for real** — Authentication (email + Google), Firestore sync (profile, prefs, saved, collections, notes), Storage for note photos, App Check — all env-gated; the app works fully offline without them. See `docs/firebase-setup.md` for the 30-minute setup.
 - **Explore** — search, category filters, experience-led intents (“I want somewhere peaceful…”), suggestion chips, genuinely working relevance ranking.
 - **Map** — real OpenStreetMap tiles, category-coded pins, saved-only filter, tap-to-open.
 - **Place detail** — AI intro, *why it’s worth visiting*, *a little story behind this place* (hybrid-inference generated, cached), what you might find, before-you-go (hours marked ✓ verified / ≈ estimated; accessibility; safety advisories), getting-there with Google Maps / Apple Maps handoff.
@@ -63,13 +67,15 @@ On a Chrome build with Gemini Nano enabled (chrome://flags → Prompt API / `chr
 
 ```
 src/
-├── App.tsx                  App shell: tabs, overlay stack (place → journey), chat FAB
+├── App.tsx                  App shell: responsive sidebar/bottom-nav, tab switching, overlay stack, trip banner, chat FAB
 ├── state/AppContext.tsx     Global state: profile, prefs, saved, collections, toasts
 ├── data/places.ts           Curated Lagos field guide (17 real places, verified/estimated flags)
 ├── data/onboarding.ts       Blueprint Parts A–I question bank + profile derivation
 ├── lib/
 │   ├── firebase.ts          Firebase app + App Check (env-gated)
-│   ├── ai.ts                Firebase AI Logic hybrid inference + offline fallback brain
+│   ├── auth.ts              Firebase Authentication — email/password + Google (env-gated)
+│   ├── sync.ts              Firestore mirror: profile/saves/collections/notes (local-first, env-gated)
+│   ├── ai.ts                Firebase AI Logic hybrid inference + offline fallback brain + field-note grading
 │   ├── discovery.ts         Transparent on-device ranking engine (person × place × moment)
 │   ├── geo.ts               haversine, Lagos-padded travel estimates, corridor math
 │   └── storage.ts           localStorage persistence — nothing leaves the device
@@ -99,6 +105,7 @@ src/
 ## Submission artifacts
 
 - `docs/demo-script.md` — 3-minute video script showing both inference paths
+- `docs/firebase-setup.md` — step-by-step Firebase (AI Logic, Auth, Firestore, Storage, App Check) + rules
 - `docs/submission-text.md` — Devpost text draft (Firebase AI Logic usage, features, value)
 - `LICENSE` — Apache-2.0
 

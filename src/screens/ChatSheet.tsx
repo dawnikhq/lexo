@@ -89,7 +89,7 @@ export default function ChatSheet() {
   return (
     <div className="absolute inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Conversation with Lexo">
       <button className="absolute inset-0 bg-sage-950/55 backdrop-blur-[2px]" onClick={closeChat} aria-label="Close conversation" />
-      <div className="anim-slide-up relative flex h-[86%] flex-col overflow-hidden rounded-t-[2rem] bg-paper">
+      <div className="anim-slide-up relative flex h-[86%] flex-col overflow-hidden rounded-t-[2rem] bg-paper md:ml-auto md:h-full md:max-w-[440px] md:rounded-none md:border-l md:border-ink/10">
         {/* Header */}
         <div className="flex shrink-0 items-center gap-3 border-b border-ink/10 bg-cream px-4 pb-3 pt-2">
           <div className="mx-auto absolute left-0 right-0 top-1.5 h-1 w-10 rounded-full bg-ink/15" />

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useApp, type Tab } from '../state/AppContext';
 
-const TABS: { id: Tab; label: string; icon: (active: boolean) => ReactNode }[] = [
+export const TABS: { id: Tab; label: string; icon: (active: boolean) => ReactNode }[] = [
   {
     id: 'home', label: 'Home',
     icon: (a) => (
@@ -49,7 +49,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Primary"
-      className="relative z-30 shrink-0 border-t border-sage-900/10 bg-cream/95 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md"
+      className="relative z-30 shrink-0 border-t border-sage-900/10 bg-cream/95 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md md:hidden"
     >
       <div className="mx-auto grid max-w-sm grid-cols-5">
         {TABS.map((t) => {

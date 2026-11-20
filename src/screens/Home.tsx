@@ -69,7 +69,7 @@ export default function Home() {
   return (
     <div className="flex h-full flex-col bg-paper">
       {/* ── Top bar ── */}
-      <header className="flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-4">
+      <header className="flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-4 md:px-8 md:pt-5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="font-display text-[26px] font-black tracking-tight text-sage-900">LEXO</span>
@@ -101,15 +101,15 @@ export default function Home() {
       </header>
 
       {/* ── Scrollable content ── */}
-      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6">
+      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6 md:mx-auto md:w-full md:max-w-6xl">
 
         {/* Hero — something caught my attention */}
         {hero && (
-          <section className="mt-2 px-4">
+          <section className="mt-2 px-4 md:px-6">
             <p className="px-1 text-[10px] font-extrabold uppercase tracking-[0.22em] text-tangerine-deep">Something caught my attention…</p>
             <div className="relative mt-2 overflow-hidden rounded-[2rem] card-shadow-lg">
               <button onClick={() => openPlace(hero)} className="block w-full text-left" aria-label={`Open ${hero.name}`}>
-                <div className="relative h-52 w-full">
+                <div className="relative h-52 w-full md:h-72">
                   <img src={hero.image} alt={hero.imageAlt} loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 </div>
@@ -166,7 +166,7 @@ export default function Home() {
           <section className="mt-6 px-4">
             <h2 className="px-1 font-display text-[19px] font-bold text-sage-900">Your next adventure</h2>
             <p className="px-1 text-[11px] font-semibold text-ink-soft">Worth the drive. Pack water.</p>
-            <div className="mt-2 space-y-3">
+            <div className="mt-2 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
               {adventures.map(({ place, km }) => (
                 <button
                   key={place.id}

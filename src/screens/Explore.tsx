@@ -57,8 +57,8 @@ export default function Explore() {
 
   return (
     <div className="flex h-full flex-col bg-paper">
-      <header className="shrink-0 px-5 pb-2 pt-5">
-        <h1 className="font-display text-[28px] font-bold leading-[1.1] text-sage-900">Where are we going today?</h1>
+      <header className="shrink-0 px-5 pb-2 pt-5 md:mx-auto md:w-full md:max-w-6xl md:px-6 md:pt-6">
+        <h1 className="font-display text-[28px] font-bold leading-[1.1] text-sage-900 md:text-4xl">Where are we going today?</h1>
         <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">Perhaps you have somewhere in mind — or perhaps you’re just looking for a reason to get out. Either way, let’s see.</p>
         <label className="mt-3 flex items-center gap-2 rounded-2xl border-2 border-ink/10 bg-cream px-4 py-3 focus-within:border-sage-600">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink-soft"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
@@ -78,11 +78,11 @@ export default function Explore() {
         </label>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6">
+      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-6xl md:px-6">
         {/* Suggestion chips */}
         {!searching && (
           <>
-            <div className="-mx-5 mt-1 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
+            <div className="-mx-5 mt-1 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
               {SUGGESTIONS.map((s) => (
                 <button key={s} onClick={() => applySuggestion(s)} className="tap shrink-0 whitespace-nowrap rounded-full border border-sage-300 bg-sage-50 px-3.5 py-2 text-[11px] font-bold text-sage-800">
                   {s}
@@ -92,7 +92,7 @@ export default function Explore() {
 
             {/* Experience-led discovery */}
             <p className="mt-4 text-[10px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">I want…</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
               {EXPLORE_INTENTS.map((i) => (
                 <button key={i.id} onClick={() => setIntent(i.id)} className="tap rounded-2xl border border-ink/10 bg-cream p-3 text-left card-shadow">
                   <span aria-hidden className="text-xl">{i.icon}</span>
@@ -105,7 +105,7 @@ export default function Explore() {
         )}
 
         {/* Category filter chips */}
-        <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
+        <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           <button onClick={() => setCategory('all')} className={`tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold ${category === 'all' && !activeIntent ? 'bg-sage-800 text-honey' : 'border border-ink/10 bg-cream text-sage-900'}`}>All</button>
           {ALL_CATEGORIES.map((c) => (
             <button key={c} onClick={() => setCategory(category === c ? 'all' : c)} className={`tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold ${category === c ? 'bg-sage-800 text-honey' : 'border border-ink/10 bg-cream text-sage-900'}`}>
@@ -128,7 +128,7 @@ export default function Explore() {
         </div>
 
         {/* Results grid */}
-        <div className="mt-2 grid grid-cols-2 gap-3">
+        <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {results.map((p) => (
             <PlaceCard key={p.id} place={p} km={haversineKm(refPoint, p)} variant="tile" />
           ))}

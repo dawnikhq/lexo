@@ -111,3 +111,43 @@ export interface Prefs {
   dismissedIds: string[];
   notifications: NotificationPrefs;
 }
+
+/* ── Field notes (creator program) ────────────────────────────────────── */
+
+export type FieldNoteVerdict = 'helpful' | 'unverified' | 'misleading';
+
+export interface FieldNote {
+  id: string;
+  placeId: string;
+  text: string;
+  /** Quick structured signals, e.g. 'quiet', 'well-kept', 'open', 'great-value'. */
+  tags: string[];
+  /** Downscaled JPEG data URL (local) or Storage URL (synced). Never uploaded silently. */
+  photo?: string;
+  /** AI verdict once graded; undefined until grading happens. */
+  aiVerdict?: FieldNoteVerdict;
+  points: number;
+  createdAt: number;
+}
+
+/* ── Active trip (in-app navigation) ──────────────────────────────────── */
+
+export type TripStyle = 'fastest' | 'scenic' | 'explore';
+
+export interface ActiveTrip {
+  destId: string;
+  startedAt: number;
+  startLat: number;
+  startLng: number;
+  style: TripStyle;
+  stopIds: string[];
+  etaMinutes: number;
+}
+
+export interface TripFix {
+  lat: number;
+  lng: number;
+  /** km/h, from the browser or computed between successive fixes. */
+  speedKmh: number;
+  ts: number;
+}

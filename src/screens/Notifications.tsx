@@ -55,7 +55,7 @@ export default function Notifications() {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-8 pt-4">
+      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-8 pt-4 md:mx-auto md:w-full md:max-w-3xl">
         {/* Preview card */}
         {preview ? (
           <div className="anim-fade-up overflow-hidden rounded-3xl border border-sage-300 bg-sage-50 card-shadow">

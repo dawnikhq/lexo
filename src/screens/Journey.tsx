@@ -12,7 +12,7 @@ interface Stop {
 
 export default function Journey({ destId }: { destId: string }) {
   const app = useApp();
-  const { refPoint, prefs, toast } = app;
+  const { refPoint, prefs, toast, startTrip, closeAllOverlays } = app;
   const dest = PLACE_MAP[destId];
   const [style, setStyle] = useState<'fastest' | 'scenic' | 'explore'>('fastest');
   const [chosenStops, setChosenStops] = useState<string[]>([]);
@@ -41,6 +41,7 @@ export default function Journey({ destId }: { destId: string }) {
   }, [dest, refPoint, kmTotal]);
 
   const totalDetour = chosenStops.reduce((acc, id) => acc + (stops.find((s) => s.id === id)?.addedMin ?? 0), 0);
+  const etaForStyle = style === 'fastest' ? baseMinutes : Math.round(baseMinutes * 1.45) + (style === 'explore' ? totalDetour : 0);
   const selected = stops.filter((s) => chosenStops.includes(s.id));
 
   const googleUrl = useMemo(() => {
@@ -66,7 +67,7 @@ export default function Journey({ destId }: { destId: string }) {
     <div className="flex h-full flex-col bg-paper">
       {/* Header */}
       <div className="relative shrink-0 overflow-hidden">
-        <img src={dest.image} alt={dest.imageAlt} className="h-36 w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
+        <img src={dest.image} alt={dest.imageAlt} className="h-36 w-full object-cover md:h-48" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
         <div className="absolute inset-0 bg-gradient-to-t from-sage-950/90 via-sage-950/45 to-sage-950/20" />
         <button onClick={app.closeOverlay} aria-label="Back" className="tap absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-black/45 text-honey backdrop-blur">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
@@ -84,7 +85,7 @@ export default function Journey({ destId }: { destId: string }) {
         </div>
       )}
 
-      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-4 pt-4">
+      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-4 pt-4 md:mx-auto md:w-full md:max-w-3xl">
         <h2 className="font-display text-[19px] font-bold text-sage-900">How do you want to get there?</h2>
         <p className="text-[11.5px] font-semibold text-ink-soft">{formatDistance(kmTotal)} straight line · fastest route is never the whole story.</p>
 
@@ -162,17 +163,24 @@ export default function Journey({ destId }: { destId: string }) {
 
       {/* Handoff */}
       <footer className="shrink-0 border-t border-ink/10 bg-cream px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <a
-          href={googleUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="tap flex w-full items-center justify-center gap-2 rounded-2xl bg-sage-800 py-4 font-display text-[16px] font-bold text-honey"
-        >
-          Start navigation
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
-        </a>
-        <a href={appleUrl} target="_blank" rel="noopener noreferrer" className="tap mt-1.5 block w-full py-1.5 text-center text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Or open in Apple Maps →</a>
-        <p className="mt-1 text-center text-[9px] font-semibold text-ink-soft/75">Handoff goes to your usual navigation — Lexo provides the discovery, Google Maps the sat-nav.</p>
+        <div className="mx-auto w-full max-w-3xl">
+          <button
+            onClick={() => {
+              startTrip(dest.id, style, style === 'explore' ? chosenStops : [], etaForStyle, refPoint);
+              toast('Trip started — I’ll watch the road with you', '🚗');
+              closeAllOverlays();
+            }}
+            className="tap flex w-full items-center justify-center gap-2 rounded-2xl bg-tangerine py-4 font-display text-[16px] font-bold text-sage-950"
+          >
+            Start trip in Lexo
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
+          </button>
+          <div className="mt-1.5 flex items-center justify-center gap-4">
+            <a href={googleUrl} target="_blank" rel="noopener noreferrer" className="tap py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft underline underline-offset-2 hover:text-sage-900">Google Maps →</a>
+            <a href={appleUrl} target="_blank" rel="noopener noreferrer" className="tap py-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft underline underline-offset-2 hover:text-sage-900">Apple Maps →</a>
+          </div>
+          <p className="mt-1 text-center text-[9px] font-semibold text-ink-soft/75">Start the trip and Lexo tracks your journey in-app — live distance, ETA and arrival. Google Maps remains available if you’d rather hand off.</p>
+        </div>
       </footer>
     </div>
   );

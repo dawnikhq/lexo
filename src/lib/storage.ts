@@ -1,7 +1,7 @@
 // Typed localStorage persistence. Everything Lexo knows about you lives on this
 // device — there is no server-side profile in v1, by design.
 
-import type { Collection, DiscoveryProfile, NotificationPrefs, Prefs, SavedPlace } from '../types';
+import type { ActiveTrip, Collection, DiscoveryProfile, NotificationPrefs, Prefs, SavedPlace, FieldNote } from '../types';
 import type { AiMode } from '../types';
 
 const KEYS = {
@@ -12,6 +12,8 @@ const KEYS = {
   history: 'lexo:history',
   chat: 'lexo:chat',
   aiCache: 'lexo:ai-cache',
+  notes: 'lexo:notes',
+  trip: 'lexo:trip',
 } as const;
 
 function read<T>(key: string, fallback: T): T {
@@ -182,4 +184,57 @@ export function aiModeLabel(m: AiMode): string {
   if (m === 'auto') return 'Auto · on-device first';
   if (m === 'on_device') return 'On-device only';
   return 'Cloud only';
+}
+
+/* ── Field notes (creator program) ─────────────────────────────────────── */
+
+export function loadNotes(): FieldNote[] {
+  return read<FieldNote[]>(KEYS.notes, []);
+}
+export function saveNote(note: FieldNote): FieldNote[] {
+  const list = [note, ...loadNotes()].slice(0, 200);
+  write(KEYS.notes, list);
+  return list;
+}
+export function updateNote(id: string, patch: Partial<FieldNote>): FieldNote[] {
+  const list = loadNotes().map((n) => (n.id === id ? { ...n, ...patch } : n));
+  write(KEYS.notes, list);
+  return list;
+}
+export function notesForPlace(placeId: string): FieldNote[] {
+  return loadNotes().filter((n) => n.placeId === placeId);
+}
+export function creatorStats(): { points: number; notes: number; helped: number } {
+  const notes = loadNotes();
+  return {
+    points: notes.reduce((acc, n) => acc + (n.points || 0), 0),
+    notes: notes.length,
+    helped: notes.filter((n) => n.aiVerdict === 'helpful').length,
+  };
+}
+
+export type VerdictTally = { total: number; helpful: number; unverified: number; misleading: number };
+
+/** Aggregate community signal for a place, from locally stored notes. */
+export function placeTally(placeId: string): VerdictTally {
+  const list = notesForPlace(placeId);
+  const t: VerdictTally = { total: list.length, helpful: 0, unverified: 0, misleading: 0 };
+  for (const n of list) {
+    if (n.aiVerdict === 'helpful') t.helpful += 1;
+    else if (n.aiVerdict === 'misleading') t.misleading += 1;
+    else t.unverified += 1;
+  }
+  return t;
+}
+
+/* ── Active trip (in-app navigation) ───────────────────────────────────── */
+
+export function loadTrip(): ActiveTrip | null {
+  return read<ActiveTrip | null>(KEYS.trip, null);
+}
+export function saveTrip(trip: ActiveTrip) {
+  write(KEYS.trip, trip);
+}
+export function clearTrip() {
+  localStorage.removeItem(KEYS.trip);
 }

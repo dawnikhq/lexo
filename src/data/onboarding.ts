@@ -9,28 +9,28 @@ export interface Option {
 
 export const PART_META = {
   attention: {
-    kicker: 'Part A — What catches your attention?',
+    kicker: 'Question 1 of 5 — What catches your attention?',
     title: "When you're somewhere new, what are you most likely to notice?",
     sub: 'Select everything that portrays you.',
     multi: true,
     cta: 'That’s me',
   },
   experiencesWanted: {
-    kicker: 'Part B — What would you actually enjoy doing?',
+    kicker: 'Question 2 of 5 — What would you actually enjoy?',
     title: 'Imagine a completely free afternoon and nowhere in particular. What sounds most appealing?',
     sub: 'Pick as many as you like.',
     multi: true,
     cta: 'Let’s keep going',
   },
   placeTypes: {
-    kicker: 'Part C — What kind of places attract you?',
+    kicker: 'Question 3 of 5 — What kind of places attract you?',
     title: 'Where would you naturally gravitate towards?',
     sub: 'Forests to city streets — all valid.',
     multi: true,
     cta: 'These look lovely',
   },
   values: {
-    kicker: 'Part D — What makes an experience worthwhile?',
+    kicker: 'Archived — merged into question 4',
     title: "When you discover somewhere worth visiting, what usually makes it worth it?",
     sub: 'This one helps me understand the why, not just the what.',
     multi: true,

@@ -312,3 +312,62 @@ function offlineChatReply(
   };
 }
 
+
+/* ── Field-note grading (creator program) ──────────────────────────────── */
+
+export interface NoteVerdict {
+  verdict: 'helpful' | 'unverified' | 'misleading';
+  reason: string;
+  source: AiSource;
+}
+
+/**
+ * Grade a field note: is it specific, plausible and useful to others?
+ * Cloud-first when configured (Gemini can read the photo too); otherwise a
+ * transparent heuristic. Either way the verdict is labelled and reversible.
+ */
+export async function gradeFieldNote(
+  place: Place,
+  note: { text: string; tags: string[]; photo?: string },
+  mode: AiMode,
+): Promise<NoteVerdict> {
+  const textLen = note.text.trim().length;
+  if (isFirebaseConfigured) {
+    try {
+      const model = getModel(mode === 'on_device' ? 'cloud' : mode); // Nano can't be trusted with images
+      if (model) {
+        const prompt = `${PERSONA}\n\n${placeFacts(place)}\n\nA visitor dropped this field note about the place:\n"${note.text.trim()}"\nQuick signals: ${note.tags.join(', ') || 'none'}${note.photo ? '\nThey also attached a photo.' : ''}\n\nJudge strictly and fairly for travellers reading it later.\n- "helpful": specific, plausible, useful (mentions what they actually experienced).\n- "unverified": vague, thin, or impossible to judge.\n- "misleading": contradicts the documented facts above, or looks like spam/an advert.\nReply with exactly one line: "VERDICT: helpful|unverified|misleading — one short reason (max 12 words)".`;
+        const req = note.photo && mode !== 'on_device'
+          ? [prompt, { inlineData: { data: note.photo.split(',')[1] ?? '', mimeType: 'image/jpeg' } }]
+          : [prompt];
+        const result = await withTimeout(model.generateContent(req as never), 25_000);
+        const text = result.response.text().trim();
+        const m = /verdict:\s*(helpful|unverified|misleading)\s*[—-]\s*(.+)/i.exec(text);
+        if (m) {
+          const verdict = m[1].toLowerCase() as NoteVerdict['verdict'];
+          return { verdict, reason: m[2].trim().slice(0, 140), source: result.response.inferenceSource === 'on_device' ? 'on_device' : 'cloud' };
+        }
+      }
+    } catch {
+      // fall through to heuristic
+    }
+  }
+  // Transparent offline heuristic
+  if (textLen >= 40 || (note.photo && textLen >= 16)) {
+    return { verdict: 'helpful', reason: 'Specific and experience-based — trustworthy.', source: 'offline' };
+  }
+  if (textLen < 12 && note.tags.length === 0) {
+    return { verdict: 'unverified', reason: 'Too thin to judge — needs a little more detail.', source: 'offline' };
+  }
+  return { verdict: 'unverified', reason: 'Reasonable, but couldn’t be cross-checked.', source: 'offline' };
+}
+
+/** Aggregate community signal for a place from its locally stored notes. */
+export function communityGrade(tally: { total: number; helpful: number; unverified: number; misleading: number }): { score: number | null; label: string } {
+  if (tally.total === 0) return { score: null, label: 'No notes yet' };
+  const weighted = tally.helpful * 1 + tally.unverified * 0.35 - tally.misleading * 1.2;
+  const raw = 5 + (weighted / Math.max(tally.total, 1)) * 2.2;
+  const score = Math.max(0, Math.min(10, Math.round(raw * 10) / 10));
+  const label = score >= 8 ? 'Loved by visitors' : score >= 6 ? 'Generally solid' : score >= 4 ? 'Mixed feelings' : 'Approach with curiosity';
+  return { score, label };
+}
