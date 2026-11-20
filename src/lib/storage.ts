@@ -227,6 +227,15 @@ export function placeRating(placeId: string): { avg: number | null; count: numbe
   return { avg: sum / list.length, count: list.length };
 }
 
+/** The single best visitor quote for a place — what people are actually saying. Null if none. */
+export function bestVisitQuote(placeId: string): string | null {
+  const helpful = notesForPlace(placeId).filter((n) => n.aiVerdict === 'helpful' && n.text.trim().length >= 20);
+  if (helpful.length === 0) return null;
+  const sorted = [...helpful].sort((a, b) => b.text.trim().length - a.text.trim().length);
+  const t = sorted[0].text.trim();
+  return t.length > 110 ? `${t.slice(0, 107)}…` : t;
+}
+
 export function placeTally(placeId: string): VerdictTally {
   const list = notesForPlace(placeId);
   const t: VerdictTally = { total: list.length, helpful: 0, unverified: 0, misleading: 0 };

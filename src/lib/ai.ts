@@ -56,6 +56,7 @@ function placeFacts(place: Place): string {
   const conf = (c: 'verified' | 'estimated') => (c === 'verified' ? 'well-documented' : 'ESTIMATED — treat as approximate');
   return [
     `Place: ${place.name} (${place.area}).`,
+    `The story: ${place.story}`,
     `Known/verified facts: ${place.why}`,
     `What visitors may find: ${place.whatYouMightFind.join('; ')}.`,
     `Hours: ${place.hours} [${conf(place.hoursConfidence)}].`,
@@ -382,28 +383,40 @@ export function communityGrade(tally: { total: number; helpful: number; unverifi
 
 
 /** Trip co-pilot — one spoken-length sentence pointing out a place ahead. */
+export interface CoPilotContext {
+  ratingAvg?: number | null;
+  ratingCount?: number;
+  visitorQuote?: string | null;
+}
+
 export async function getCoPilotLine(
   place: Place,
   destName: string,
   profile: DiscoveryProfile,
   mode: AiMode,
+  context: CoPilotContext = {},
 ): Promise<LexoAnswer> {
-  const key = `copilot:${place.id}:${mode}`;
+  const { ratingAvg = null, ratingCount = 0, visitorQuote = null } = context;
+  const socialBits = [
+    ratingAvg != null ? `Visitors rate it ${ratingAvg.toFixed(1)}/5 from ${ratingCount} rating${ratingCount === 1 ? '' : 's'}.` : '',
+    visitorQuote ? `A visitor actually said: "${visitorQuote}"` : '',
+  ].filter(Boolean).join(' ');
+  const key = `copilot:${place.id}:${mode}:${ratingAvg ?? 'na'}:${visitorQuote ? 'q' : 'nq'}`;
   const cached = getCached(key, 6 * 60 * 60 * 1000);
   if (cached) return cached;
   if (!isFirebaseConfigured) {
     return {
       source: 'offline',
-      text: `Hey — ${place.name} is right along your road. ${place.shortIntro} Worth knowing about on the way to ${destName}.`,
+      text: `Hey — ${place.name} is right along your road. ${ratingAvg != null ? `Visitors rate it ${ratingAvg.toFixed(1)}. ` : ''}${place.shortIntro}`,
     };
   }
   try {
-    const prompt = `${PERSONA}\n\nPerson: ${profileSummary(profile)}\nThey're driving toward ${destName}.\n\n${placeFacts(place)}\n\nSay ONE sentence out loud they could hear while driving (max 22 words). Point it out: why it's worth noticing on the way. Grounded strictly in the facts. No invented history, no hype words like 'must-see'. No exclamation marks.`;
+    const prompt = `${PERSONA}\n\nPerson: ${profileSummary(profile)}\nThey're driving toward ${destName}.\n\n${placeFacts(place)}\n\n${socialBits ? `What people are saying: ${socialBits}\n` : ''}Say ONE or TWO sentences out loud they could hear while driving (max 30 words total). Give them the storyline of the road or the place — the thing people actually talk about. When a visitor quote is provided, weave what people actually say into the line honestly. Grounded strictly in the facts, the story and the quote given. If no quote was given, invent NO sentiment and NO quotes. No invented history, no hype words like 'must-see'. No exclamation marks.`;
     const answer = await ask(prompt, mode);
     const capped = answer.text.length > 220 ? { ...answer, text: `${place.name} — right along your road. ${place.shortIntro}` } : answer;
     setCached(key, capped);
     return capped;
   } catch {
-    return { source: 'offline', text: `Hey — ${place.name} is right along your road. ${place.shortIntro}` };
+    return { source: 'offline', text: `Hey — ${place.name} is right along your road. ${ratingAvg != null ? `Visitors rate it ${ratingAvg.toFixed(1)}/5. ` : ''}${place.shortIntro}` };
   }
 }

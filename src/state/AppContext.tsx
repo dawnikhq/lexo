@@ -35,11 +35,13 @@ import {
   saveTrip,
   clearTrip,
   recordVisit,
+  placeRating,
+  bestVisitQuote,
 } from '../lib/storage';
 import { haversineKm } from '../lib/geo';
 import { onAuthUser, signOutUser as firebaseSignOut, type AuthUser } from '../lib/auth';
 import { syncOnSignIn, pushAll, pushAllNotes } from '../lib/sync';
-import { scanCoPilot, milestoneLine } from '../lib/tripCompanion';
+import { scanCoPilot, milestoneLine, isVoiceWorthy, coPilotOfflineLine } from '../lib/tripCompanion';
 import { getCoPilotLine } from '../lib/ai';
 import { PLACE_MAP } from '../data/places';
 import { speak, stopSpeaking } from '../lib/voice';
@@ -278,7 +280,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const pushAnnouncement = useCallback((a: Omit<TripAnnouncement, 'id' | 'ts' | 'read'> & { id?: string }) => {
+  const pushAnnouncement = useCallback((a: Omit<TripAnnouncement, 'id' | 'ts' | 'read'> & { id?: string; speak?: boolean }) => {
     setTripFeed((prev) => {
       const entry: TripAnnouncement = {
         id: a.id ?? (crypto.randomUUID?.() ?? `ann-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
@@ -289,9 +291,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         placeId: a.placeId,
         source: a.source,
       };
+      const speakIt = a.speak ?? true;
       const next = [...prev, entry].slice(-60);
       saveTripFeed(next);
-      if (voiceOn) speak(entry.text);
+      if (voiceOn && speakIt) speak(entry.text);
       return next;
     });
   }, [voiceOn]);
@@ -335,12 +338,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
               );
               for (const candidate of scan.near) {
                 announcedRef.current.add(candidate.place.id);
-                const offline = `Hey — ${candidate.place.name} is right along your road. ${candidate.place.shortIntro}`;
+                const place = candidate.place;
+                const spoken = isVoiceWorthy(place);
+                const rating = placeRating(place.id);
+                const quote = bestVisitQuote(place.id);
+                const offline = coPilotOfflineLine(candidate, dest.name);
                 void Promise.race([
-                  getCoPilotLine(candidate.place, dest.name, loadProfile(), loadPrefs().aiMode),
+                  getCoPilotLine(place, dest.name, loadProfile(), loadPrefs().aiMode, { ratingAvg: rating.avg, ratingCount: rating.count, visitorQuote: quote }),
                   new Promise<{ text: string; source: 'offline' }>((resolve) => setTimeout(() => resolve({ text: offline, source: 'offline' }), 6000)),
                 ]).then((line) => {
-                  pushAnnouncement({ kind: 'passing', placeId: candidate.place.id, text: line.text, source: line.source });
+                  if (spoken) {
+                    pushAnnouncement({ kind: 'passing', placeId: place.id, text: line.text, source: line.source });
+                  } else {
+                    // Card for everyone; the mic only for high-rated places
+                    pushAnnouncement({ kind: 'passing', placeId: place.id, text: line.text, source: line.source, speak: false });
+                  }
                 });
               }
               if (scan.almostThere && !milestoneRef.current.almost) {
@@ -435,6 +447,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return null;
     });
     clearTrip();
+    clearTripFeed();          // journey over → the map goes quiet again
+    setTripFeed([]);
     setTripFix(null);
     stopSpeaking();
     setCopilotOpen(false);

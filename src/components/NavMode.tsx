@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
-import { getOsrmRoute, maneuverRotation, type NavRoute } from '../lib/route';
+import { getOsrmRoute, straightRoute, maneuverRotation, type NavRoute } from '../lib/route';
 import { haversineKm, formatDistance, type LatLng } from '../lib/geo';
 import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
@@ -81,11 +81,16 @@ export default function NavMode() {
   const start = activeTrip ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null;
   const pos = tripFix ? { lat: tripFix.lat, lng: tripFix.lng } : start;
 
-  // ── Route fetch (OSRM; straight-line fallback inside getOsrmRoute) ──────
+  // ── Route: paint the straight shot instantly, upgrade to real road geometry when OSRM answers ──
   useEffect(() => {
     if (!activeTrip || !dest) return;
+    const startPt = { lat: activeTrip.startLat, lng: activeTrip.startLng };
+    const endPt = { lat: dest.lat, lng: dest.lng };
+    const instant = straightRoute(startPt, endPt, dest.name);
+    routeRef.current = instant;
+    setRoute(instant);
     let cancelled = false;
-    void getOsrmRoute({ lat: activeTrip.startLat, lng: activeTrip.startLng }, { lat: dest.lat, lng: dest.lng }, dest.name).then((r) => {
+    void getOsrmRoute(startPt, endPt, dest.name).then((r) => {
       routeRef.current = r;
       if (!cancelled) setRoute(r);
     });
@@ -246,7 +251,7 @@ export default function NavMode() {
   // ── Passing-place popups land on the road itself ────────────────────────
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapReady) return;
     tripFeed.forEach((a) => {
       if (a.kind !== 'passing' || !a.placeId || popupsRef.current.has(a.id)) return;
       const place = PLACE_MAP[a.placeId];
@@ -267,7 +272,7 @@ export default function NavMode() {
         .setHTML(html)
         .addTo(map);
     });
-  }, [tripFeed]);
+  }, [tripFeed, mapReady]);
 
   // Delegate VIEW PLACE clicks from popup HTML
   useEffect(() => {

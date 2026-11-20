@@ -4,9 +4,23 @@
 // delegated to the AI with the same verified facts).
 
 import { PLACES } from '../data/places';
-import { haversineKm } from './geo';
-import { corridorBonus } from './geo';
+import { haversineKm, corridorBonus } from './geo';
+import { placeRating, placeTally } from './storage';
 import type { Place } from '../types';
+
+/** Voice gate: Lexo only *speaks* about places with real community signal.
+ *  Cards/popups still appear for every curated place — voice is a privilege. */
+export function isVoiceWorthy(p: Place): boolean {
+  const rating = placeRating(p.id);
+  if (rating.avg != null) {
+    if (rating.avg >= 4.0) return true;
+    if (rating.avg < 3.5) return false;
+    return placeTally(p.id).helpful > placeTally(p.id).misleading;
+  }
+  const tally = placeTally(p.id);
+  if (tally.total >= 1) return tally.helpful >= 1 && tally.misleading === 0;
+  return !!p.gem; // no community data yet — only Lexo's curated gems earn the mic
+}
 
 export interface CoPilotCandidate {
   place: Place;
@@ -60,10 +74,15 @@ export function scanCoPilot(
 }
 
 /** Offline line used when AI isn't reachable. Grounded, never invented. */
-export function coPilotOfflineLine(candidate: CoPilotCandidate, destName: string): string {
+export function coPilotOfflineLine(candidate: CoPilotCandidate, _destName: string): string {
   const { place, km } = candidate;
   const side = 'right along the way';
-  return `Hey — ${place.name} is ${km < 1 ? 'right here, just off your road' : `only ${km.toFixed(1)} kilometres away, ${side}`}. ${place.shortIntro} Worth knowing about on the way to ${destName}.`;
+  const rating = placeRating(place.id);
+  const liked = placeTally(place.id);
+  const community = rating.avg != null
+    ? `Visitors rate it ${rating.avg.toFixed(1)}/5. `
+    : liked.total > 0 ? `${liked.helpful} of ${liked.total} visitor notes call it worth it. ` : '';
+  return `Hey — ${place.name} is ${km < 1 ? 'right here, just off your road' : `only ${km.toFixed(1)} kilometres away, ${side}`}. ${community}${place.story}`;
 }
 
 export function milestoneLine(kind: 'halfway' | 'almostThere', destName: string, etaMinutes: number): string {

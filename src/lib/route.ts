@@ -21,7 +21,10 @@ export interface NavRoute {
   durationMin: number;
 }
 
-const OSRM = 'https://router.project-osrm.org/route/v1/driving';
+const OSRM_HOSTS = [
+  'https://router.project-osrm.org/route/v1/driving',
+  'https://routing.openstreetmap.de/routed-car/route/v1/driving', // mirror — different host, same API
+];
 const FETCH_TIMEOUT_MS = 9000;
 
 const MODIFIER_TEXT: Record<string, string> = {
@@ -101,14 +104,21 @@ function fallbackRoute(from: LatLng, to: LatLng, destName: string): NavRoute {
   };
 }
 
-/** Fetch driving geometry + steps from the public OSRM demo server. Falls back to a straight leg. */
+/** Straight-line route painted immediately so the road line + banner never wait on the network.
+ *  getOsrmRoute upgrades it to real road geometry when the server answers. */
+export function straightRoute(from: LatLng, to: LatLng, destName: string): NavRoute {
+  return fallbackRoute(from, to, destName);
+}
+
+/** Fetch driving geometry + steps from the public OSRM demo server (with mirror). Falls back to a straight leg. */
 export async function getOsrmRoute(from: LatLng, to: LatLng, destName: string): Promise<NavRoute> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const url = `${OSRM}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`;
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) throw new Error(`OSRM ${res.status}`);
+  for (const base of OSRM_HOSTS) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const url = `${base}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`;
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`OSRM ${res.status}`);
     const data = await res.json();
     const route = data?.routes?.[0];
     if (!route?.geometry?.coordinates?.length) throw new Error('OSRM returned no route');
@@ -132,9 +142,12 @@ export async function getOsrmRoute(from: LatLng, to: LatLng, destName: string): 
       distanceKm: (route.distance ?? haversineKm(from, to) * 1000) / 1000,
       durationMin: Math.max(1, Math.round((route.duration ?? 0) / 60)),
     };
-  } catch {
-    return fallbackRoute(from, to, destName);
-  } finally {
-    window.clearTimeout(timer);
+    } catch {
+      window.clearTimeout(timer);
+      // try the mirror
+      continue;
+    }
   }
+  // Both hosts failed — straight line, straight answers
+  return fallbackRoute(from, to, destName);
 }
