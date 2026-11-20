@@ -1,9 +1,9 @@
 // Firebase wiring. Absent configuration → Lexo runs in demo mode with its
 // curated, offline-first brain (the UI shows "Offline Lexo" badges).
-// App Check activates automatically when a reCAPTCHA v3 site key is set.
+// App Check activates automatically when a reCAPTCHA Enterprise (Fraud Defense) site key is set.
 
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY ?? '',
@@ -38,7 +38,7 @@ export function ensureAppCheck(firebaseApp: FirebaseApp): AppCheck | null {
   if (!siteKey) return null;
   try {
     appCheck = initializeAppCheck(firebaseApp, {
-      provider: new ReCaptchaV3Provider(siteKey),
+      provider: new ReCaptchaEnterpriseProvider(siteKey),
       isTokenAutoRefreshEnabled: true,
     });
   } catch {

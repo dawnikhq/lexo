@@ -22,7 +22,7 @@ This is the step-by-step for turning Lexo from its offline demo brain into a ful
 3. That's it — the app calls `getAI(app, { backend: new GoogleAIBackend() })` with `InferenceMode.PREFER_ON_DEVICE`.
    - **On-device:** Chrome ≥ 138 with Gemini Nano (chrome://flags → "Prompt API for Gemini Nano" → Enabled; then chrome://components → "Optimization Guide On Device Model" → Check for update, or wait for the model to download). Judges on such machines see **🔒 On-device** badges.
    - **Everyone else:** the same call transparently falls back to the cloud model (`VITE_FIREBASE_CLOUD_MODEL`, default `gemini-2.5-flash`). Badges read **☁️ Cloud**.
-4. **App Check** (required for submission): AI Logic pane → **App Check** → register your web app with **reCAPTCHA v3**. Google Cloud creates the keys for you; copy the **site key** into `VITE_RECAPTCHA_SITE_KEY`. Keep enforcement **Off** while testing; turn it **On** before submission once you've seen traffic flow.
+4. **App Check** (required for submission): AI Logic pane → **App Check** → register your web app with **Fraud Defense (formerly reCAPTCHA Enterprise)** — Classic reCAPTCHA v3 is deprecated, don't use it. Create the key in the Google Cloud console (Security → reCAPTCHA → Keys → Create key; Website; score-based; domains `lexo-five.vercel.app`, `lexo-dawnik.vercel.app`, `localhost`), then paste its **site key** into `VITE_RECAPTCHA_SITE_KEY`. Keep enforcement **Off** while testing; turn it **On** before submission once you've seen traffic flow.
 
 ## 4. Authentication (sign-ups)
 
