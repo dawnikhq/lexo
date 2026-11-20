@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACES } from '../data/places';
-import AuthDialog from '../components/AuthDialog';
+import AuthPage from './AuthPage';
+import { isFirebaseConfigured } from '../lib/firebase';
 
 /**
  * Public face of Lexo — a website, not an app screen.
@@ -58,20 +59,32 @@ const STATS = [
 
 export default function Landing({ onGetStarted }: { onGetStarted: () => void }) {
   const { authUser } = useApp();
-  const [authOpen, setAuthOpen] = useState(false);
-  const [authView, setAuthView] = useState<'signin' | 'signup'>('signup');
+  // Signed-out visitors get the auth page first — both email and Google.
+  const [authView, setAuthView] = useState<'signin' | 'signup' | null>(null);
   const [query, setQuery] = useState('');
 
-  const openAuth = (view: 'signin' | 'signup') => {
-    setAuthView(view);
-    setAuthOpen(true);
-  };
-
-  /** The Uber move: the hero widget’s CTA takes you “to your trip” — here, into onboarding. */
+  /** The Uber move: the hero widget’s CTA takes you “to your trip” — here, into auth (then the app). */
   const submitGo = (e: FormEvent) => {
     e.preventDefault();
-    onGetStarted();
+    go('signup');
   };
+
+  const go = (view: 'signin' | 'signup') => {
+    if (authUser || !isFirebaseConfigured) onGetStarted();  // already in, or demo build → straight in
+    else setAuthView(view);
+  };
+
+  // The auth page takes over the whole screen — this is the website's front door, not a popup.
+  if (authView) {
+    return (
+      <AuthPage
+        view={authView}
+        onViewChange={setAuthView}
+        onClose={() => setAuthView(null)}
+        onSuccess={() => { setAuthView(null); onGetStarted(); }}
+      />
+    );
+  }
 
   const primaryCta = authUser ? 'Open Lexo' : 'Get started — free';
 
@@ -93,12 +106,12 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             {!authUser && (
-              <button onClick={() => openAuth('signin')} className="tap hidden h-11 items-center px-3 text-[13px] font-extrabold text-sage-950 hover:underline sm:flex">
+              <button onClick={() => go('signin')} className="tap hidden h-11 items-center px-3 text-[13px] font-extrabold text-sage-950 hover:underline sm:flex">
                 Sign in
               </button>
             )}
             <button
-              onClick={onGetStarted}
+              onClick={() => go('signup')}
               className="tap flex h-11 items-center gap-2 rounded-full bg-sage-950 px-5 text-[13px] font-extrabold text-honey shadow-[0_10px_24px_-12px_rgba(34,48,31,0.9)] transition-transform hover:-translate-y-0.5"
             >
               {primaryCta}
@@ -194,7 +207,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
           </div>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {TILES.map((t) => (
-              <button key={t.title} onClick={onGetStarted} className="tap group flex flex-col items-start rounded-3xl border border-ink/10 bg-cream p-4 text-left card-shadow transition-all hover:-translate-y-1 hover:border-tangerine/50 sm:p-5">
+              <button key={t.title} onClick={() => go('signup')} className="tap group flex flex-col items-start rounded-3xl border border-ink/10 bg-cream p-4 text-left card-shadow transition-all hover:-translate-y-1 hover:border-tangerine/50 sm:p-5">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sage-100 text-2xl transition-transform group-hover:scale-110" aria-hidden>{t.icon}</span>
                 <span className="mt-3 font-display text-[17px] font-bold text-sage-950">{t.title}</span>
                 <span className="mt-1 text-[11px] font-semibold leading-snug text-ink-soft">{t.copy}</span>
@@ -252,7 +265,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                 <li key={line.slice(0, 24)} className="flex gap-2"><span aria-hidden className="mt-0.5 text-tangerine-deep">◆</span><span>{line.replace(/^✓\s*/, '')}</span></li>
               ))}
             </ul>
-            <button onClick={onGetStarted} className="tap mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-tangerine px-7 text-[12px] font-extrabold uppercase tracking-[0.16em] text-sage-950 shadow-[0_12px_28px_-10px_rgba(226,112,58,0.8)] transition-transform hover:-translate-y-0.5">
+            <button onClick={() => go('signup')} className="tap mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-tangerine px-7 text-[12px] font-extrabold uppercase tracking-[0.16em] text-sage-950 shadow-[0_12px_28px_-10px_rgba(226,112,58,0.8)] transition-transform hover:-translate-y-0.5">
               Start exploring
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
             </button>
@@ -275,12 +288,12 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
           <h2 className="font-display text-5xl font-black leading-[0.98] tracking-tight text-sage-950 md:text-7xl">Ready to<br />wander?</h2>
           <p className="mx-auto mt-4 max-w-md text-[14px] font-bold leading-snug text-sage-950/85">Join Lexo — it takes twenty seconds, and your first gem is closer than you think.</p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <button onClick={onGetStarted} className="tap flex h-13 items-center gap-2 rounded-full bg-sage-950 px-8 py-4 text-[13px] font-extrabold uppercase tracking-[0.16em] text-honey transition-transform hover:-translate-y-0.5">
+            <button onClick={() => go('signup')} className="tap flex h-13 items-center gap-2 rounded-full bg-sage-950 px-8 py-4 text-[13px] font-extrabold uppercase tracking-[0.16em] text-honey transition-transform hover:-translate-y-0.5">
               {primaryCta}
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
             </button>
             {!authUser && (
-              <button onClick={() => openAuth('signin')} className="tap h-13 rounded-full border-2 border-sage-950/80 px-8 py-4 text-[13px] font-extrabold uppercase tracking-[0.16em] text-sage-950 transition-colors hover:bg-sage-950 hover:text-honey">
+              <button onClick={() => go('signin')} className="tap h-13 rounded-full border-2 border-sage-950/80 px-8 py-4 text-[13px] font-extrabold uppercase tracking-[0.16em] text-sage-950 transition-colors hover:bg-sage-950 hover:text-honey">
                 Sign in
               </button>
             )}
@@ -306,7 +319,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                 <li><a href="#discover" className="hover:text-honey">Discover</a></li>
                 <li><a href="#how" className="hover:text-honey">How it works</a></li>
                 <li><a href="#fieldnotes" className="hover:text-honey">Field notes</a></li>
-                <li><button onClick={onGetStarted} className="font-semibold hover:text-honey">Open the app</button></li>
+                <li><button onClick={() => go('signup')} className="font-semibold hover:text-honey">Open the app</button></li>
               </ul>
             </div>
             <div className="md:col-span-3">
@@ -322,11 +335,11 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Account</p>
               <div className="mt-2.5 flex flex-col items-start gap-2">
                 {authUser ? (
-                  <button onClick={onGetStarted} className="tap rounded-full bg-honey px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-sage-950">Open Lexo →</button>
+                  <button onClick={() => go('signup')} className="tap rounded-full bg-honey px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-sage-950">Open Lexo →</button>
                 ) : (
                   <>
-                    <button onClick={() => openAuth('signup')} className="tap rounded-full bg-honey px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-sage-950">Get started — free</button>
-                    <button onClick={() => openAuth('signin')} className="tap rounded-full border border-honey/30 px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-honey hover:border-honey/60">Sign in</button>
+                    <button onClick={() => go('signup')} className="tap rounded-full bg-honey px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-sage-950">Get started — free</button>
+                    <button onClick={() => go('signin')} className="tap rounded-full border border-honey/30 px-5 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-honey hover:border-honey/60">Sign in</button>
                   </>
                 )}
               </div>
@@ -339,7 +352,6 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
         </div>
       </footer>
 
-      <AuthDialog open={authOpen} initialView={authView} onClose={() => setAuthOpen(false)} />
     </div>
   );
 }
