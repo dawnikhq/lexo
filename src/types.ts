@@ -173,6 +173,14 @@ export interface TripAnnouncement {
   read: boolean;
 }
 
+export interface WalkCard {
+  id: string;
+  placeId: string;
+  text: string;
+  source: AiSource;
+  ts: number;
+}
+
 export interface ScheduledVisit {
   id: string;
   placeId: string;

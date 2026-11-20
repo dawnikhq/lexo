@@ -387,6 +387,8 @@ export interface CoPilotContext {
   ratingAvg?: number | null;
   ratingCount?: number;
   visitorQuote?: string | null;
+  /** 'walk' — the rider is a pedestrian; 'drive' (default) — they're in a car. */
+  activity?: 'drive' | 'walk';
 }
 
 export async function getCoPilotLine(
@@ -396,22 +398,27 @@ export async function getCoPilotLine(
   mode: AiMode,
   context: CoPilotContext = {},
 ): Promise<LexoAnswer> {
-  const { ratingAvg = null, ratingCount = 0, visitorQuote = null } = context;
+  const { ratingAvg = null, ratingCount = 0, visitorQuote = null, activity = 'drive' } = context;
+  const plan = activity === 'walk'
+    ? 'They are out on foot, walking the streets to find somewhere worth noticing.'
+    : `They're driving toward ${destName}.`;
   const socialBits = [
     ratingAvg != null ? `Visitors rate it ${ratingAvg.toFixed(1)}/5 from ${ratingCount} rating${ratingCount === 1 ? '' : 's'}.` : '',
     visitorQuote ? `A visitor actually said: "${visitorQuote}"` : '',
   ].filter(Boolean).join(' ');
-  const key = `copilot:${place.id}:${mode}:${ratingAvg ?? 'na'}:${visitorQuote ? 'q' : 'nq'}`;
+  const key = `copilot:${place.id}:${mode}:${activity}:${ratingAvg ?? 'na'}:${visitorQuote ? 'q' : 'nq'}`;
   const cached = getCached(key, 6 * 60 * 60 * 1000);
   if (cached) return cached;
   if (!isFirebaseConfigured) {
     return {
       source: 'offline',
-      text: `Hey — ${place.name} is right along your road. ${ratingAvg != null ? `Visitors rate it ${ratingAvg.toFixed(1)}. ` : ''}${place.shortIntro}`,
+      text: activity === 'walk'
+        ? `While you're walking — ${place.name} is right here. ${ratingAvg != null ? `Visitors rate it ${ratingAvg.toFixed(1)}. ` : ''}${place.shortIntro}`
+        : `Hey — ${place.name} is right along your road. ${ratingAvg != null ? `Visitors rate it ${ratingAvg.toFixed(1)}. ` : ''}${place.shortIntro}`,
     };
   }
   try {
-    const prompt = `${PERSONA}\n\nPerson: ${profileSummary(profile)}\nThey're driving toward ${destName}.\n\n${placeFacts(place)}\n\n${socialBits ? `What people are saying: ${socialBits}\n` : ''}Say ONE or TWO sentences out loud they could hear while driving (max 30 words total). Give them the storyline of the road or the place — the thing people actually talk about. When a visitor quote is provided, weave what people actually say into the line honestly. Grounded strictly in the facts, the story and the quote given. If no quote was given, invent NO sentiment and NO quotes. No invented history, no hype words like 'must-see'. No exclamation marks.`;
+    const prompt = `${PERSONA}\n\nPerson: ${profileSummary(profile)}\n${plan}\n\n${placeFacts(place)}\n\n${socialBits ? `What people are saying: ${socialBits}\n` : ''}Say ONE or TWO sentences they could hear while ${activity === 'walk' ? 'walking' : 'driving'} (max 30 words total). Give them the storyline of the street or the place — the thing people actually talk about. When a visitor quote is provided, weave what people actually say into the line honestly. Grounded strictly in the facts, the story and the quote given. If no quote was given, invent NO sentiment and NO quotes. No invented history, no hype words like 'must-see'. No exclamation marks.`;
     const answer = await ask(prompt, mode);
     const capped = answer.text.length > 220 ? { ...answer, text: `${place.name} — right along your road. ${place.shortIntro}` } : answer;
     setCached(key, capped);

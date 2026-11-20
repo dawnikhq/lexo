@@ -19,6 +19,7 @@ import type {
   TripStyle,
   ScheduledVisit,
   Place,
+  WalkCard,
 } from '../types';
 import {
   loadProfile,
@@ -42,7 +43,7 @@ import {
 import { haversineKm } from '../lib/geo';
 import { onAuthUser, signOutUser as firebaseSignOut, type AuthUser } from '../lib/auth';
 import { syncOnSignIn, pushAll, pushAllNotes } from '../lib/sync';
-import { scanCoPilot, milestoneLine, isVoiceWorthy, coPilotOfflineLine, type CoPilotCandidate } from '../lib/tripCompanion';
+import { scanCoPilot, scanWalkCallouts, walkOfflineLine, milestoneLine, isVoiceWorthy, coPilotOfflineLine, type CoPilotCandidate } from '../lib/tripCompanion';
 import { getCoPilotLine } from '../lib/ai';
 import { PLACE_MAP } from '../data/places';
 import { speak, stopSpeaking } from '../lib/voice';
@@ -113,6 +114,13 @@ interface AppContextValue {
   unreadCopilot: number;
   voiceOn: boolean;
   setVoiceOn: (v: boolean) => void;
+  // walking mode (on-foot companion, lives on the Map tab)
+  walkMode: boolean;
+  walkFix: TripFix | null;
+  walkCards: WalkCard[];
+  startWalk: () => void;
+  endWalk: () => void;
+  dismissWalkCard: (id: string) => void;
   // scheduled visits
   scheduled: ScheduledVisit[];
   scheduleVisit: (placeId: string, at: number, note?: string) => ScheduledVisit;
@@ -157,6 +165,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [tripFeed, setTripFeed] = useState<TripAnnouncement[]>(() => loadTripFeed());
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [walkMode, setWalkMode] = useState(false);
+  const [walkFix, setWalkFix] = useState<TripFix | null>(null);
+  const [walkCards, setWalkCards] = useState<WalkCard[]>([]);
+  const announcedWalkRef = useRef<Set<string>>(new Set());
+  const walkScanRef = useRef<{ lat: number; lng: number } | null>(null);
   const [scheduled, setScheduled] = useState<ScheduledVisit[]>(() => loadScheduled());
   const announcedRef = useRef<Set<string>>(new Set());
   const milestoneRef = useRef<{ halfway: boolean; almost: boolean }>({ halfway: false, almost: false });
@@ -318,6 +331,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [pushAnnouncement]);
 
+
+  /** Walking callout: card for every curated place nearby; voice only for high-rated ones. */
+  const announceWalkCallout = useCallback((candidate: CoPilotCandidate) => {
+    announcedWalkRef.current.add(candidate.place.id);
+    const place = candidate.place;
+    const spoken = isVoiceWorthy(place);
+    const rating = placeRating(place.id);
+    const quote = bestVisitQuote(place.id);
+    const offline = walkOfflineLine(place, candidate.km);
+    void Promise.race([
+      getCoPilotLine(place, 'your walk', loadProfile(), loadPrefs().aiMode, { ratingAvg: rating.avg, ratingCount: rating.count, visitorQuote: quote, activity: 'walk' }),
+      new Promise<{ text: string; source: 'offline' }>((resolve) => setTimeout(() => resolve({ text: offline, source: 'offline' }), 6000)),
+    ]).then((line) => {
+      setWalkCards((prev) => [...prev.slice(-5), {
+        id: crypto.randomUUID?.() ?? `walk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        placeId: place.id,
+        text: line.text,
+        source: line.source,
+        ts: Date.now(),
+      }]);
+      if (voiceOn && spoken) speak(line.text);
+    });
+  }, [voiceOn]);
+
   /* ── Active trip: geolocation watch ── */
   useEffect(() => {
     if (!activeTrip) { setTripFix(null); return; }
@@ -383,6 +420,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => navigator.geolocation.clearWatch(watchId);
   }, [activeTrip]);
 
+
+  /* ── Walking mode: live on-foot discovery ── */
+  useEffect(() => {
+    if (!walkMode) { setWalkFix(null); return; }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const fix: TripFix = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          speedKmh: pos.coords.speed != null && !Number.isNaN(pos.coords.speed) ? pos.coords.speed * 3.6 : 0,
+          ts: Date.now(),
+        };
+        setWalkFix(fix);
+        const last = walkScanRef.current;
+        const moved = last ? haversineKm(last, fix) : Infinity;
+        if (moved >= 0.12) {
+          walkScanRef.current = { lat: fix.lat, lng: fix.lng };
+          for (const candidate of scanWalkCallouts({ lat: fix.lat, lng: fix.lng }, 1.5, announcedWalkRef.current)) {
+            announceWalkCallout(candidate);
+          }
+        }
+      },
+      () => { /* location denied — the near-me list falls back to the area anchor */ },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [walkMode, announceWalkCallout]);
+
   // Best-effort screen wake lock while a trip is active.
   useEffect(() => {
     let sentinel: { release: () => Promise<void> } | null = null;
@@ -434,6 +500,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveTrip(trip);
     setActiveTrip(trip);
     setNavOpen(true);
+    setWalkMode(false);
+    setWalkFix(null);
+    setWalkCards([]);
     const destination = PLACE_MAP[destId];
     // Immediate corridor callouts — the first GPS fix is often slow or absent on phones,
     // so riders would otherwise see no cards at the start of a trip. Only when the trip
@@ -465,6 +534,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     stopSpeaking();
     setCopilotOpen(false);
     setNavOpen(false);
+  }, []);
+
+
+  const startWalk = useCallback(() => {
+    if (activeTrip) {
+      toast('End your trip first — walk mode is for on foot', '🚗');
+      return;
+    }
+    announcedWalkRef.current = new Set();
+    walkScanRef.current = null;
+    setWalkCards([]);
+    setWalkFix(null);
+    // Immediate callouts when we actually know where the feet are
+    const prefsNow = loadPrefs();
+    if (prefsNow.locationUsed === 'device' && prefsNow.deviceCoords) {
+      const origin = { lat: prefsNow.deviceCoords.lat, lng: prefsNow.deviceCoords.lng };
+      walkScanRef.current = { ...origin };
+      for (const candidate of scanWalkCallouts(origin, 1.5, announcedWalkRef.current)) {
+        announceWalkCallout(candidate);
+      }
+    }
+    setWalkMode(true);
+    toast("Walking mode on — I'll point out anything worth a look", '🚶');
+  }, [activeTrip, toast, announceWalkCallout]);
+
+  const endWalk = useCallback(() => {
+    setWalkMode(false);
+    setWalkFix(null);
+    setWalkCards([]);
+    announcedWalkRef.current = new Set();
+    walkScanRef.current = null;
+    stopSpeaking();
+    toast('Walk ended — enjoy the stroll', '👋');
+  }, [toast]);
+
+  const dismissWalkCard = useCallback((id: string) => {
+    setWalkCards((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
   const signOut = useCallback(async () => {
@@ -585,6 +691,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     unreadCopilot,
     voiceOn,
     setVoiceOn,
+    walkMode,
+    walkFix,
+    walkCards,
+    startWalk,
+    endWalk,
+    dismissWalkCard,
     scheduled,
     scheduleVisit,
     unscheduleVisit,

@@ -42,6 +42,7 @@ export interface CoPilotScan {
 const NOTICE_RADIUS_KM = 1.6;     // "this is right here"
 const CORRIDOR_BOOST_KM = 2.5;    // "it's right by your road"
 const HALFWAY = 0.5, ALMOST = 0.9;
+export const WALK_RADIUS_KM = 1.5; // ~20 min stroll either way
 
 export function scanCoPilot(
   pos: { lat: number; lng: number },
@@ -71,6 +72,34 @@ export function scanCoPilot(
     halfway: progress >= HALFWAY && progress < ALMOST,
     almostThere: progress >= ALMOST,
   };
+}
+
+/** On foot: everything nearby is fair game — proximity dominates the weighting. */
+export function scanWalkCallouts(
+  pos: { lat: number; lng: number },
+  radiusKm = WALK_RADIUS_KM,
+  announcedIds: ReadonlySet<string> = new Set(),
+): CoPilotCandidate[] {
+  const near: CoPilotCandidate[] = [];
+  for (const p of PLACES) {
+    if (announcedIds.has(p.id)) continue;
+    const km = haversineKm(pos, p);
+    if (km > radiusKm) continue;
+    let weight = 100 - km * 40;   // on foot, close things win
+    if (p.gem) weight += 12;
+    if (p.categories.includes('history') || p.categories.includes('culture')) weight += 4;
+    near.push({ place: p, km, weight });
+  }
+  near.sort((a, b) => b.weight - a.weight);
+  return near.slice(0, 2);
+}
+
+/** Offline line for walkers. Grounded, never invented. */
+export function walkOfflineLine(place: Place, km: number): string {
+  const dist = km < 0.15 ? 'right here' : km < 0.5 ? 'just down the road' : `about ${km.toFixed(1)} km along the way`;
+  const rating = placeRating(place.id);
+  const community = rating.avg != null ? `Visitors rate it ${rating.avg.toFixed(1)}. ` : '';
+  return `While you're walking — ${place.name} is ${dist}. ${community}${place.shortIntro}`;
 }
 
 /** Offline line used when AI isn't reachable. Grounded, never invented. */

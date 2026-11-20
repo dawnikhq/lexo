@@ -6,6 +6,7 @@ import { CATEGORY_META, PLACE_MAP } from '../data/places';
 import { getOsrmRoute } from '../lib/route';
 import { rankPlaces } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
+import WalkCompanion from '../components/WalkCompanion';
 import type { PlaceCategory } from '../types';
 
 export default function MapScreen() {
@@ -14,10 +15,11 @@ export default function MapScreen() {
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
+  const youRef = useRef<L.CircleMarker | null>(null);
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [savedOnly, setSavedOnly] = useState(false);
 
-  const { activeTrip, openNav } = app;
+  const { activeTrip, openNav, walkMode, walkFix, startWalk, endWalk } = app;
   const ranked = useMemo(
     () => rankPlaces(profile, prefs, refPoint, { limit: 60 }),
     [profile, prefs, refPoint],
@@ -49,14 +51,16 @@ export default function MapScreen() {
     window.setTimeout(() => map.invalidateSize(), 120);
 
     // Reference-point marker (you)
-    L.circleMarker([refPoint.lat, refPoint.lng], {
+    youRef.current = L.circleMarker([refPoint.lat, refPoint.lng], {
       radius: 9, color: '#FFFDF6', weight: 3, fillColor: '#2E4030', fillOpacity: 1,
-    }).addTo(map).bindTooltip(usingDeviceLocation ? 'You are here' : `Near ${refLabel}`, { direction: 'top' });
+    }).addTo(map);
+    youRef.current.bindTooltip(usingDeviceLocation ? 'You are here' : `Near ${refLabel}`, { direction: 'top' });
 
     return () => {
       map.remove();
       leafletMap.current = null;
       markersLayer.current = null;
+      youRef.current = null;
     };
     // map is created once per mount — refPoint changes are handled by the markers effect below
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,6 +114,11 @@ export default function MapScreen() {
   useEffect(() => {
     leafletMap.current?.flyTo([refPoint.lat, refPoint.lng], leafletMap.current.getZoom(), { duration: 0.8 });
   }, [refPoint]);
+
+  useEffect(() => {
+    if (!walkFix || !youRef.current) return;
+    youRef.current.setLatLng([walkFix.lat, walkFix.lng]);
+  }, [walkFix]);
 
   // Sync: if a trip is active, the map shows the road you're on
   const tripLayer = useRef<L.LayerGroup | null>(null);
@@ -178,6 +187,20 @@ export default function MapScreen() {
             Trip to {tripDest.name.split(' ')[0]} →
           </button>
         )}
+
+        {/* Walking companion toggle — foot travel, on the Map tab */}
+        {!activeTrip && (
+          <button
+            onClick={walkMode ? endWalk : startWalk}
+            aria-pressed={walkMode}
+            aria-label={walkMode ? 'End walking mode' : 'Start walking mode'}
+            className={`tap absolute bottom-24 right-3 z-[550] flex flex-col items-center gap-1 rounded-2xl border px-3 py-2.5 shadow-xl backdrop-blur ${walkMode ? 'border-tangerine/70 bg-tangerine text-sage-950' : 'border-ink/12 bg-cream/95 text-sage-900'}`}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="13" cy="4.5" r="1.5" fill="currentColor" stroke="none" /><path d="M13.5 8 10 20M10 11l-3 3M13.5 8l3 2.5 2.5.5M10 11l4.5-.5L17 14" /></svg>
+            <span className="text-[8px] font-extrabold uppercase tracking-[0.18em]">{walkMode ? 'End walk' : 'Walk'}</span>
+          </button>
+        )}
+        <WalkCompanion />
       </div>
     </div>
   );
