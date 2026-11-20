@@ -10,7 +10,7 @@ import { haversineKm } from '../lib/geo';
  */
 export default function TripBanner() {
   const app = useApp();
-  const { activeTrip, tripFix, refPoint, refLabel, endTrip, openOverlay, openChat, toast, prefs, setPrefs } = app;
+  const { activeTrip, tripFix, refPoint, refLabel, endTrip, openOverlay, openChat, toast, prefs, setPrefs, openCopilot, unreadCopilot } = app;
   const arrivedToastRef = useRef(false);
   const drivingToastRef = useRef(0);
 
@@ -92,6 +92,10 @@ export default function TripBanner() {
             {tripFix ? ` · live from ${refLabel === 'Your location' ? 'your GPS' : 'your position'}` : ' · waiting for GPS…'}
           </p>
         </div>
+        <button onClick={openCopilot} aria-label="Open Lexo co-pilot" className="tap relative shrink-0 rounded-xl border border-apricot-soft/50 bg-sage-800 px-2.5 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-apricot-soft">
+          Co-pilot
+          {unreadCopilot > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-tangerine text-[9px] font-black text-sage-950">{unreadCopilot}</span>}
+        </button>
         <button onClick={() => openChat(null)} aria-label="Ask Lexo while driving" className="tap shrink-0 rounded-xl border border-honey/25 px-2.5 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-honey">Ask</button>
         <button onClick={() => { endTrip(); toast('Trip ended — safe travels.', '👋'); }} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-sage-950">End</button>
       </div>

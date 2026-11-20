@@ -371,3 +371,31 @@ export function communityGrade(tally: { total: number; helpful: number; unverifi
   const label = score >= 8 ? 'Loved by visitors' : score >= 6 ? 'Generally solid' : score >= 4 ? 'Mixed feelings' : 'Approach with curiosity';
   return { score, label };
 }
+
+
+/** Trip co-pilot — one spoken-length sentence pointing out a place ahead. */
+export async function getCoPilotLine(
+  place: Place,
+  destName: string,
+  profile: DiscoveryProfile,
+  mode: AiMode,
+): Promise<LexoAnswer> {
+  const key = `copilot:${place.id}:${mode}`;
+  const cached = getCached(key, 6 * 60 * 60 * 1000);
+  if (cached) return cached;
+  if (!isFirebaseConfigured) {
+    return {
+      source: 'offline',
+      text: `Hey — ${place.name} is right along your road. ${place.shortIntro} Worth knowing about on the way to ${destName}.`,
+    };
+  }
+  try {
+    const prompt = `${PERSONA}\n\nPerson: ${profileSummary(profile)}\nThey're driving toward ${destName}.\n\n${placeFacts(place)}\n\nSay ONE sentence out loud they could hear while driving (max 22 words). Point it out: why it's worth noticing on the way. Grounded strictly in the facts. No invented history, no hype words like 'must-see'. No exclamation marks.`;
+    const answer = await ask(prompt, mode);
+    const capped = answer.text.length > 220 ? { ...answer, text: `${place.name} — right along your road. ${place.shortIntro}` } : answer;
+    setCached(key, capped);
+    return capped;
+  } catch {
+    return { source: 'offline', text: `Hey — ${place.name} is right along your road. ${place.shortIntro}` };
+  }
+}

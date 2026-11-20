@@ -1,7 +1,7 @@
 // Typed localStorage persistence. Everything Lexo knows about you lives on this
 // device — there is no server-side profile in v1, by design.
 
-import type { ActiveTrip, Collection, DiscoveryProfile, NotificationPrefs, Prefs, SavedPlace, FieldNote } from '../types';
+import type { ActiveTrip, Collection, DiscoveryProfile, NotificationPrefs, Prefs, SavedPlace, FieldNote, TripAnnouncement, ScheduledVisit } from '../types';
 import type { AiMode } from '../types';
 
 const KEYS = {
@@ -14,6 +14,8 @@ const KEYS = {
   aiCache: 'lexo:ai-cache',
   notes: 'lexo:notes',
   trip: 'lexo:trip',
+  tripFeed: 'lexo:trip-feed',
+  scheduled: 'lexo:scheduled-visits',
 } as const;
 
 function read<T>(key: string, fallback: T): T {
@@ -103,6 +105,7 @@ export const DEFAULT_PREFS: Prefs = {
   deviceCoords: null,
   dismissedIds: [],
   notifications: DEFAULT_NOTIFICATIONS,
+  voiceCompanion: true,
 };
 
 export function loadPrefs(): Prefs {
@@ -237,4 +240,35 @@ export function saveTrip(trip: ActiveTrip) {
 }
 export function clearTrip() {
   localStorage.removeItem(KEYS.trip);
+}
+
+/* ── Trip co-pilot feed ───────────────────────────────────────────────── */
+
+export function loadTripFeed(): TripAnnouncement[] {
+  return read<TripAnnouncement[]>(KEYS.tripFeed, []);
+}
+export function saveTripFeed(feed: TripAnnouncement[]) {
+  write(KEYS.tripFeed, feed.slice(-60));
+}
+export function clearTripFeed() {
+  localStorage.removeItem(KEYS.tripFeed);
+}
+
+/* ── Scheduled visits ─────────────────────────────────────────────────── */
+
+export function loadScheduled(): ScheduledVisit[] {
+  return read<ScheduledVisit[]>(KEYS.scheduled, []).sort((a, b) => a.at - b.at);
+}
+export function saveScheduled(list: ScheduledVisit[]) {
+  write(KEYS.scheduled, list.slice(0, 50));
+}
+export function addScheduled(visit: ScheduledVisit): ScheduledVisit[] {
+  const list = [...loadScheduled(), visit].sort((a, b) => a.at - b.at);
+  saveScheduled(list);
+  return list;
+}
+export function removeScheduled(id: string): ScheduledVisit[] {
+  const list = loadScheduled().filter((v) => v.id !== id);
+  saveScheduled(list);
+  return list;
 }

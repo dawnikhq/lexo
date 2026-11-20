@@ -105,6 +105,8 @@ export interface NotificationPrefs {
 
 export interface Prefs {
   areaId: string;
+  /** Speak Lexo's answers and co-pilot callouts out loud. */
+  voiceCompanion?: boolean;
   aiMode: AiMode;
   locationUsed: 'none' | 'device' | 'area';
   deviceCoords: { lat: number; lng: number } | null;
@@ -150,4 +152,28 @@ export interface TripFix {
   /** km/h, from the browser or computed between successive fixes. */
   speedKmh: number;
   ts: number;
+}
+
+/* ── Trip co-pilot (proactive narration while driving) ─────────────────── */
+
+export type TripAnnouncementKind = 'passing' | 'milestone' | 'arrival' | 'tip';
+
+export interface TripAnnouncement {
+  id: string;
+  kind: TripAnnouncementKind;
+  /** Set for 'passing' announcements — the place that caught Lexo's eye. */
+  placeId?: string;
+  text: string;
+  source: AiSource;
+  ts: number;
+  read: boolean;
+}
+
+export interface ScheduledVisit {
+  id: string;
+  placeId: string;
+  /** Epoch ms of the planned visit. */
+  at: number;
+  note?: string;
+  createdAt: number;
 }

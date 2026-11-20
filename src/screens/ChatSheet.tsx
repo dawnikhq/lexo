@@ -5,6 +5,7 @@ import { haversineKm, formatDistance } from '../lib/geo';
 import { chatWithLexo } from '../lib/ai';
 import { loadChat, saveChat } from '../lib/storage';
 import { isFirebaseConfigured } from '../lib/firebase';
+import { listenOnce, voiceCaps, speak, stopSpeaking } from '../lib/voice';
 import InferenceTag from '../components/InferenceTag';
 import Mascot from '../components/Mascot';
 import type { ChatMessage } from '../types';
@@ -21,12 +22,14 @@ const nextId = () => `${Date.now()}-${(idCounter += 1)}`;
 
 export default function ChatSheet() {
   const app = useApp();
-  const { chatOpen, closeChat, chatPlaceId, chatSeed, setChatSeed, prefs, profile, refPoint, isSaved, toggleSave, openOverlay } = app;
+  const { chatOpen, closeChat, chatPlaceId, chatSeed, setChatSeed, prefs, profile, refPoint, isSaved, toggleSave, openOverlay, voiceOn, setVoiceOn, toast } = app;
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadChat());
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cancelVoiceRef = useRef<(() => void) | null>(null);
 
   const place = chatPlaceId ? PLACE_MAP[chatPlaceId] : null;
 
@@ -48,7 +51,23 @@ export default function ChatSheet() {
 
   const lastSource = useMemo(() => [...messages].reverse().find((m) => m.role === 'lexo')?.source, [messages]);
 
+  // Stop Lexo's voice when the sheet closes or unmounts
+  useEffect(() => {
+    if (!chatOpen) stopSpeaking();
+    return () => stopSpeaking();
+  }, [chatOpen]);
+
   if (!chatOpen) return null;
+
+  const startVoice = () => {
+    if (listening || busy) return;
+    setListening(true);
+    cancelVoiceRef.current = listenOnce({
+      onFinal: (transcript) => { setInput(''); void send(transcript); },
+      onEnd: () => setListening(false),
+      onError: (message) => { setListening(false); toast(message, '🎙️'); },
+    });
+  };
 
   const send = async (raw: string) => {
     const text = raw.trim();
@@ -74,6 +93,7 @@ export default function ChatSheet() {
         saveChat(out);
         return out;
       });
+      if (voiceOn) speak(lexoMsg.text);
     } finally {
       setBusy(false);
     }
@@ -108,6 +128,17 @@ export default function ChatSheet() {
               {lastSource && <InferenceTag source={lastSource} />}
             </div>
           </div>
+          <button
+            onClick={() => setVoiceOn(!voiceOn)}
+            aria-pressed={voiceOn}
+            aria-label={voiceOn ? 'Mute Lexo’s voice' : 'Let Lexo speak his answers'}
+            title={voiceOn ? 'Voice on — tap to mute' : 'Voice off — tap to hear Lexo'}
+            className={`tap grid h-9 w-9 place-items-center rounded-full border ${voiceOn ? 'border-tangerine bg-apricot-soft/50 text-tangerine-deep' : 'border-ink/10 text-ink-soft'}`}
+          >
+            {voiceOn
+              ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
+              : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="m22 9-6 6M16 9l6 6" /></svg>}
+          </button>
           <button onClick={clearChat} aria-label="Clear conversation" className="tap grid h-9 w-9 place-items-center rounded-full border border-ink/10 text-ink-soft hover:text-tangerine-deep">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1.2 13a2 2 0 0 0 2 1.8h5.6a2 2 0 0 0 2-1.8L18 7M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7" /></svg>
           </button>
@@ -201,11 +232,25 @@ export default function ChatSheet() {
           className="flex shrink-0 items-center gap-2 border-t border-ink/10 bg-cream px-4 pb-[max(0.8rem,env(safe-area-inset-bottom))] pt-2.5"
           onSubmit={(e) => { e.preventDefault(); void send(input); }}
         >
+          {voiceCaps.stt && (
+            <button
+              type="button"
+              onClick={startVoice}
+              disabled={busy}
+              aria-label={listening ? 'Listening…' : 'Talk to Lexo'}
+              aria-pressed={listening}
+              className={`tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 disabled:opacity-40 ${listening ? 'border-tangerine bg-apricot-soft/60 text-tangerine-deep' : 'border-ink/10 bg-paper text-sage-800'}`}
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0h-2a5 5 0 0 1-10 0z" /><path d="M12 18v3m-3 0h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+              </svg>
+            </button>
+          )}
           <input
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={driving ? 'Eyes on the road…' : 'Ask Lexo something…'}
+            placeholder={listening ? 'Listening…' : driving ? 'Eyes on the road…' : 'Ask Lexo something…'}
             aria-label="Message Lexo"
             className="w-full rounded-2xl border-2 border-ink/10 bg-paper px-4 py-3 text-[14px] font-semibold text-sage-900 placeholder:text-ink/35 focus:border-sage-600"
           />

@@ -31,7 +31,9 @@ It is not a maps app, not a review directory, and not a chatbot bolted onto a pi
 - **Welcome → onboarding → discovery profile** — welcome, intro, companion intro, a tight five-part getting-to-know-you (attention, experiences, place types, style, practicals), profile reveal, account creation (Firebase Authentication when configured; local hash demo otherwise), location primer, notification opt-in, mascot loading journey. Full-width, responsive from phone to laptop.
 - **Home — “Something caught my attention…”** — personalized hero pick (refreshes, dismissible), interest-driven rails (“Around your world”), “Your next adventure” (Olumo Rock & Badagry), continue-exploring row, contextual nudge entry point.
 - **Responsive everywhere** — bottom-nav phone layout below 768 px; tablet/laptop/desktop get a sidebar workspace, grid layouts, two-pane place detail and a right-docked chat panel. Installable PWA-style shell.
-- **Trip mode** — start a trip in-app (Journey → *Start trip in Lexo*): live GPS distance, Lagos-padded ETA, progress bar, sustained-speed driving detection (auto short-answer mode), arrival detection that prompts a field note. Never re-routes silently.
+- **Trip co-pilot** — start a trip in-app (Journey → *Start trip in Lexo*): live GPS distance, Lagos-padded ETA, progress bar, sustained-speed driving detection (auto short-answer mode), arrival detection that prompts a field note. While riding, **Lexo narrates the journey** — halfway/almost-there milestones, and when you pass a notable place, a **proactive place card** slides in (photo, story, area distance, community grade) with one-tap *View* or *Schedule visit*. Voice-first: Lexo speaks every callout (Web Speech API, en-NG with fallbacks) and can be muted any time. Never re-routes silently.
+- **Voice everywhere** — chat composer mic (speech-to-text) and a speaker toggle so Lexo reads answers aloud; co-pilot speaks hands-free callouts while driving; offline, on-device speech only.
+- **Schedule visits** — from any place or co-pilot card: tonight / tomorrow / this weekend / pick a time; stored on-device, shown under Profile → Planned visits, one tap to add to Google Calendar, past-due visits nudge you to leave a field note.
 - **Field notes (creator program)** — at any place: photo + quick signals + a few honest words. Lexo AI-grades every note (helpful / unverified / misleading) and awards **+10 pts, +15 when marked helpful**. Community grade (x/10) is computed from aggregated notes and shown on every place. Reward plan lands with the creator program — points tracked now.
 - **Firebase, wired for real** — Authentication (email + Google), Firestore sync (profile, prefs, saved, collections, notes), Storage for note photos, App Check — all env-gated; the app works fully offline without them. See `docs/firebase-setup.md` for the 30-minute setup.
 - **Explore** — search, category filters, experience-led intents (“I want somewhere peaceful…”), suggestion chips, genuinely working relevance ranking.
@@ -75,7 +77,9 @@ src/
 │   ├── firebase.ts          Firebase app + App Check (env-gated)
 │   ├── auth.ts              Firebase Authentication — email/password + Google (env-gated)
 │   ├── sync.ts              Firestore mirror: profile/saves/collections/notes (local-first, env-gated)
-│   ├── ai.ts                Firebase AI Logic hybrid inference + offline fallback brain + field-note grading
+│   ├── ai.ts                Firebase AI Logic hybrid inference + offline fallback brain + field-note grading + co-pilot lines
+│   ├── tripCompanion.ts     Co-pilot engine — corridor scan, halfway/almost milestones, offline narration lines
+│   ├── voice.ts             Web Speech API — on-device speech synthesis (en-NG/GB) + speech recognition
 │   ├── discovery.ts         Transparent on-device ranking engine (person × place × moment)
 │   ├── geo.ts               haversine, Lagos-padded travel estimates, corridor math
 │   └── storage.ts           localStorage persistence — nothing leaves the device

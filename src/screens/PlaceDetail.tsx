@@ -6,6 +6,7 @@ import { getPlaceStory, getPlaceIntro, communityGrade } from '../lib/ai';
 import { recordVisit, loadNotes, placeTally } from '../lib/storage';
 import InferenceTag from '../components/InferenceTag';
 import Mascot from '../components/Mascot';
+import ScheduleVisit from '../components/ScheduleVisit';
 import type { AiSource } from '../types';
 
 function ConfidenceChip({ level }: { level: 'verified' | 'estimated' }) {
@@ -208,10 +209,11 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-ink-soft">Lagos-padded</p>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              <button onClick={() => app.openOverlay({ kind: 'journey', destId: place.id })} className="tap col-span-1 rounded-2xl bg-tangerine px-3 py-3.5 font-display text-[13px] font-bold text-sage-950">Let’s go</button>
-              <button onClick={() => app.openChat(place.id)} className="tap col-span-1 rounded-2xl border-2 border-sage-800 px-3 py-3.5 font-display text-[12px] font-bold text-sage-900">Tell me more</button>
-              <button onClick={share} className="tap col-span-1 rounded-2xl border-2 border-ink/15 px-3 py-3.5 font-display text-[12px] font-bold text-ink-soft">Share</button>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button onClick={() => app.openOverlay({ kind: 'journey', destId: place.id })} className="tap rounded-2xl bg-tangerine px-3 py-3.5 font-display text-[13px] font-bold text-sage-950">Let’s go</button>
+              <ScheduleVisit placeId={place.id} compact />
+              <button onClick={() => app.openChat(place.id)} className="tap rounded-2xl border-2 border-sage-800 px-3 py-3.5 font-display text-[12px] font-bold text-sage-900">Tell me more</button>
+              <button onClick={share} className="tap rounded-2xl border-2 border-ink/15 px-3 py-3.5 font-display text-[12px] font-bold text-ink-soft">Share</button>
             </div>
             <p className="mt-2.5 text-[9.5px] font-semibold text-ink-soft/80">Navigation handoff goes to Google Maps — Lexo doesn’t pretend to be a sat-nav. Suggested time here: {place.suggestedDuration}.</p>
           </div>

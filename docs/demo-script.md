@@ -30,9 +30,9 @@ On screen: open chat FAB → ask "Where can I go this afternoon?" → recommenda
 VO: "It's conversational, it hands you places, not paragraphs of text you have to decode."
 Optionally: Profile → How Lexo thinks → flip Auto → On-device only → ask again → badge stays 🔒. Then Cloud only → badge flips ☁️. "Both paths, one product."
 
-**1:45–2:10 — Journey (the differentiator)**
-On screen: place → Let's go → show Fastest / Scenic / Explore along the way; toggle a stop +12 min.
-VO: "Getting there doesn't have to be the boring part — Lexo finds what you're missing along the route, adds up the honest minutes, and hands off to Google Maps when it's time to drive."
+**1:45–2:10 — Journey → co-pilot (the differentiator)**
+On screen: place → Let's go → Start trip in Lexo. Banner appears. Drive (or simulate with DevTools geolocation). On passing a curated place: co-pilot card slides in with photo + community grade. Tap the speaker — Lexo speaks the callout. Tap Schedule → pick "This weekend".
+VO: "This is the part nobody else does. Lexo doesn't just navigate — it rides with you. It notices what you pass, tells you why it matters, and books the visit. Voice-first, eyes on the road."
 
 **2:10–2:30 — Reliability story**
 On screen: Profile → reset/nudge settings; show quiet hours + driving mode toggles.

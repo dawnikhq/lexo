@@ -2,7 +2,8 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useApp } from '../state/AppContext';
 import { OPTIONS, optionLabel, adventureStyle, DISTANCE_LABEL, companyLabel } from '../data/onboarding';
 import { PLACE_MAP } from '../data/places';
-import { loadHistory, creatorStats, loadNotes } from '../lib/storage';
+import { loadHistory, creatorStats, loadNotes, loadScheduled, removeScheduled } from '../lib/storage';
+import { useEffect } from 'react';
 import Mascot from '../components/Mascot';
 import { aiModeLabel } from '../lib/storage';
 import { isFirebaseConfigured } from '../lib/firebase';
@@ -15,6 +16,8 @@ export default function Profile() {
   const [editingInterests, setEditingInterests] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [scheduledVisits, setScheduledVisits] = useState(() => loadScheduled());
+  useEffect(() => { setScheduledVisits(loadScheduled()); }, []);
   const [authView, setAuthView] = useState<'closed' | 'signin' | 'signup'>('closed');
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
   const [authBusy, setAuthBusyLocal] = useState(false);
@@ -148,6 +151,39 @@ export default function Profile() {
               </section>
             );
           })()}
+
+          {/* Planned visits */}
+          {scheduledVisits.length > 0 && (
+            <section className="mt-4 rounded-3xl border border-ink/10 bg-cream p-4">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-sage-800">Planned visits</p>
+              <ul className="mt-2 space-y-2">
+                {scheduledVisits.map((v) => {
+                  const place = PLACE_MAP[v.placeId];
+                  if (!place) return null;
+                  const d = new Date(v.at);
+                  const past = v.at < Date.now() - 6 * 3600_000;
+                  return (
+                    <li key={v.id} className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-paper p-2">
+                      <button onClick={() => app.openOverlay({ kind: 'place', id: place.id })} className="tap shrink-0">
+                        <img src={place.image} alt="" loading="lazy" className="h-12 w-12 rounded-xl object-cover" onError={(e) => { (e.target as HTMLImageElement).style.visibility = 'hidden'; }} />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <button onClick={() => app.openOverlay({ kind: 'place', id: place.id })} className="block text-left text-[12px] font-extrabold leading-tight text-sage-900 hover:underline">{place.name}</button>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">
+                          {past ? 'Was due' : 'Planned'} · {d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                      </div>
+                      {past ? (
+                        <button onClick={() => app.openOverlay({ kind: 'fieldnote', placeId: place.id })} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9px] font-extrabold uppercase tracking-wider text-sage-950">Leave a note?</button>
+                      ) : (
+                        <button onClick={() => setScheduledVisits(removeScheduled(v.id))} aria-label={`Cancel visit to ${place.name}`} className="tap shrink-0 rounded-xl border border-ink/15 px-3 py-2 text-[9px] font-extrabold uppercase tracking-wider text-ink-soft">Cancel</button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           {/* Notifications row */}
           <button onClick={() => app.openOverlay({ kind: 'notifications' })} className="tap mt-4 flex w-full items-center gap-3 rounded-3xl border border-ink/10 bg-cream p-4 text-left">

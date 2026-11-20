@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -13,8 +14,10 @@ import type {
   DiscoveryProfile,
   Prefs,
   SavedPlace,
+  TripAnnouncement,
   TripFix,
   TripStyle,
+  ScheduledVisit,
 } from '../types';
 import {
   loadProfile,
@@ -33,8 +36,21 @@ import {
   clearTrip,
   recordVisit,
 } from '../lib/storage';
+import { haversineKm } from '../lib/geo';
 import { onAuthUser, signOutUser as firebaseSignOut, type AuthUser } from '../lib/auth';
 import { syncOnSignIn, pushAll, pushAllNotes } from '../lib/sync';
+import { scanCoPilot, milestoneLine } from '../lib/tripCompanion';
+import { getCoPilotLine } from '../lib/ai';
+import { PLACE_MAP } from '../data/places';
+import { speak, stopSpeaking } from '../lib/voice';
+import {
+  loadTripFeed,
+  saveTripFeed,
+  clearTripFeed,
+  addScheduled as persistAddScheduled,
+  loadScheduled,
+  removeScheduled,
+} from '../lib/storage';
 import { AREAS } from '../data/places';
 import type { LatLng } from '../lib/geo';
 
@@ -82,6 +98,18 @@ interface AppContextValue {
   tripFix: TripFix | null;
   startTrip: (destId: string, style: TripStyle, stopIds: string[], etaMinutes: number, start: { lat: number; lng: number }) => void;
   endTrip: () => void;
+  // trip co-pilot (proactive narration + place callouts)
+  tripFeed: TripAnnouncement[];
+  copilotOpen: boolean;
+  openCopilot: () => void;
+  closeCopilot: () => void;
+  unreadCopilot: number;
+  voiceOn: boolean;
+  setVoiceOn: (v: boolean) => void;
+  // scheduled visits
+  scheduled: ScheduledVisit[];
+  scheduleVisit: (placeId: string, at: number, note?: string) => ScheduledVisit;
+  unscheduleVisit: (id: string) => void;
   // auth (Firebase, when configured)
   authUser: AuthUser | null;
   authBusy: boolean;
@@ -119,6 +147,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [overlays, setOverlays] = useState<Overlay[]>([]);
   const [activeTrip, setActiveTrip] = useState<ActiveTrip | null>(() => loadTrip());
   const [tripFix, setTripFix] = useState<TripFix | null>(null);
+  const [tripFeed, setTripFeed] = useState<TripAnnouncement[]>(() => loadTripFeed());
+  const [copilotOpen, setCopilotOpen] = useState(false);
+  const [scheduled, setScheduled] = useState<ScheduledVisit[]>(() => loadScheduled());
+  const announcedRef = useRef<Set<string>>(new Set());
+  const milestoneRef = useRef<{ halfway: boolean; almost: boolean }>({ halfway: false, almost: false });
+  const lastScanRef = useRef<{ lat: number; lng: number } | null>(null);
+  const arrivalAnnouncedRef = useRef(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -228,6 +263,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   const closeChat = useCallback(() => setChatOpen(false), []);
 
+  const voiceOn = prefs.voiceCompanion !== false;
+  const setVoiceOn = useCallback((v: boolean) => {
+    setPrefsState((prev) => {
+      const next = { ...prev, voiceCompanion: v };
+      persistPrefs(next);
+      if (!v) stopSpeaking();
+      return next;
+    });
+  }, []);
+
+  const pushAnnouncement = useCallback((a: Omit<TripAnnouncement, 'id' | 'ts' | 'read'> & { id?: string }) => {
+    setTripFeed((prev) => {
+      const entry: TripAnnouncement = {
+        id: a.id ?? (crypto.randomUUID?.() ?? `ann-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`),
+        ts: Date.now(),
+        read: false,
+        kind: a.kind,
+        text: a.text,
+        placeId: a.placeId,
+        source: a.source,
+      };
+      const next = [...prev, entry].slice(-60);
+      saveTripFeed(next);
+      if (voiceOn) speak(entry.text);
+      return next;
+    });
+  }, [voiceOn]);
+
   /* ── Active trip: geolocation watch ── */
   useEffect(() => {
     if (!activeTrip) { setTripFix(null); return; }
@@ -251,7 +314,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
               speedKmh = prev.speedKmh;
             }
           }
-          return { lat, lng, speedKmh, ts: Date.now() };
+          const fix = { lat, lng, speedKmh, ts: Date.now() };
+          // Co-pilot scan at most every 150 m of movement
+          const last = lastScanRef.current;
+          const moved = last ? Math.sqrt((lat - last.lat) ** 2 + (lng - last.lng) ** 2) * 111 : Infinity;
+          if (moved >= 0.15) {
+            lastScanRef.current = { lat, lng };
+            const dest = PLACE_MAP[activeTrip.destId];
+            if (dest) {
+              const scan = scanCoPilot(
+                { lat, lng },
+                dest,
+                activeTrip.startLat !== 0 || activeTrip.startLng !== 0 ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null,
+                announcedRef.current,
+              );
+              for (const candidate of scan.near) {
+                announcedRef.current.add(candidate.place.id);
+                const offline = `Hey — ${candidate.place.name} is right along your road. ${candidate.place.shortIntro}`;
+                void Promise.race([
+                  getCoPilotLine(candidate.place, dest.name, loadProfile(), loadPrefs().aiMode),
+                  new Promise<{ text: string; source: 'offline' }>((resolve) => setTimeout(() => resolve({ text: offline, source: 'offline' }), 6000)),
+                ]).then((line) => {
+                  pushAnnouncement({ kind: 'passing', placeId: candidate.place.id, text: line.text, source: line.source });
+                });
+              }
+              if (scan.almostThere && !milestoneRef.current.almost) {
+                milestoneRef.current.almost = true;
+                const remaining = haversineKm({ lat, lng }, dest);
+                const eta = Math.max(1, Math.round(remaining * 2.4 + 4));
+                pushAnnouncement({ kind: 'milestone', text: milestoneLine('almostThere', dest.name, eta), source: 'offline' });
+              } else if (scan.halfway && !milestoneRef.current.halfway) {
+                milestoneRef.current.halfway = true;
+                const remaining = haversineKm({ lat, lng }, dest);
+                const eta = Math.max(1, Math.round(remaining * 2.4 + 4));
+                pushAnnouncement({ kind: 'milestone', text: milestoneLine('halfway', dest.name, eta), source: 'offline' });
+              }
+              // Arrival announcement (once)
+              if (!arrivalAnnouncedRef.current && haversineKm({ lat, lng }, dest) < 0.2) {
+                arrivalAnnouncedRef.current = true;
+                pushAnnouncement({ kind: 'arrival', placeId: dest.id, text: `You've arrived — ${dest.name}. Hope it's everything the road promised. Leave a field note while it's fresh?`, source: 'offline' });
+              }
+            }
+          }
+          return fix;
         });
       },
       () => { /* position denied mid-trip — banner still shows last fix */ },
@@ -293,6 +398,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startTrip = useCallback((destId: string, style: TripStyle, stopIds: string[], etaMinutes: number, start: { lat: number; lng: number }) => {
+    announcedRef.current = new Set();
+    milestoneRef.current = { halfway: false, almost: false };
+    lastScanRef.current = null;
+    arrivalAnnouncedRef.current = false;
+    clearTripFeed();
+    setTripFeed([]);
     const trip: ActiveTrip = {
       destId,
       style,
@@ -304,7 +415,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     saveTrip(trip);
     setActiveTrip(trip);
-  }, []);
+    const destName = PLACE_MAP[destId]?.name ?? 'your destination';
+    pushAnnouncement({
+      kind: 'tip',
+      text: `Starting towards ${destName} — about ${etaMinutes} minutes by road. I'll keep an eye out and point out anything worth noticing. Just talk to me.`,
+      source: 'offline',
+    });
+  }, [pushAnnouncement]);
 
   const endTrip = useCallback(() => {
     setActiveTrip((prev) => {
@@ -313,6 +430,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     clearTrip();
     setTripFix(null);
+    stopSpeaking();
+    setCopilotOpen(false);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -335,6 +454,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSaved(loadSaved());
     setCollections(loadCollections());
   }, [authUser]);
+
+  const openCopilot = useCallback(() => {
+    setCopilotOpen(true);
+    setTripFeed((prev) => {
+      const next = prev.map((a) => ({ ...a, read: true }));
+      saveTripFeed(next);
+      return next;
+    });
+  }, []);
+  const closeCopilot = useCallback(() => setCopilotOpen(false), []);
+  const unreadCopilot = useMemo(() => tripFeed.filter((a) => !a.read).length, [tripFeed]);
+
+  const scheduleVisit = useCallback((placeId: string, at: number, note?: string): ScheduledVisit => {
+    const visit: ScheduledVisit = { id: crypto.randomUUID?.() ?? `visit-${Date.now()}`, placeId, at, note, createdAt: Date.now() };
+    setScheduled(persistAddScheduled(visit));
+    return visit;
+  }, []);
+  const unscheduleVisit = useCallback((id: string) => {
+    setScheduled(removeScheduled(id));
+  }, []);
 
   const usingDeviceLocation = prefs.locationUsed === 'device' && !!prefs.deviceCoords;
   const area = AREAS.find((a) => a.id === prefs.areaId) ?? AREAS[0];
@@ -401,6 +540,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     tripFix,
     startTrip,
     endTrip,
+    tripFeed,
+    copilotOpen,
+    openCopilot,
+    closeCopilot,
+    unreadCopilot,
+    voiceOn,
+    setVoiceOn,
+    scheduled,
+    scheduleVisit,
+    unscheduleVisit,
     authUser,
     authBusy,
     signOut,

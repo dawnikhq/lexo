@@ -13,6 +13,7 @@ import ChatSheet from './screens/ChatSheet';
 import BottomNav from './components/BottomNav';
 import Sidebar from './components/Sidebar';
 import TripBanner from './components/TripBanner';
+import CoPilotSheet from './components/CoPilotSheet';
 import FieldNote from './screens/FieldNote';
 import { isFirebaseConfigured } from './lib/firebase';
 
@@ -113,6 +114,9 @@ function Shell() {
           </svg>
         </button>
         )}
+
+        {/* Trip co-pilot (riding companion) */}
+        <CoPilotSheet />
 
         {/* Conversational layer (docked inside the content column) */}
         <ChatSheet />
