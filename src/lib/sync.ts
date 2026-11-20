@@ -78,7 +78,7 @@ export async function pushAll(uid: string): Promise<SyncResult> {
 }
 
 /** Push a single field note (best effort; note stays local either way). */
-export async function pushFieldNote(uid: string, note: { id: string; placeId: string; text: string; tags: string[]; aiVerdict?: string; points: number; createdAt: number; photoURL?: string }): Promise<boolean> {
+export async function pushFieldNote(uid: string, note: { id: string; placeId: string; text: string; tags: string[]; aiVerdict?: string; points: number; createdAt: number; photoURL?: string; rating?: number; recommend?: 'yes' | 'maybe' | 'no' }): Promise<boolean> {
   if (!isFirebaseConfigured) return false;
   try {
     const { doc, setDoc } = await import('firebase/firestore');
@@ -92,6 +92,8 @@ export async function pushFieldNote(uid: string, note: { id: string; placeId: st
       points: note.points,
       createdAt: note.createdAt,
       ...(note.photoURL ? { photoURL: note.photoURL } : {}),
+      ...(typeof note.rating === 'number' ? { rating: note.rating } : {}),
+      ...(note.recommend ? { recommend: note.recommend } : {}),
     });
     return true;
   } catch {

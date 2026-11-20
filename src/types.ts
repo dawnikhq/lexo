@@ -128,6 +128,10 @@ export interface FieldNote {
   photo?: string;
   /** AI verdict once graded; undefined until grading happens. */
   aiVerdict?: FieldNoteVerdict;
+  /** Q1 — overall experience, 1 (dreadful) → 5 (superb). */
+  rating?: number;
+  /** Q2 — would you send a friend? */
+  recommend?: 'yes' | 'maybe' | 'no';
   points: number;
   createdAt: number;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { AppProvider, useApp } from './state/AppContext';
 import Onboarding from './screens/Onboarding';
 import Home from './screens/Home';
@@ -14,7 +14,6 @@ import BottomNav from './components/BottomNav';
 import Sidebar from './components/Sidebar';
 import TripBanner from './components/TripBanner';
 import CoPilotSheet from './components/CoPilotSheet';
-import NavMode from './components/NavMode';
 import FieldNote from './screens/FieldNote';
 import { isFirebaseConfigured } from './lib/firebase';
 
@@ -33,8 +32,10 @@ function useOnline(): boolean {
   return online;
 }
 
+const NavMode = lazy(() => import('./components/NavMode'));
+
 function Shell() {
-  const { onboarded, tab, overlays, chatOpen, openChat } = useApp();
+  const { onboarded, tab, overlays, chatOpen, openChat, activeTrip } = useApp();
   const online = useOnline();
 
   if (!onboarded) {
@@ -102,8 +103,12 @@ function Shell() {
 
         <BottomNav />
 
-        {/* Full-screen turn-by-turn (covers tabs + bottom nav) */}
-        <NavMode />
+        {/* Full-screen turn-by-turn (covers tabs + bottom nav; chunk loads on first trip) */}
+        {activeTrip && (
+          <Suspense fallback={null}>
+            <NavMode />
+          </Suspense>
+        )}
 
         {/* Floating Lexo button — the assistant is never more than one tap away */}
         {!chatOpen && (

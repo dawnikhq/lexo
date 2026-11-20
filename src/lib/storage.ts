@@ -219,6 +219,14 @@ export function creatorStats(): { points: number; notes: number; helped: number 
 export type VerdictTally = { total: number; helpful: number; unverified: number; misleading: number };
 
 /** Aggregate community signal for a place, from locally stored notes. */
+/** Average of the two-tap rating answers for a place (the "rating review"). */
+export function placeRating(placeId: string): { avg: number | null; count: number } {
+  const list = notesForPlace(placeId).filter((n) => typeof n.rating === 'number');
+  if (list.length === 0) return { avg: null, count: 0 };
+  const sum = list.reduce((acc, n) => acc + (n.rating ?? 0), 0);
+  return { avg: sum / list.length, count: list.length };
+}
+
 export function placeTally(placeId: string): VerdictTally {
   const list = notesForPlace(placeId);
   const t: VerdictTally = { total: list.length, helpful: 0, unverified: 0, misleading: 0 };

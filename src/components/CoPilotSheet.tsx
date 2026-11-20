@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { haversineKm } from '../lib/geo';
-import { placeTally } from '../lib/storage';
+import { placeTally, placeRating } from '../lib/storage';
 import { communityGrade } from '../lib/ai';
 import Mascot from './Mascot';
 import ScheduleVisit from './ScheduleVisit';
@@ -78,6 +78,7 @@ export default function CoPilotSheet() {
               const km = pos ? haversineKm(pos, place) : null;
               const tally = placeTally(place.id);
               const grade = communityGrade(tally);
+              const rating = placeRating(place.id);
               return (
                 <article key={a.id} className="anim-fade-up overflow-hidden rounded-2xl border border-sage-200 bg-cream card-shadow">
                   <div className="flex gap-3 p-2.5">
@@ -89,7 +90,7 @@ export default function CoPilotSheet() {
                       <button onClick={() => openOverlay({ kind: 'place', id: place.id })} className="mt-0.5 block text-left font-display text-[14px] font-bold leading-tight text-sage-900 hover:underline">{place.name}</button>
                       <p className="mt-0.5 text-[8.5px] font-bold uppercase tracking-[0.14em] text-ink-soft">{place.area}{km != null && <> · {km < 1 ? 'right beside you' : `${km.toFixed(1)} km`}</>}</p>
                       {tally.total > 0 && grade.score != null && (
-                        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-sage-100 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-sage-800">★ {grade.score}/10 community · {tally.helpful} helpful</p>
+                        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-sage-100 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-sage-800">★ {grade.score}/10 community · {tally.helpful} helpful{rating.avg != null ? ` · ${rating.avg.toFixed(1)}/5` : ''}</p>
                       )}
                     </div>
                   </div>

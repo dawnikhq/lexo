@@ -17,6 +17,8 @@ export default function FieldNote({ placeId }: { placeId: string }) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [rating, setRating] = useState<number | null>(null);
+  const [recommend, setRecommend] = useState<'yes' | 'maybe' | 'no' | null>(null);
   const [phase, setPhase] = useState<'compose' | 'grading' | 'done'>('compose');
   const [result, setResult] = useState<{ verdict: string; reason: string; points: number } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,13 +54,27 @@ export default function FieldNote({ placeId }: { placeId: string }) {
   const toggleTag = (t: string) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
 
-  const canSubmit = text.trim().length >= 12 || (!!photo && text.trim().length >= 4);
+  const hasRatingReview = rating != null;
+  const canSubmit = text.trim().length >= 12 || (!!photo && text.trim().length >= 4) || hasRatingReview;
+
+  const FACES = [
+    { v: 1, glyph: '😠', label: 'Dreadful' },
+    { v: 2, glyph: '😕', label: 'Meh' },
+    { v: 3, glyph: '🙂', label: 'Decent' },
+    { v: 4, glyph: '😄', label: 'Great' },
+    { v: 5, glyph: '🤩', label: 'Superb' },
+  ];
+  const RECOMMEND = [
+    { v: 'yes' as const, label: 'Absolutely' },
+    { v: 'maybe' as const, label: 'Maybe' },
+    { v: 'no' as const, label: 'Not really' },
+  ];
 
   const submit = async () => {
     if (!canSubmit || phase !== 'compose') return;
     setPhase('grading');
     const id = (crypto.randomUUID?.() ?? `note-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
-    const base = { id, placeId, text: text.trim(), tags, photo: photo ?? undefined, points: 10, createdAt: Date.now() };
+    const base = { id, placeId, text: text.trim(), tags, photo: photo ?? undefined, rating: rating ?? undefined, recommend: recommend ?? undefined, points: 10, createdAt: Date.now() };
     saveNote({ ...base });
     try {
       const verdict = await gradeFieldNote(place, base, prefs.aiMode);
@@ -139,6 +155,39 @@ export default function FieldNote({ placeId }: { placeId: string }) {
               </div>
             </div>
 
+            {/* The two rating questions — a complete, tappable review even with zero prose */}
+            <div className="rounded-2xl border-2 border-apricot/60 bg-apricot-soft/15 p-3">
+              <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">Two quick questions <span className="normal-case tracking-normal text-ink-soft">(so Lexo can grade you even if you write nothing)</span></p>
+              <p className="mt-2 text-[11px] font-bold text-sage-900">1 · How was it, honestly?</p>
+              <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                {FACES.map((f) => (
+                  <button
+                    key={f.v}
+                    onClick={() => setRating(f.v === rating ? null : f.v)}
+                    aria-pressed={rating === f.v}
+                    aria-label={`${f.v} out of 5 — ${f.label}`}
+                    className={`tap flex flex-1 flex-col items-center gap-0.5 rounded-2xl border-2 py-2 ${rating === f.v ? 'border-tangerine bg-apricot-soft/50' : 'border-transparent'}`}
+                  >
+                    <span aria-hidden className="text-[24px] leading-none">{f.glyph}</span>
+                    <span className="text-[8px] font-extrabold uppercase tracking-wider text-ink-soft">{f.label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-[11px] font-bold text-sage-900">2 · Would you send a friend?</p>
+              <div className="mt-1.5 flex gap-1.5">
+                {RECOMMEND.map((o) => (
+                  <button
+                    key={o.v}
+                    onClick={() => setRecommend(o.v === recommend ? null : o.v)}
+                    aria-pressed={recommend === o.v}
+                    className={`tap flex-1 rounded-2xl border-2 px-2 py-2.5 text-[10.5px] font-extrabold uppercase tracking-wider ${recommend === o.v ? 'border-tangerine bg-apricot-soft/50 text-tangerine-deep' : 'border-ink/10 bg-cream text-ink-soft'}`}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* The note */}
             <div>
               <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">What did you find?</p>
@@ -190,9 +239,12 @@ export default function FieldNote({ placeId }: { placeId: string }) {
             <p className="font-display text-[26px] font-black leading-none text-tangerine-deep">+{result.points}</p>
             <p className="mt-1 text-[9px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Lexo points{result.verdict === 'helpful' ? ' · includes the +15 helpful bonus' : ''}</p>
           </div>
+          {(rating != null || recommend != null) && (
+            <p className="text-[11px] font-bold text-sage-800">Rated {rating != null ? `${rating}/5` : '—'}{recommend ? ` · ${recommend === 'yes' ? 'would send a friend' : recommend === 'maybe' ? 'maybe would' : 'wouldn’t'}` : ''} — counts toward the community score.</p>
+          )}
           <p className="max-w-[36ch] text-[9.5px] font-semibold text-ink-soft/80">{tally.label} · community grade grows with honest notes. Rewards for top creators arrive with the creator program — the points are yours either way.</p>
           <div className="flex gap-2">
-            <button onClick={() => { setPhoto(null); setText(''); setTags([]); setResult(null); setPhase('compose'); }} className="tap rounded-2xl border-2 border-sage-800 px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-sage-900">Add another</button>
+            <button onClick={() => { setPhoto(null); setText(''); setTags([]); setRating(null); setRecommend(null); setResult(null); setPhase('compose'); }} className="tap rounded-2xl border-2 border-sage-800 px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-sage-900">Add another</button>
             <button onClick={closeOverlay} className="tap rounded-2xl bg-sage-800 px-6 py-3 text-[11px] font-extrabold uppercase tracking-wider text-honey">Done</button>
           </div>
         </div>

@@ -3,7 +3,7 @@ import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
 import { getPlaceStory, getPlaceIntro, communityGrade } from '../lib/ai';
-import { recordVisit, loadNotes, placeTally } from '../lib/storage';
+import { recordVisit, loadNotes, placeTally, placeRating } from '../lib/storage';
 import InferenceTag from '../components/InferenceTag';
 import Mascot from '../components/Mascot';
 import ScheduleVisit from '../components/ScheduleVisit';
@@ -160,6 +160,7 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
         {(() => {
           const tally = placeTally(place.id);
           const grade = communityGrade(tally);
+          const rating = placeRating(place.id);
           const recent = loadNotes().filter((n) => n.placeId === place.id).slice(0, 2);
           return (
             <Section title="Community notes" aside={tally.total > 0 ? <span className="rounded-full bg-sage-100 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.14em] text-sage-800">{tally.total} note{tally.total === 1 ? '' : 's'}</span> : undefined}>
@@ -174,6 +175,9 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
                     <div>
                       <p className="text-[11px] font-extrabold text-sage-800">{grade.label}</p>
                       <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">{tally.helpful} helpful · {tally.unverified} unverified{tally.misleading ? ` · ${tally.misleading} flagged` : ''} · AI-graded</p>
+                      {rating.avg != null && (
+                        <p className="mt-0.5 text-[11px] font-extrabold text-tangerine-deep">★ {rating.avg.toFixed(1)}/5 <span className="font-bold text-ink-soft">from {rating.count} rating{rating.count === 1 ? '' : 's'}</span></p>
+                      )}
                     </div>
                   </div>
                   {recent.length > 0 && (
@@ -181,7 +185,7 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
                       {recent.map((n) => (
                         <li key={n.id} className="flex items-start gap-2 text-[11px] font-medium leading-snug text-ink-soft">
                           {n.photo && <img src={n.photo} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" />}
-                          <span className="line-clamp-2">“{n.text}” {n.aiVerdict === 'helpful' && <span className="font-extrabold text-sage-700">✓</span>}</span>
+                          <span className="line-clamp-2">{n.rating != null && <span className="mr-1 font-extrabold text-tangerine-deep">★{n.rating}</span>}{n.text ? `“${n.text}”` : 'Rating review.'} {n.aiVerdict === 'helpful' && <span className="font-extrabold text-sage-700">✓</span>}</span>
                         </li>
                       ))}
                     </ul>

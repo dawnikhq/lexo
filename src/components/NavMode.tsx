@@ -1,12 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { getOsrmRoute, maneuverRotation, type NavRoute } from '../lib/route';
 import { haversineKm, formatDistance, type LatLng } from '../lib/geo';
 import { speak, stopSpeaking } from '../lib/voice';
+import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
+
+/* OpenFreeMap — free vector tiles, no key, OSM-derived (OpenMapTiles).
+   Styles: liberty (default), bright, positron, outdoors. */
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+const RASTER_FALLBACK: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      attribution: '© OpenStreetMap contributors',
+      maxzoom: 19,
+    },
+  },
+  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+};
 
 const bearingBetween = (a: LatLng, b: LatLng): number => {
   const φ1 = (a.lat * Math.PI) / 180;
@@ -19,19 +37,21 @@ const bearingBetween = (a: LatLng, b: LatLng): number => {
 
 /**
  * Full-screen turn-by-turn — the in-app Google-Maps-style ride.
- * Blue route, moving puck, maneuver banner, ETA card, spoken directions,
- * co-pilot callouts popped onto the road itself.
+ * Vector map, tilted camera that rotates with the road, blue route,
+ * spoken maneuvers, ETA card, and co-pilot callouts popped onto the map.
  */
 export default function NavMode() {
   const app = useApp();
   const { activeTrip, tripFix, endTrip, openCopilot, voiceOn, setVoiceOn, tripFeed, openOverlay, navOpen, closeNav } = app;
   const dest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
 
-  const mapRef = useRef<HTMLDivElement>(null);
-  const leafletMap = useRef<L.Map | null>(null);
-  const routeLayer = useRef<L.LayerGroup | null>(null);
-  const puckRef = useRef<L.Marker | null>(null);
-  const destRef = useRef<L.Marker | null>(null);
+  const mapContainer = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const styleReadyRef = useRef(false);
+  const fallbackRef = useRef(false);
+  const puckRef = useRef<maplibregl.Marker | null>(null);
+  const destRef = useRef<maplibregl.Marker | null>(null);
+  const routeRef = useRef<NavRoute | null>(null);
   const popupsRef = useRef<Set<string>>(new Set());
   const prevFixRef = useRef<{ lat: number; lng: number } | null>(null);
   const stepIndexRef = useRef(0);
@@ -44,37 +64,63 @@ export default function NavMode() {
   const [maneuver, setManeuver] = useState<{ text: string; rotation: number | null; distanceM: number; roundabout: boolean } | null>(null);
 
   const start = activeTrip ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null;
-  const pos = tripFix
-    ? { lat: tripFix.lat, lng: tripFix.lng }
-    : start;
+  const pos = tripFix ? { lat: tripFix.lat, lng: tripFix.lng } : start;
 
   // ── Route fetch (OSRM; straight-line fallback inside getOsrmRoute) ──────
   useEffect(() => {
     if (!activeTrip || !dest) return;
     let cancelled = false;
     void getOsrmRoute({ lat: activeTrip.startLat, lng: activeTrip.startLng }, { lat: dest.lat, lng: dest.lng }, dest.name).then((r) => {
+      routeRef.current = r;
       if (!cancelled) setRoute(r);
     });
     return () => { cancelled = true; };
   }, [activeTrip, dest]);
 
+  // ── Route layers + destination flag, safe to call on both styles ────────
+  const paintRoute = (map: maplibregl.Map, r: NavRoute) => {
+    const coords = r.geometry.map((p) => [p.lng, p.lat]);
+    const data: GeoJSON.Feature<GeoJSON.LineString> = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } };
+    const existing = map.getSource('lexo-route') as maplibregl.GeoJSONSource | undefined;
+    if (existing) { existing.setData(data); return; }
+    map.addSource('lexo-route', { type: 'geojson', data });
+    map.addLayer({ id: 'lexo-route-casing', type: 'line', source: 'lexo-route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFDF6', 'line-width': 11, 'line-opacity': 0.9 } });
+    map.addLayer({ id: 'lexo-route-line', type: 'line', source: 'lexo-route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1A73E8', 'line-width': 6.5 } });
+  };
+
   // ── Map bootstrap ───────────────────────────────────────────────────────
   useEffect(() => {
-    if (!navOpen || !mapRef.current || leafletMap.current || !pos) return;
-    const map = L.map(mapRef.current, { zoomControl: false, attributionControl: true, fadeAnimation: true }).setView([pos.lat, pos.lng], 14);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      maxZoom: 20,
-      subdomains: 'abcd',
-      attribution: '© OpenStreetMap contributors © CARTO',
-    }).addTo(map);
-    leafletMap.current = map;
-    routeLayer.current = L.layerGroup().addTo(map);
+    if (!navOpen || !mapContainer.current || mapRef.current || !pos) return;
+    const map = new maplibregl.Map({
+      container: mapContainer.current,
+      style: STYLE_URL,
+      center: [pos.lng, pos.lat],
+      zoom: 15,
+      pitch: 52,
+      maxPitch: 60,
+      attributionControl: { compact: true },
+    });
     map.on('dragstart', () => setFollow(false));
-    window.setTimeout(() => map.invalidateSize(), 150);
+    map.on('style.load', () => {
+      styleReadyRef.current = true;
+      if (routeRef.current) paintRoute(map, routeRef.current);
+    });
+    map.on('error', () => {
+      if (styleReadyRef.current || fallbackRef.current) return;
+      fallbackRef.current = true;
+      try {
+        map.setStyle(RASTER_FALLBACK);
+        map.once('style.load', () => {
+          if (routeRef.current) paintRoute(map, routeRef.current);
+        });
+      } catch { /* nothing more we can do — map stays blank but app is intact */ }
+    });
+    mapRef.current = map;
     return () => {
       map.remove();
-      leafletMap.current = null;
-      routeLayer.current = null;
+      mapRef.current = null;
+      styleReadyRef.current = false;
+      fallbackRef.current = false;
       puckRef.current = null;
       destRef.current = null;
       popupsRef.current = new Set();
@@ -84,42 +130,50 @@ export default function NavMode() {
 
   // ── Route line + destination flag ───────────────────────────────────────
   useEffect(() => {
-    const layer = routeLayer.current;
-    const map = leafletMap.current;
-    if (!layer || !map || !route) return;
-    layer.clearLayers();
-    const latlngs = route.geometry.map((p) => [p.lat, p.lng] as [number, number]);
-    L.polyline(latlngs, { color: '#FFFDF6', weight: 13, opacity: 0.9, lineJoin: 'round', lineCap: 'round' }).addTo(layer);
-    L.polyline(latlngs, { color: '#1A73E8', weight: 8, opacity: 1, lineJoin: 'round', lineCap: 'round' }).addTo(layer);
-    if (dest) {
-      const flag = L.divIcon({
-        className: 'lexo-nav-dest',
-        html: `<div class="lexo-nav-dest-pin"><svg width="26" height="26" viewBox="0 0 24 24" fill="#E2703A" stroke="#2E4030" stroke-width="1.4" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" fill="#FBF3E4"/></svg></div>`,
-        iconSize: [30, 30], iconAnchor: [15, 28],
-      });
-      destRef.current = L.marker([dest.lat, dest.lng], { icon: flag, title: dest.name, interactive: false }).addTo(map);
-      map.fitBounds(L.latLngBounds(latlngs).pad(0.18), { paddingTopLeft: [40, 90], paddingBottomRight: [40, 150] });
-    }
+    const map = mapRef.current;
+    if (!map || !route || !dest) return;
+    const apply = () => {
+      paintRoute(map, route);
+      if (!destRef.current) {
+        const el = document.createElement('div');
+        el.innerHTML = `<div class="lexo-nav-dest-pin"><svg width="36" height="36" viewBox="0 0 24 24" fill="#E2703A" stroke="#2E4030" stroke-width="1.4" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" fill="#FBF3E4"/></svg></div>`;
+        destRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([dest.lng, dest.lat]).addTo(map);
+      }
+      const bounds = route.geometry.reduce(
+        (b, p) => b.extend([p.lng, p.lat] as [number, number]),
+        new maplibregl.LngLatBounds([route.geometry[0].lng, route.geometry[0].lat], [route.geometry[0].lng, route.geometry[0].lat]),
+      );
+      map.fitBounds(bounds, { padding: { top: 110, bottom: 190, left: 40, right: 40 }, pitch: 40, maxZoom: 15.5, duration: 600 });
+    };
+    if (styleReadyRef.current) apply();
+    else map.once('style.load', apply);
   }, [route, dest]);
 
-  // ── Puck (with heading cone) ────────────────────────────────────────────
+  // ── Puck (blue dot + heading cone) and camera follow ────────────────────
   useEffect(() => {
-    const map = leafletMap.current;
+    const map = mapRef.current;
     if (!map || !pos) return;
-    const icon = L.divIcon({
-      className: 'lexo-puck-wrap',
-      html: `<div class="lexo-puck">${heading != null ? `<div class="lexo-puck-cone" style="transform: rotate(${heading}deg)"></div>` : ''}<div class="lexo-puck-dot"></div></div>`,
-      iconSize: [52, 52],
-      iconAnchor: [26, 26],
-    });
+    const makeEl = () => {
+      const el = document.createElement('div');
+      el.innerHTML = `<div class="lexo-puck">${heading != null ? `<div class="lexo-puck-cone" style="transform: rotate(${heading}deg)"></div>` : ''}<div class="lexo-puck-dot"></div></div>`;
+      return el;
+    };
     if (!puckRef.current) {
-      puckRef.current = L.marker([pos.lat, pos.lng], { icon, zIndexOffset: 1000, interactive: false, keyboard: false }).addTo(map);
+      puckRef.current = new maplibregl.Marker({ element: makeEl(), anchor: 'center' }).setLngLat([pos.lng, pos.lat]).addTo(map);
     } else {
-      puckRef.current.setLatLng([pos.lat, pos.lng]);
-      puckRef.current.setIcon(icon);
+      puckRef.current.setLngLat([pos.lng, pos.lat]);
+      const el = puckRef.current.getElement();
+      const cone = el.querySelector<HTMLElement>('.lexo-puck-cone');
+      if (heading != null) {
+        if (cone) cone.style.transform = `rotate(${heading}deg)`;
+        else makeEl() && (el.innerHTML = makeEl().innerHTML);
+      }
     }
-    if (follow) map.panTo([pos.lat, pos.lng], { animate: true, duration: 0.4 });
-  }, [pos?.lat, pos?.lng, heading, follow]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (follow) {
+      map.easeTo({ center: [pos.lng, pos.lat], bearing: heading ?? map.getBearing(), pitch: 52, duration: 450 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos?.lat, pos?.lng, heading, follow]);
 
   // ── Heading from successive fixes ───────────────────────────────────────
   useEffect(() => {
@@ -132,17 +186,16 @@ export default function NavMode() {
   }, [tripFix]);
 
   // ── Maneuver engine + spoken directions ─────────────────────────────────
-  const stepLoc = (s: { lat: number; lng: number }) => ({ lat: s.lat, lng: s.lng });
   useEffect(() => {
     if (!route || !pos) return;
     const steps = route.steps;
+    const loc = (s: { lat: number; lng: number }) => ({ lat: s.lat, lng: s.lng });
     let idx = stepIndexRef.current;
-    // Advance past maneuvers we've reached (< 25 m)
-    while (idx < steps.length - 1 && haversineKm(pos, stepLoc(steps[idx])) < 0.025) idx += 1;
+    while (idx < steps.length - 1 && haversineKm(pos, loc(steps[idx])) < 0.025) idx += 1;
     stepIndexRef.current = idx;
     const upcoming = steps[idx];
     if (!upcoming) return;
-    const distM = haversineKm(pos, stepLoc(upcoming)) * 1000;
+    const distM = haversineKm(pos, loc(upcoming)) * 1000;
     const rotation = maneuverRotation(upcoming.type, upcoming.modifier);
     setManeuver({ text: upcoming.instruction, rotation, distanceM: distM, roundabout: rotation === 360 });
 
@@ -163,30 +216,33 @@ export default function NavMode() {
 
   // ── Passing-place popups land on the road itself ────────────────────────
   useEffect(() => {
-    const map = leafletMap.current;
+    const map = mapRef.current;
     if (!map) return;
     tripFeed.forEach((a) => {
       if (a.kind !== 'passing' || !a.placeId || popupsRef.current.has(a.id)) return;
       const place = PLACE_MAP[a.placeId];
       if (!place) return;
       popupsRef.current.add(a.id);
+      const rating = placeRating(place.id);
+      const stars = rating.avg != null ? `<span style="color:#B4530A">★ ${rating.avg.toFixed(1)} <span style="opacity:.6">(${rating.count})</span></span>` : '';
       const html = `
         <div style="min-width:190px;max-width:230px">
           <img src="${place.image}" alt="${place.imageAlt.replace(/"/g, '&quot;')}" loading="lazy" style="width:100%;height:84px;object-fit:cover;border-radius:10px" onerror="this.style.opacity='0'"/>
           <p style="font-weight:800;font-size:12.5px;margin:6px 0 0;line-height:1.25">${place.name}</p>
-          <p style="font-size:9px;opacity:.65;margin:2px 0 8px;text-transform:uppercase;letter-spacing:.12em;font-weight:700">${place.area}</p>
+          <p style="font-size:9px;opacity:.65;margin:2px 0 4px;text-transform:uppercase;letter-spacing:.12em;font-weight:700">${place.area}</p>
+          ${stars ? `<p style="margin:0 0 8px;font-size:10.5px;font-weight:800">${stars}</p>` : ''}
           <button data-place="${place.id}" class="lexo-open-place" style="background:#2E4030;color:#FBF3E4;border:none;border-radius:9px;padding:6px 12px;font-weight:800;font-size:10.5px;cursor:pointer;letter-spacing:.06em">VIEW PLACE →</button>
         </div>`;
-      L.popup({ className: 'lexo-popup lexo-nav-popup', closeButton: true, autoClose: true, maxWidth: 260, offset: [0, -6] })
-        .setLatLng([place.lat, place.lng])
-        .setContent(html)
-        .openOn(map);
+      new maplibregl.Popup({ offset: 30, closeButton: true, maxWidth: '250px', className: 'lexo-popup lexo-nav-popup' })
+        .setLngLat([place.lng, place.lat])
+        .setHTML(html)
+        .addTo(map);
     });
   }, [tripFeed]);
 
-  // Delegate VIEW PLACE clicks from Leaflet popup HTML
+  // Delegate VIEW PLACE clicks from popup HTML
   useEffect(() => {
-    const el = mapRef.current;
+    const el = mapContainer.current;
     if (!el) return;
     const handler = (e: MouseEvent) => {
       const btn = (e.target as HTMLElement).closest<HTMLElement>('.lexo-open-place');
@@ -196,7 +252,6 @@ export default function NavMode() {
     return () => el.removeEventListener('click', handler);
   }, [openOverlay]);
 
-  // ── Cleanup voice when leaving nav ──────────────────────────────────────
   useEffect(() => () => stopSpeaking(), []);
 
   // ── Remaining stats ─────────────────────────────────────────────────────
@@ -216,7 +271,7 @@ export default function NavMode() {
 
   return (
     <div className="absolute inset-0 z-[45] flex flex-col overflow-hidden bg-sage-950" role="navigation" aria-label="Lexo navigation">
-      <div ref={mapRef} className="absolute inset-0 h-full w-full" />
+      <div ref={mapContainer} className="absolute inset-0 h-full w-full" />
 
       {/* ── Maneuver banner ── */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-3">

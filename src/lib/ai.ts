@@ -328,7 +328,7 @@ export interface NoteVerdict {
  */
 export async function gradeFieldNote(
   place: Place,
-  note: { text: string; tags: string[]; photo?: string },
+  note: { text: string; tags: string[]; photo?: string; rating?: number; recommend?: 'yes' | 'maybe' | 'no' },
   mode: AiMode,
 ): Promise<NoteVerdict> {
   const textLen = note.text.trim().length;
@@ -336,7 +336,9 @@ export async function gradeFieldNote(
     try {
       const model = getModel(mode === 'on_device' ? 'cloud' : mode); // Nano can't be trusted with images
       if (model) {
-        const prompt = `${PERSONA}\n\n${placeFacts(place)}\n\nA visitor dropped this field note about the place:\n"${note.text.trim()}"\nQuick signals: ${note.tags.join(', ') || 'none'}${note.photo ? '\nThey also attached a photo.' : ''}\n\nJudge strictly and fairly for travellers reading it later.\n- "helpful": specific, plausible, useful (mentions what they actually experienced).\n- "unverified": vague, thin, or impossible to judge.\n- "misleading": contradicts the documented facts above, or looks like spam/an advert.\nReply with exactly one line: "VERDICT: helpful|unverified|misleading — one short reason (max 12 words)".`;
+        const ratingLine = note.rating ? `Rating (1-5): ${note.rating}/5.` : '';
+        const recLine = note.recommend ? `Would send a friend: ${note.recommend}.` : '';
+        const prompt = `${PERSONA}\n\n${placeFacts(place)}\n\nA visitor dropped this field note about the place:\n"${note.text.trim()}"\nQuick signals: ${note.tags.join(', ') || 'none'}\n${ratingLine} ${recLine}${note.photo ? '\nThey also attached a photo.' : ''}\nIf they left no prose, a positive rating (4-5 with "would send a friend: yes") counts as genuine evidence of a visit — treat it as "helpful"; a poor/odd rating with no prose is "unverified", not misleading.\n\nJudge strictly and fairly for travellers reading it later.\n- "helpful": specific, plausible, useful (mentions what they actually experienced).\n- "unverified": vague, thin, or impossible to judge.\n- "misleading": contradicts the documented facts above, or looks like spam/an advert.\nReply with exactly one line: "VERDICT: helpful|unverified|misleading — one short reason (max 12 words)".`;
         const req = note.photo && mode !== 'on_device'
           ? [prompt, { inlineData: { data: note.photo.split(',')[1] ?? '', mimeType: 'image/jpeg' } }]
           : [prompt];
@@ -355,6 +357,12 @@ export async function gradeFieldNote(
   // Transparent offline heuristic
   if (textLen >= 40 || (note.photo && textLen >= 16)) {
     return { verdict: 'helpful', reason: 'Specific and experience-based — trustworthy.', source: 'offline' };
+  }
+  if (textLen >= 8 && note.rating != null && note.recommend != null) {
+    return { verdict: 'helpful', reason: 'Short but complete — rating, recommendation and a real detail.', source: 'offline' };
+  }
+  if (note.rating != null || note.recommend != null) {
+    return { verdict: 'unverified', reason: 'Rating on file — counts toward the community score.', source: 'offline' };
   }
   if (textLen < 12 && note.tags.length === 0) {
     return { verdict: 'unverified', reason: 'Too thin to judge — needs a little more detail.', source: 'offline' };
