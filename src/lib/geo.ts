@@ -47,3 +47,14 @@ export function corridorBonus(a: LatLng, b: LatLng, p: LatLng): boolean {
   const excess = ap + pb - ab;
   return excess < Math.max(1.2, ab * 0.18) && ap > 0.8 && pb > 0.8;
 }
+
+/** Move from a point along a bearing for a given distance — used for the nav camera lead. */
+export function destinationPoint(from: LatLng, bearingDeg: number, distanceM: number): LatLng {
+  const φ1 = toRad(from.lat);
+  const θ = toRad(bearingDeg);
+  const δ = distanceM / 1000 / R;
+  const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
+  const λ1 = toRad(from.lng);
+  const λ2 = λ1 + Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
+  return { lat: (φ2 * 180) / Math.PI, lng: (((λ2 * 180) / Math.PI + 540) % 360) - 180 };
+}

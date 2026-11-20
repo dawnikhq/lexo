@@ -18,6 +18,7 @@ import type {
   TripFix,
   TripStyle,
   ScheduledVisit,
+  Place,
 } from '../types';
 import {
   loadProfile,
@@ -41,7 +42,7 @@ import {
 import { haversineKm } from '../lib/geo';
 import { onAuthUser, signOutUser as firebaseSignOut, type AuthUser } from '../lib/auth';
 import { syncOnSignIn, pushAll, pushAllNotes } from '../lib/sync';
-import { scanCoPilot, milestoneLine, isVoiceWorthy, coPilotOfflineLine } from '../lib/tripCompanion';
+import { scanCoPilot, milestoneLine, isVoiceWorthy, coPilotOfflineLine, type CoPilotCandidate } from '../lib/tripCompanion';
 import { getCoPilotLine } from '../lib/ai';
 import { PLACE_MAP } from '../data/places';
 import { speak, stopSpeaking } from '../lib/voice';
@@ -299,6 +300,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [voiceOn]);
 
+
+  /** Passing-place callout: the card shows for every curated place on the road;
+   *  Lexo only *speaks* for high-rated ones (see isVoiceWorthy). */
+  const announcePassingPlace = useCallback((candidate: CoPilotCandidate, destination: Place) => {
+    announcedRef.current.add(candidate.place.id);
+    const place = candidate.place;
+    const spoken = isVoiceWorthy(place);
+    const rating = placeRating(place.id);
+    const quote = bestVisitQuote(place.id);
+    const offline = coPilotOfflineLine(candidate, destination.name);
+    void Promise.race([
+      getCoPilotLine(place, destination.name, loadProfile(), loadPrefs().aiMode, { ratingAvg: rating.avg, ratingCount: rating.count, visitorQuote: quote }),
+      new Promise<{ text: string; source: 'offline' }>((resolve) => setTimeout(() => resolve({ text: offline, source: 'offline' }), 6000)),
+    ]).then((line) => {
+      pushAnnouncement({ kind: 'passing', placeId: place.id, text: line.text, source: line.source, speak: spoken });
+    });
+  }, [pushAnnouncement]);
+
   /* ── Active trip: geolocation watch ── */
   useEffect(() => {
     if (!activeTrip) { setTripFix(null); return; }
@@ -336,25 +355,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 activeTrip.startLat !== 0 || activeTrip.startLng !== 0 ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null,
                 announcedRef.current,
               );
-              for (const candidate of scan.near) {
-                announcedRef.current.add(candidate.place.id);
-                const place = candidate.place;
-                const spoken = isVoiceWorthy(place);
-                const rating = placeRating(place.id);
-                const quote = bestVisitQuote(place.id);
-                const offline = coPilotOfflineLine(candidate, dest.name);
-                void Promise.race([
-                  getCoPilotLine(place, dest.name, loadProfile(), loadPrefs().aiMode, { ratingAvg: rating.avg, ratingCount: rating.count, visitorQuote: quote }),
-                  new Promise<{ text: string; source: 'offline' }>((resolve) => setTimeout(() => resolve({ text: offline, source: 'offline' }), 6000)),
-                ]).then((line) => {
-                  if (spoken) {
-                    pushAnnouncement({ kind: 'passing', placeId: place.id, text: line.text, source: line.source });
-                  } else {
-                    // Card for everyone; the mic only for high-rated places
-                    pushAnnouncement({ kind: 'passing', placeId: place.id, text: line.text, source: line.source, speak: false });
-                  }
-                });
-              }
+              for (const candidate of scan.near) announcePassingPlace(candidate, dest);
               if (scan.almostThere && !milestoneRef.current.almost) {
                 milestoneRef.current.almost = true;
                 const remaining = haversineKm({ lat, lng }, dest);
@@ -433,13 +434,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveTrip(trip);
     setActiveTrip(trip);
     setNavOpen(true);
-    const destName = PLACE_MAP[destId]?.name ?? 'your destination';
+    const destination = PLACE_MAP[destId];
+    // Immediate corridor callouts — the first GPS fix is often slow or absent on phones,
+    // so riders would otherwise see no cards at the start of a trip. Only when the trip
+    // origin is the user's actual location (not the fallback area anchor).
+    if (destination) {
+      const prefsNow = loadPrefs();
+      if (prefsNow.locationUsed === 'device' && prefsNow.deviceCoords) {
+        const immediate = scanCoPilot({ lat: start.lat, lng: start.lng }, destination, null, announcedRef.current);
+        for (const candidate of immediate.near) announcePassingPlace(candidate, destination);
+      }
+    }
+    const destName = destination?.name ?? 'your destination';
     pushAnnouncement({
       kind: 'tip',
       text: `Starting towards ${destName} — about ${etaMinutes} minutes by road. I'll keep an eye out and point out anything worth noticing. Just talk to me.`,
       source: 'offline',
     });
-  }, [pushAnnouncement]);
+  }, [pushAnnouncement, announcePassingPlace]);
 
   const endTrip = useCallback(() => {
     setActiveTrip((prev) => {

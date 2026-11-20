@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { getOsrmRoute, straightRoute, maneuverRotation, type NavRoute } from '../lib/route';
-import { haversineKm, formatDistance, type LatLng } from '../lib/geo';
+import { haversineKm, formatDistance, destinationPoint, type LatLng } from '../lib/geo';
 import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
@@ -38,6 +38,9 @@ const RASTER_FALLBACK: maplibregl.StyleSpecification = {
   layers: [{ id: 'esri', type: 'raster', source: 'esri' }],
 };
 
+const NAV_ZOOM = 17;                       // navigation needs to feel close, not aerial
+const CLOSE_PADDING = { top: 0, bottom: 150, left: 0, right: 0 } as const; // puck rides lower-third, road ahead visible
+
 const bearingBetween = (a: LatLng, b: LatLng): number => {
   const φ1 = (a.lat * Math.PI) / 180;
   const φ2 = (b.lat * Math.PI) / 180;
@@ -70,6 +73,7 @@ export default function NavMode() {
   const stepIndexRef = useRef(0);
   const spokenFarRef = useRef<Set<number>>(new Set());
   const spokenNowRef = useRef<Set<number>>(new Set());
+  const cameraInitiatedRef = useRef(false);
 
   const [route, setRoute] = useState<NavRoute | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
@@ -80,6 +84,15 @@ export default function NavMode() {
 
   const start = activeTrip ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null;
   const pos = tripFix ? { lat: tripFix.lat, lng: tripFix.lng } : start;
+
+  // ── New trip: reset heading, maneuver engine, camera ─────────────────────
+  useEffect(() => {
+    setHeading(null);
+    cameraInitiatedRef.current = false;
+    stepIndexRef.current = 0;
+    spokenFarRef.current = new Set();
+    spokenNowRef.current = new Set();
+  }, [activeTrip?.startedAt]);
 
   // ── Route: paint the straight shot instantly, upgrade to real road geometry when OSRM answers ──
   useEffect(() => {
@@ -117,8 +130,8 @@ export default function NavMode() {
         container: mapContainer.current,
         style: STYLE_OSM,
         center: [pos.lng, pos.lat],
-        zoom: 15,
-        pitch: 52,
+        zoom: NAV_ZOOM,
+        pitch: 60,
         maxPitch: 60,
         attributionControl: { compact: true },
       });
@@ -156,16 +169,22 @@ export default function NavMode() {
       puckRef.current = null;
       destRef.current = null;
       popupsRef.current = new Set();
+      cameraInitiatedRef.current = false;
       setMapReady(false);
       setMapFatal(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navOpen]);
 
-  // ── Route line + destination flag ───────────────────────────────────────
+  // ── Route line, destination flag, auto-heading + close-up nav camera ────
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !route || !dest) return;
+    // Until the phone reports a real heading (GPS bearings need movement),
+    // show the direction of the road itself — an arrow from second zero.
+    const g = route.geometry;
+    const auto = g.length > 1 ? bearingBetween(g[0], g[Math.min(3, g.length - 1)]) : null;
+    setHeading((h) => h ?? auto);
     const apply = () => {
       paintRoute(map, route);
       if (!destRef.current) {
@@ -173,11 +192,19 @@ export default function NavMode() {
         el.innerHTML = `<div class="lexo-nav-dest-pin"><svg width="36" height="36" viewBox="0 0 24 24" fill="#E2703A" stroke="#2E4030" stroke-width="1.4" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" fill="#FBF3E4"/></svg></div>`;
         destRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([dest.lng, dest.lat]).addTo(map);
       }
-      const bounds = route.geometry.reduce(
-        (b, p) => b.extend([p.lng, p.lat] as [number, number]),
-        new maplibregl.LngLatBounds([route.geometry[0].lng, route.geometry[0].lat], [route.geometry[0].lng, route.geometry[0].lat]),
-      );
-      map.fitBounds(bounds, { padding: { top: 110, bottom: 190, left: 40, right: 40 }, pitch: 40, maxZoom: 15.5, duration: 600 });
+      if (!cameraInitiatedRef.current) {
+        cameraInitiatedRef.current = true;
+        const anchor = pos ?? { lat: activeTrip!.startLat, lng: activeTrip!.startLng };
+        const ahead = auto != null ? destinationPoint(anchor, auto, 110) : anchor;
+        map.easeTo({
+          center: [ahead.lng, ahead.lat],
+          zoom: NAV_ZOOM,
+          pitch: 60,
+          bearing: auto ?? map.getBearing(),
+          padding: CLOSE_PADDING,
+          duration: 900,
+        });
+      }
     };
     if (styleReadyRef.current) apply();
     else map.once('style.load', apply);
@@ -204,7 +231,8 @@ export default function NavMode() {
       }
     }
     if (follow) {
-      map.easeTo({ center: [pos.lng, pos.lat], bearing: heading ?? map.getBearing(), pitch: 52, duration: 450 });
+      const lead = heading != null ? destinationPoint(pos, heading, 115) : pos;
+      map.easeTo({ center: [lead.lng, lead.lat], bearing: heading ?? map.getBearing(), pitch: 60, padding: CLOSE_PADDING, duration: 450 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos?.lat, pos?.lng, heading, follow]);
