@@ -45,13 +45,23 @@ export default function Profile() {
     <div className="flex h-full flex-col bg-paper">
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-8">
         {/* Identity header */}
-        <div className="flex items-center gap-4 bg-sage-900 px-5 pb-5 pt-6 text-honey">
+        <div className="flex items-start gap-4 bg-sage-900 px-5 pb-5 pt-6 text-honey">
           <div className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[1.6rem] border border-honey/20 bg-sage-800 font-display text-2xl font-black text-apricot-soft">{initials}</div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="font-display text-[22px] font-bold leading-tight">{profile.name || 'Curious Explorer'}</h1>
             <p className="mt-0.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-apricot-soft">Discovering since {memberSince}</p>
             <p className="mt-1 text-[10.5px] font-semibold text-honey/60">{saved.length} place{saved.length === 1 ? '' : 's'} saved · {history.length} recently explored</p>
           </div>
+          {app.authUser && (
+            <button
+              onClick={() => { void app.signOut().then(() => toast('Signed out — your world stays on this device', '👋')); }}
+              aria-label="Sign out"
+              className="tap flex shrink-0 items-center gap-1.5 rounded-full border border-honey/25 bg-sage-800/60 px-3.5 py-2 text-[9.5px] font-extrabold uppercase tracking-[0.18em] text-honey transition-colors hover:border-honey/50 hover:bg-sage-800"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>
+              Sign out
+            </button>
+          )}
         </div>
 
         <div className="px-5 md:mx-auto md:w-full md:max-w-3xl">

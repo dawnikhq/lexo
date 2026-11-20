@@ -15,6 +15,7 @@ import Sidebar from './components/Sidebar';
 import TripBanner from './components/TripBanner';
 import CoPilotSheet from './components/CoPilotSheet';
 import FieldNote from './screens/FieldNote';
+import Landing from './screens/Landing';
 import { isFirebaseConfigured } from './lib/firebase';
 
 function useOnline(): boolean {
@@ -36,7 +37,14 @@ const NavMode = lazy(() => import('./components/NavMode'));
 
 function Shell() {
   const { onboarded, tab, overlays, chatOpen, openChat, activeTrip } = useApp();
+  // First-time visitors get the website (hero + sign in / get started); the
+  // moment they tap through, they're in onboarding — then into the app.
+  const [entered, setEntered] = useState(false);
   const online = useOnline();
+
+  if (!onboarded && !entered) {
+    return <Landing onGetStarted={() => setEntered(true)} />;
+  }
 
   if (!onboarded) {
     return (

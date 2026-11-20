@@ -273,7 +273,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const goTab = useCallback((t: Tab) => setTab(t), []);
+  /**
+   * Switching tabs must ALWAYS work — no matter what is on screen (place
+   * detail, journey sheet, notifications, chat, co-pilot). The tap clears
+   * the overlay stack and transient sheets so the chosen tab is visible.
+   */
+  const goTab = useCallback((t: Tab) => {
+    setTab(t);
+    setOverlays([]);
+    setChatOpen(false);
+    setCopilotOpen(false);
+  }, []);
   const openOverlay = useCallback((o: Overlay) => setOverlays((prev) => [...prev, o]), []);
   const closeOverlay = useCallback(() => setOverlays((prev) => prev.slice(0, -1)), []);
   const closeAllOverlays = useCallback(() => setOverlays([]), []);

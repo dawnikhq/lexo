@@ -5,7 +5,7 @@ import type { Tab } from '../state/AppContext';
 
 /** Desktop/tablet navigation rail — appears ≥768px, replaces the bottom bar. */
 export default function Sidebar() {
-  const { tab, goTab, openChat, profile, authUser } = useApp();
+  const { tab, goTab, openChat, profile, authUser, signOut, toast } = useApp();
   return (
     <aside
       aria-label="Primary"
@@ -59,7 +59,19 @@ export default function Sidebar() {
         <p className="truncate text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft/70">
           {authUser?.email ? authUser.email : profile.name ? `Exploring as ${profile.name.split(' ')[0]}` : 'Curious Explorer'}
         </p>
-        <p className="mt-1 text-[9px] font-semibold text-ink-soft/60">{isFirebaseConfigured ? 'Firebase connected' : 'Demo mode · works offline'}</p>
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <p className="text-[9px] font-semibold text-ink-soft/60">{isFirebaseConfigured ? 'Firebase connected' : 'Demo mode · works offline'}</p>
+          {authUser && (
+            <button
+              onClick={() => { void signOut().then(() => toast('Signed out — your world stays on this device', '👋')); }}
+              aria-label="Sign out"
+              className="tap flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] text-ink-soft transition-colors hover:border-tangerine-deep hover:text-tangerine-deep"
+            >
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>
+              Sign out
+            </button>
+          )}
+        </div>
       </div>
     </aside>
   );

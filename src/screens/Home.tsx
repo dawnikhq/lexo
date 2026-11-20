@@ -4,7 +4,7 @@ import { PLACE_MAP, PLACES } from '../data/places';
 import { rankPlaces, experienceSections } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
 import { getPlaceIntro } from '../lib/ai';
-import { recordVisit, dismissPlace, loadHistory } from '../lib/storage';
+import { recordVisit, dismissPlace, loadHistory, loadNotes } from '../lib/storage';
 import PlaceCard from '../components/PlaceCard';
 import LocationSheet from '../components/LocationSheet';
 import InferenceTag from '../components/InferenceTag';
@@ -52,6 +52,14 @@ export default function Home() {
   const sections = useMemo(() => experienceSections(profile, prefs, refPoint), [profile, prefs, refPoint]);
   const adventures = useMemo(() => PLACES.filter((p) => p.adventure).map((p) => ({ place: p, km: haversineKm(refPoint, p) })), [refPoint]);
   const recent = useMemo(() => loadHistory().slice(0, 8).map((h) => PLACE_MAP[h.id]).filter(Boolean), []);
+  const stats = useMemo(
+    () => ({ journeys: new Set(loadHistory().map((h) => h.id)).size, saved: app.saved.length, notes: loadNotes().length }),
+    // Stats are a mount-time snapshot — good enough and honest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const initials = profile.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'L';
+  const firstName = profile.name.trim().split(/\s+/)[0] || 'Explorer';
 
   const openPlace = (p: Place) => {
     recordVisit(p.id);
@@ -68,40 +76,97 @@ export default function Home() {
 
   return (
     <div className="flex h-full flex-col bg-paper">
-      {/* ── Top bar ── */}
-      <header className="flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-4 md:px-8 md:pt-5">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-[26px] font-black tracking-tight text-sage-900">LEXO</span>
-            {!isFirebaseConfigured && (
-              <span className="rounded-full border border-apricot/60 bg-apricot-soft/30 px-2 py-0.5 text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-tangerine-deep">Demo</span>
-            )}
+      {/* ── Top bar — the “Good morning, Alex” header ── */}
+      <header className="shrink-0 px-5 pb-1 pt-5 md:px-8 md:pt-6">
+        <div className="mx-auto w-full max-w-6xl">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-[9px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">
+                Lexo{!isFirebaseConfigured && <span className="rounded-full border border-apricot/60 bg-apricot-soft/30 px-2 py-0.5 text-[8px] tracking-[0.16em]">Demo</span>}
+              </p>
+              <h1 className="mt-1 font-display text-[36px] font-black leading-[0.97] tracking-tight text-sage-950 sm:text-5xl">
+                {greeting()},<br />
+                <span className="italic text-tangerine-deep">{firstName}.</span>
+              </h1>
+            </div>
+            <div className="flex shrink-0 items-center gap-2 pt-1.5">
+              <button
+                onClick={() => app.openOverlay({ kind: 'notifications' })}
+                className="tap relative grid h-11 w-11 place-items-center rounded-full border border-ink/10 bg-cream text-sage-900"
+                aria-label="Lexo’s nudges and notifications"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+                {prefs.notifications.enabled && <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full border-2 border-cream bg-tangerine" />}
+              </button>
+              <button
+                onClick={() => app.goTab('profile')}
+                aria-label="Open your profile"
+                className="tap grid h-12 w-12 place-items-center rounded-full bg-sage-900 font-display text-[16px] font-black text-apricot-soft ring-[3px] ring-tangerine transition-transform hover:scale-105"
+              >
+                {initials}
+              </button>
+            </div>
           </div>
-          <p className="-mt-0.5 truncate text-[12.5px] font-bold text-ink-soft">{greeting()}{profile.name ? `, ${profile.name.split(' ')[0]}` : ''}. What shall we discover?</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            onClick={() => setLocationSheet(true)}
-            className="tap flex max-w-[130px] items-center gap-1.5 rounded-full border border-sage-300 bg-sage-50 py-1.5 pl-2.5 pr-2 text-[10.5px] font-extrabold text-sage-800"
-            aria-label="Change location"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
-            <span className="truncate">{refLabel}</span>
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
-          </button>
-          <button
-            onClick={() => app.openOverlay({ kind: 'notifications' })}
-            className="tap relative grid h-10 w-10 place-items-center rounded-full border border-ink/10 bg-cream text-sage-900"
-            aria-label="Lexo’s nudges and notifications"
-          >
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
-            {prefs.notifications.enabled && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-cream bg-tangerine" />}
-          </button>
+
+          {/* Location pill + Uber-style search bar */}
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              onClick={() => setLocationSheet(true)}
+              className="tap flex max-w-[140px] shrink-0 items-center gap-1.5 rounded-full border border-sage-300 bg-sage-50 py-2.5 pl-3 pr-2.5 text-[10.5px] font-extrabold text-sage-800"
+              aria-label="Change location"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
+              <span className="truncate">{refLabel}</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <button
+              onClick={() => app.goTab('explore')}
+              className="tap flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-ink/10 bg-cream px-4 text-left card-shadow transition-colors hover:border-tangerine/50"
+              aria-label="Search curated places"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink-soft"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
+              <span className="truncate text-[12.5px] font-bold text-ink-soft/80">Search gems, stories, places…</span>
+            </button>
+          </div>
         </div>
       </header>
 
       {/* ── Scrollable content ── */}
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6 md:mx-auto md:w-full md:max-w-6xl">
+
+        {/* ── Your world so far — black stats card + the tangerine “book a ride” CTA ── */}
+        <section className="mt-3 px-4 md:px-6">
+          <div className="grid grid-cols-3 rounded-3xl bg-sage-950 px-2 py-4 text-center text-honey card-shadow-lg">
+            {[
+              { n: stats.journeys, label: 'Places explored', hot: false },
+              { n: stats.saved, label: 'Saved for later', hot: false },
+              { n: stats.notes, label: 'Field notes kept', hot: true },
+            ].map((s, i) => (
+              <div key={s.label} className={`px-2 ${i > 0 ? 'border-l border-honey/15' : ''}`}>
+                <p className={`font-display text-[30px] font-black leading-none sm:text-4xl ${s.hot ? 'text-apricot-soft' : 'text-honey'}`}>{s.n}</p>
+                <p className="mt-1.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-honey/55">{s.label}</p>
+              </div>
+            ))}
+          </div>
+          <button
+            onClick={() => {
+              app.setChatSeed('Help me plan my next outing — pick somewhere in Lagos that fits my taste.');
+              app.openChat(null);
+            }}
+            className="tap mt-2 flex w-full items-center justify-between gap-3 rounded-2xl bg-tangerine px-4 py-3 text-left shadow-[0_14px_30px_-12px_rgba(226,112,58,0.85)] transition-transform hover:-translate-y-0.5"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-950 text-[19px]" aria-hidden>🧭</span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-black leading-tight text-sage-950">Plan my next outing</span>
+                <span className="block truncate text-[8.5px] font-extrabold uppercase tracking-[0.18em] text-sage-950/70">Tell me the vibe — I’ll pick the place</span>
+              </span>
+            </span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sage-950 text-honey" aria-hidden>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+            </span>
+          </button>
+        </section>
 
         {/* Hero — something caught my attention */}
         {hero && (
