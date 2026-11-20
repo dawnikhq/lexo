@@ -66,6 +66,7 @@ export default function NavMode() {
   const mapRef = useRef<maplibregl.Map | null>(null);
   const styleReadyRef = useRef(false);
   const fallbackRef = useRef(false);
+  const tileErrorRef = useRef(0);
   const puckRef = useRef<maplibregl.Marker | null>(null);
   const destRef = useRef<maplibregl.Marker | null>(null);
   const routeRef = useRef<NavRoute | null>(null);
@@ -134,7 +135,8 @@ export default function NavMode() {
     });
     map.on('error', () => {
       setMapReady(true); // never hang on a loader
-      if (styleReadyRef.current || fallbackRef.current) return;
+      tileErrorRef.current += 1;
+      if (fallbackRef.current || tileErrorRef.current < 3) return;
       fallbackRef.current = true;
       try {
         map.setStyle(RASTER_FALLBACK);
@@ -150,6 +152,7 @@ export default function NavMode() {
       mapRef.current = null;
       styleReadyRef.current = false;
       fallbackRef.current = false;
+      tileErrorRef.current = 0;
       puckRef.current = null;
       destRef.current = null;
       popupsRef.current = new Set();

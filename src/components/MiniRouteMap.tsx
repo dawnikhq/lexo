@@ -17,9 +17,15 @@ export default function MiniRouteMap({ from, to, destName, stopIds }: { from: La
       zoomControl: false, attributionControl: false, dragging: false,
       scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false,
     }).setView([to.lat, to.lng], 12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+    const voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
       maxZoom: 20, subdomains: 'abcd',
-    }).addTo(map);
+    });
+    let tileErrors = 0;
+    voyager.on('tileerror', () => {
+      tileErrors += 1;
+      if (tileErrors === 3) voyager.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    });
+    voyager.addTo(map);
     mapRef.current = map;
 
     const hereIcon = L.divIcon({ className: 'lexo-marker', html: '<div class="lexo-mini-here"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });

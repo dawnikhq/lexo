@@ -30,11 +30,21 @@ export default function MapScreen() {
   useEffect(() => {
     if (!mapRef.current || leafletMap.current) return;
     const map = L.map(mapRef.current, { zoomControl: false, attributionControl: true }).setView([refPoint.lat, refPoint.lng], 12);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+    const voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
       maxZoom: 20,
       subdomains: 'abcd',
       attribution: '© OpenStreetMap contributors © CARTO',
-    }).addTo(map);
+    });
+    let tileErrors = 0;
+    voyager.on('tileerror', () => {
+      tileErrors += 1;
+      if (tileErrors === 3) {
+        voyager.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); // fall back to the OSM standard layer
+        voyager.options.attribution = '© OpenStreetMap contributors';
+        map.attributionControl?.setPrefix(false);
+      }
+    });
+    voyager.addTo(map);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     leafletMap.current = map;
     markersLayer.current = L.layerGroup().addTo(map);
