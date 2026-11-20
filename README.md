@@ -78,6 +78,7 @@ src/
 │   ├── auth.ts              Firebase Authentication — email/password + Google (env-gated)
 │   ├── sync.ts              Firestore mirror: profile/saves/collections/notes (local-first, env-gated)
 │   ├── ai.ts                Firebase AI Logic hybrid inference + offline fallback brain + field-note grading + co-pilot lines
+│   ├── route.ts             OSRM driving route + step maneuvers (straight-line fallback) — powers NavMode
 │   ├── tripCompanion.ts     Co-pilot engine — corridor scan, halfway/almost milestones, offline narration lines
 │   ├── voice.ts             Web Speech API — on-device speech synthesis (en-NG/GB) + speech recognition
 │   ├── discovery.ts         Transparent on-device ranking engine (person × place × moment)

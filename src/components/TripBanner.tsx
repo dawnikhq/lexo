@@ -10,7 +10,7 @@ import { haversineKm } from '../lib/geo';
  */
 export default function TripBanner() {
   const app = useApp();
-  const { activeTrip, tripFix, refPoint, refLabel, endTrip, openOverlay, openChat, toast, prefs, setPrefs, openCopilot, unreadCopilot } = app;
+  const { activeTrip, tripFix, refPoint, endTrip, openOverlay, openChat, toast, prefs, setPrefs, openCopilot, unreadCopilot, openNav } = app;
   const arrivedToastRef = useRef(false);
   const drivingToastRef = useRef(0);
 
@@ -82,16 +82,18 @@ export default function TripBanner() {
   return (
     <div className="relative z-20 shrink-0 border-b border-ink/10 bg-sage-950 px-4 py-2 text-honey">
       <div className="flex items-center gap-3">
-        <span aria-hidden className="relative grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sage-800">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-apricot-soft"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[11.5px] font-extrabold leading-tight">En route to {dest.name}</p>
-          <p className="text-[9.5px] font-bold text-honey/70">
-            {remainingKm != null ? `${near(remainingKm)} km to go · ≈${etaMinutes} min by road` : `≈${activeTrip.etaMinutes} min by road`}
-            {tripFix ? ` · live from ${refLabel === 'Your location' ? 'your GPS' : 'your position'}` : ' · waiting for GPS…'}
-          </p>
-        </div>
+        <button onClick={openNav} className="tap flex min-w-0 flex-1 items-center gap-3 text-left" aria-label="Open the navigation map">
+          <span aria-hidden className="relative grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-sage-800">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-apricot-soft"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[11.5px] font-extrabold leading-tight">En route to {dest.name}</span>
+            <span className="block text-[9.5px] font-bold text-honey/70">
+              {remainingKm != null ? `${near(remainingKm)} km to go · ≈${etaMinutes} min by road` : `≈${activeTrip.etaMinutes} min by road`}
+              {tripFix ? ` · tap for map` : ' · waiting for GPS…'}
+            </span>
+          </span>
+        </button>
         <button onClick={openCopilot} aria-label="Open Lexo co-pilot" className="tap relative shrink-0 rounded-xl border border-apricot-soft/50 bg-sage-800 px-2.5 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-apricot-soft">
           Co-pilot
           {unreadCopilot > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-tangerine text-[9px] font-black text-sage-950">{unreadCopilot}</span>}

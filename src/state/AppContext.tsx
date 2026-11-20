@@ -98,6 +98,10 @@ interface AppContextValue {
   tripFix: TripFix | null;
   startTrip: (destId: string, style: TripStyle, stopIds: string[], etaMinutes: number, start: { lat: number; lng: number }) => void;
   endTrip: () => void;
+  // full-screen navigation map
+  navOpen: boolean;
+  openNav: () => void;
+  closeNav: () => void;
   // trip co-pilot (proactive narration + place callouts)
   tripFeed: TripAnnouncement[];
   copilotOpen: boolean;
@@ -149,6 +153,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [tripFix, setTripFix] = useState<TripFix | null>(null);
   const [tripFeed, setTripFeed] = useState<TripAnnouncement[]>(() => loadTripFeed());
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [scheduled, setScheduled] = useState<ScheduledVisit[]>(() => loadScheduled());
   const announcedRef = useRef<Set<string>>(new Set());
   const milestoneRef = useRef<{ halfway: boolean; almost: boolean }>({ halfway: false, almost: false });
@@ -415,6 +420,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     saveTrip(trip);
     setActiveTrip(trip);
+    setNavOpen(true);
     const destName = PLACE_MAP[destId]?.name ?? 'your destination';
     pushAnnouncement({
       kind: 'tip',
@@ -432,6 +438,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTripFix(null);
     stopSpeaking();
     setCopilotOpen(false);
+    setNavOpen(false);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -455,6 +462,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCollections(loadCollections());
   }, [authUser]);
 
+  const openNav = useCallback(() => setNavOpen(true), []);
+  const closeNav = useCallback(() => setNavOpen(false), []);
   const openCopilot = useCallback(() => {
     setCopilotOpen(true);
     setTripFeed((prev) => {
@@ -540,6 +549,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     tripFix,
     startTrip,
     endTrip,
+    navOpen,
+    openNav,
+    closeNav,
     tripFeed,
     copilotOpen,
     openCopilot,

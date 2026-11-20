@@ -31,7 +31,7 @@ VO: "It's conversational, it hands you places, not paragraphs of text you have t
 Optionally: Profile → How Lexo thinks → flip Auto → On-device only → ask again → badge stays 🔒. Then Cloud only → badge flips ☁️. "Both paths, one product."
 
 **1:45–2:10 — Journey → co-pilot (the differentiator)**
-On screen: place → Let's go → Start trip in Lexo. Banner appears. Drive (or simulate with DevTools geolocation). On passing a curated place: co-pilot card slides in with photo + community grade. Tap the speaker — Lexo speaks the callout. Tap Schedule → pick "This weekend".
+On screen: place → Let's go → Start trip in Lexo. The app drops into a full-screen map — blue route, moving puck, "Turn right onto …" banner, ETA card counting down. Drive (or simulate with DevTools geolocation). On passing a curated place: co-pilot card slides in with photo + community grade. Tap the speaker — Lexo speaks the callout. Tap Schedule → pick "This weekend".
 VO: "This is the part nobody else does. Lexo doesn't just navigate — it rides with you. It notices what you pass, tells you why it matters, and books the visit. Voice-first, eyes on the road."
 
 **2:10–2:30 — Reliability story**

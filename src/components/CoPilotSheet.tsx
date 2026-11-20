@@ -31,7 +31,7 @@ export default function CoPilotSheet() {
   const pos = tripFix ?? refPoint;
 
   return (
-    <div className="absolute inset-0 z-[55] flex flex-col justify-end bg-sage-950/50 backdrop-blur-[2px]" role="dialog" aria-label="Lexo trip co-pilot">
+    <div className="absolute inset-0 z-[58] flex flex-col justify-end bg-sage-950/50 backdrop-blur-[2px]" role="dialog" aria-label="Lexo trip co-pilot">
       <button className="absolute inset-0" onClick={closeCopilot} aria-label="Minimise co-pilot" />
       <div className="anim-slide-up relative flex h-[82%] flex-col overflow-hidden rounded-t-[2rem] bg-paper md:ml-auto md:h-full md:max-w-[460px] md:rounded-none md:border-l md:border-ink/10">
         {/* Header */}

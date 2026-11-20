@@ -107,7 +107,7 @@ export default function ChatSheet() {
   const driving = prefs.notifications.drivingMode;
 
   return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Conversation with Lexo">
+    <div className="absolute inset-0 z-[52] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Conversation with Lexo">
       <button className="absolute inset-0 bg-sage-950/55 backdrop-blur-[2px]" onClick={closeChat} aria-label="Close conversation" />
       <div className="anim-slide-up relative flex h-[86%] flex-col overflow-hidden rounded-t-[2rem] bg-paper md:ml-auto md:h-full md:max-w-[440px] md:rounded-none md:border-l md:border-ink/10">
         {/* Header */}

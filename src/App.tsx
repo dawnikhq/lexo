@@ -14,6 +14,7 @@ import BottomNav from './components/BottomNav';
 import Sidebar from './components/Sidebar';
 import TripBanner from './components/TripBanner';
 import CoPilotSheet from './components/CoPilotSheet';
+import NavMode from './components/NavMode';
 import FieldNote from './screens/FieldNote';
 import { isFirebaseConfigured } from './lib/firebase';
 
@@ -69,7 +70,7 @@ function Shell() {
 
           {/* Overlay stack: place → journey / notifications / field note */}
           {overlays.map((overlay, i) => {
-            const style = { zIndex: 40 + i };
+            const style = { zIndex: 46 + i };
             if (overlay.kind === 'place') {
               return (
                 <div key={`place-${overlay.id}-${i}`} className="anim-slide-up absolute inset-0 bg-paper" style={style}>
@@ -100,6 +101,9 @@ function Shell() {
         </div>
 
         <BottomNav />
+
+        {/* Full-screen turn-by-turn (covers tabs + bottom nav) */}
+        <NavMode />
 
         {/* Floating Lexo button — the assistant is never more than one tap away */}
         {!chatOpen && (
