@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useApp } from '../state/AppContext';
-import { CATEGORY_META } from '../data/places';
+import { CATEGORY_META, PLACE_MAP } from '../data/places';
+import { getOsrmRoute } from '../lib/route';
 import { rankPlaces } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
 import type { PlaceCategory } from '../types';
@@ -16,6 +17,7 @@ export default function MapScreen() {
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [savedOnly, setSavedOnly] = useState(false);
 
+  const { activeTrip, openNav } = app;
   const ranked = useMemo(
     () => rankPlaces(profile, prefs, refPoint, { limit: 60 }),
     [profile, prefs, refPoint],
@@ -28,9 +30,10 @@ export default function MapScreen() {
   useEffect(() => {
     if (!mapRef.current || leafletMap.current) return;
     const map = L.map(mapRef.current, { zoomControl: false, attributionControl: true }).setView([refPoint.lat, refPoint.lng], 12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap contributors',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      subdomains: 'abcd',
+      attribution: '© OpenStreetMap contributors © CARTO',
     }).addTo(map);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     leafletMap.current = map;
@@ -72,7 +75,10 @@ export default function MapScreen() {
           `<div style="min-width:180px">
              <p style="font-weight:800;font-size:13px;margin:0">${p.name}</p>
              <p style="font-size:10px;opacity:.65;margin:2px 0 6px;text-transform:uppercase;letter-spacing:.12em;font-weight:700">${formatDistance(km)} away · ${p.area}</p>
-             <button data-place="${p.id}" class="lexo-open-place" style="background:#2E4030;color:#FBF3E4;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">OPEN →</button>
+             <div style="display:flex;gap:6px">
+               <button data-place="${p.id}" class="lexo-open-place" style="background:#2E4030;color:#FBF3E4;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">OPEN →</button>
+               <button data-place="${p.id}" class="lexo-open-route" style="background:#1A73E8;color:#FFFDF6;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">ROUTE →</button>
+             </div>
            </div>`,
           { className: 'lexo-popup' },
         );
@@ -84,6 +90,8 @@ export default function MapScreen() {
     const el = mapRef.current;
     if (!el) return;
     const handler = (e: MouseEvent) => {
+      const routeBtn = (e.target as HTMLElement).closest<HTMLElement>('.lexo-open-route');
+      if (routeBtn?.dataset.place) app.openOverlay({ kind: 'journey', destId: routeBtn.dataset.place });
       const btn = (e.target as HTMLElement).closest<HTMLElement>('.lexo-open-place');
       if (btn?.dataset.place) app.openOverlay({ kind: 'place', id: btn.dataset.place });
     };
@@ -94,6 +102,32 @@ export default function MapScreen() {
   useEffect(() => {
     leafletMap.current?.flyTo([refPoint.lat, refPoint.lng], leafletMap.current.getZoom(), { duration: 0.8 });
   }, [refPoint]);
+
+  // Sync: if a trip is active, the map shows the road you're on
+  const tripLayer = useRef<L.LayerGroup | null>(null);
+  const tripDest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
+  useEffect(() => {
+    const map = leafletMap.current;
+    if (!map) return;
+    if (!tripLayer.current) tripLayer.current = L.layerGroup().addTo(map);
+    const layer = tripLayer.current;
+    layer.clearLayers();
+    if (!activeTrip || !tripDest) return;
+    let cancelled = false;
+    void getOsrmRoute({ lat: activeTrip.startLat, lng: activeTrip.startLng }, { lat: tripDest.lat, lng: tripDest.lng }, tripDest.name).then((route) => {
+      if (cancelled || !mapRef.current) return;
+      const latlngs = route.geometry.map((p) => [p.lat, p.lng] as [number, number]);
+      L.polyline(latlngs, { color: '#FFFDF6', weight: 9, opacity: 0.9 }).addTo(layer);
+      L.polyline(latlngs, { color: '#1A73E8', weight: 6 }).addTo(layer);
+    }).catch(() => {
+      L.polyline([[activeTrip.startLat, activeTrip.startLng], [tripDest.lat, tripDest.lng]], { color: '#1A73E8', weight: 5, dashArray: '4 10' }).addTo(layer);
+    });
+    L.marker([tripDest.lat, tripDest.lng], {
+      icon: L.divIcon({ className: 'lexo-marker', html: '<div class="lexo-mini-dest" style="font-size:26px">◉</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
+      interactive: false,
+    }).addTo(layer);
+    return () => { cancelled = true; };
+  }, [activeTrip?.destId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cats: Array<PlaceCategory | 'all'> = ['all', 'nature', 'beaches', 'culture', 'history', 'scenic', 'recreation'];
 
@@ -130,6 +164,12 @@ export default function MapScreen() {
         <div className="pointer-events-none absolute left-4 top-3 z-[500] rounded-2xl border border-white/50 bg-cream/90 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sage-900 shadow backdrop-blur">
           {visible.length} pin{visible.length === 1 ? '' : 's'}
         </div>
+        {activeTrip && tripDest && (
+          <button onClick={openNav} className="tap absolute right-4 top-3 z-[500] flex items-center gap-2 rounded-2xl border border-blue-400/60 bg-[#1A73E8] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#FFFDF6] shadow backdrop-blur">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none" /></svg>
+            Trip to {tripDest.name.split(' ')[0]} →
+          </button>
+        )}
       </div>
     </div>
   );

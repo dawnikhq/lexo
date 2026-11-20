@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP, PLACES } from '../data/places';
 import { haversineKm, formatDistance, detourMinutes, corridorBonus } from '../lib/geo';
+import MiniRouteMap from '../components/MiniRouteMap';
 
 interface Stop {
   id: string;
@@ -88,6 +89,8 @@ export default function Journey({ destId }: { destId: string }) {
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-4 pt-4 md:mx-auto md:w-full md:max-w-3xl">
         <h2 className="font-display text-[19px] font-bold text-sage-900">How do you want to get there?</h2>
         <p className="text-[11.5px] font-semibold text-ink-soft">{formatDistance(kmTotal)} straight line · fastest route is never the whole story.</p>
+
+        <MiniRouteMap from={refPoint} to={{ lat: dest.lat, lng: dest.lng }} destName={dest.name} stopIds={selected.map((s) => ({ lat: PLACE_MAP[s.id].lat, lng: PLACE_MAP[s.id].lng }))} />
 
         {/* Route options */}
         <div className="mt-3 space-y-2">

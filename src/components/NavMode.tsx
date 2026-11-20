@@ -9,11 +9,28 @@ import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
 
-/* OpenFreeMap — free vector tiles, no key, OSM-derived (OpenMapTiles).
-   Styles: liberty (default), bright, positron, outdoors. */
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
-const RASTER_FALLBACK: maplibregl.StyleSpecification = {
+/* Base map: CARTO Voyager raster (OSM data, Google-style warm roads) — free, no key.
+   OSM standard raster as an automatic fallback if Voyager errors. */
+const STYLE_VOYAGER: maplibregl.StyleSpecification = {
   version: 8,
+  sources: {
+    voyager: {
+      type: 'raster',
+      tiles: [
+        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+        'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+        'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+      ],
+      tileSize: 256,
+      attribution: '© OpenStreetMap contributors © CARTO',
+      maxzoom: 20,
+    },
+  },
+  layers: [{ id: 'voyager', type: 'raster', source: 'voyager' }],
+};
+const RASTER_FALLBACK: maplibregl.StyleSpecification = {
+  ...STYLE_VOYAGER,
   sources: {
     osm: {
       type: 'raster',
@@ -61,6 +78,8 @@ export default function NavMode() {
   const [route, setRoute] = useState<NavRoute | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
   const [follow, setFollow] = useState(true);
+  const [mapReady, setMapReady] = useState(false);
+  const [mapFatal, setMapFatal] = useState(false);
   const [maneuver, setManeuver] = useState<{ text: string; rotation: number | null; distanceM: number; roundabout: boolean } | null>(null);
 
   const start = activeTrip ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null;
@@ -91,29 +110,39 @@ export default function NavMode() {
   // ── Map bootstrap ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!navOpen || !mapContainer.current || mapRef.current || !pos) return;
-    const map = new maplibregl.Map({
-      container: mapContainer.current,
-      style: STYLE_URL,
-      center: [pos.lng, pos.lat],
-      zoom: 15,
-      pitch: 52,
-      maxPitch: 60,
-      attributionControl: { compact: true },
-    });
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: mapContainer.current,
+        style: STYLE_VOYAGER,
+        center: [pos.lng, pos.lat],
+        zoom: 15,
+        pitch: 52,
+        maxPitch: 60,
+        attributionControl: { compact: true },
+      });
+    } catch {
+      // WebGL unavailable — show the fatal state instead of a white void
+      setMapFatal(true);
+      return () => { /* nothing to clean up */ };
+    }
+    map.on('load', () => setMapReady(true));
     map.on('dragstart', () => setFollow(false));
     map.on('style.load', () => {
       styleReadyRef.current = true;
       if (routeRef.current) paintRoute(map, routeRef.current);
     });
     map.on('error', () => {
+      setMapReady(true); // never hang on a loader
       if (styleReadyRef.current || fallbackRef.current) return;
       fallbackRef.current = true;
       try {
         map.setStyle(RASTER_FALLBACK);
         map.once('style.load', () => {
+          styleReadyRef.current = true;
           if (routeRef.current) paintRoute(map, routeRef.current);
         });
-      } catch { /* nothing more we can do — map stays blank but app is intact */ }
+      } catch { /* map stays blank but the app remains intact */ }
     });
     mapRef.current = map;
     return () => {
@@ -124,6 +153,8 @@ export default function NavMode() {
       puckRef.current = null;
       destRef.current = null;
       popupsRef.current = new Set();
+      setMapReady(false);
+      setMapFatal(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navOpen]);
@@ -272,6 +303,23 @@ export default function NavMode() {
   return (
     <div className="absolute inset-0 z-[45] flex flex-col overflow-hidden bg-sage-950" role="navigation" aria-label="Lexo navigation">
       <div ref={mapContainer} className="absolute inset-0 h-full w-full" />
+      {!mapReady && !mapFatal && (
+        <div className="nav-map-loading" aria-hidden>
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-sage-800/25 border-t-sage-800" />
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-sage-900">Loading the road…</p>
+          </div>
+        </div>
+      )}
+      {mapFatal && (
+        <div className="absolute inset-0 z-20 grid place-items-center bg-sage-950 px-6 text-center">
+          <div>
+            <p className="font-display text-[19px] font-bold text-honey">Your browser won’t render the map (WebGL off).</p>
+            <p className="mx-auto mt-2 max-w-[44ch] text-[12px] font-semibold text-honey/75">Lexo needs WebGL for the navigation view. Everything else still works — you can hand off to Google Maps instead.</p>
+            <a href={`https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}&travelmode=driving`} target="_blank" rel="noopener noreferrer" className="tap mt-4 inline-block rounded-2xl bg-tangerine px-6 py-3.5 font-display text-[14px] font-bold text-sage-950">Open in Google Maps →</a>
+          </div>
+        </div>
+      )}
 
       {/* ── Maneuver banner ── */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 p-3">
