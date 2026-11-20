@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { AppProvider, useApp } from './state/AppContext';
 import Onboarding from './screens/Onboarding';
 import Home from './screens/Home';
@@ -35,15 +35,24 @@ function useOnline(): boolean {
 
 const NavMode = lazy(() => import('./components/NavMode'));
 
+function readEntered(): boolean {
+  try { return window.sessionStorage.getItem('lexo:entered') === '1'; } catch { return false; }
+}
+
 function Shell() {
   const { onboarded, tab, overlays, chatOpen, openChat, activeTrip } = useApp();
-  // First-time visitors get the website (hero + sign in / get started); the
-  // moment they tap through, they're in onboarding — then into the app.
-  const [entered, setEntered] = useState(false);
+  // The landing IS the front door (uber.com-style): every fresh visit shows the
+  // website; one tap on "Open Lexo / Get started" enters the app for the rest of
+  // the session (sessionStorage), so a reload mid-onboarding doesn't bounce you.
+  const [entered, setEntered] = useState<boolean>(readEntered);
+  const enter = useCallback(() => {
+    setEntered(true);
+    try { window.sessionStorage.setItem('lexo:entered', '1'); } catch { /* private mode */ }
+  }, []);
   const online = useOnline();
 
-  if (!onboarded && !entered) {
-    return <Landing onGetStarted={() => setEntered(true)} />;
+  if (!entered) {
+    return <Landing onGetStarted={enter} />;
   }
 
   if (!onboarded) {
