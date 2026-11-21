@@ -61,7 +61,7 @@ const TILES = [
   {
     icon: '🌍',
     title: 'Anywhere on Earth',
-    copy: 'Anchor Lexo to Paris, Tokyo or Port of Spain — honest guides launch city by city. Lagos is first.',
+    copy: 'Anchor anywhere on Earth — map, weather, planning and voice work everywhere; the hand-checked guide launches city by city.',
   },
 ];
 
@@ -73,7 +73,7 @@ const STEPS = [
 ];
 
 const STATS = [
-  { value: String(TOTAL_PLACES), label: 'Hand-picked launch gems, starting in Lagos' },
+  { value: String(TOTAL_PLACES), label: 'Hand-checked stories in the launch guide' },
   { value: '100%', label: 'Private by default — thinks on this device first' },
   { value: '0', label: 'Ads, sponsorships or paid placements — ever' },
   { value: '★4+', label: 'Only the highly-rated get Lexo’s voice' },
@@ -82,11 +82,11 @@ const STATS = [
 const FAQS = [
   {
     q: 'Is Lexo actually free?',
-    a: 'Yes — free to start, free to keep. No card at sign-up, no trial countdown, no ads or sponsored placements anywhere in the app. If Lexo ever becomes paid, the current launch guide stays free in the apps you already have.',
+    a: 'Yes — free to start, free to keep. No card at sign-up, no trial countdown, no ads or sponsored placements anywhere in the app. There is no fake waitlist here either.',
   },
   {
     q: 'Where does it work today?',
-    a: 'The hand-picked, fact-checked launch guide is Lagos — Lekky Conservation Centre to Freedom Park and beyond. You can anchor Lexo to any city on Earth today (search or device location); map, weather, planning and voice work everywhere, while curated picks stay honest and Lagos-only until each new city’s guide lands. No invented “hidden gems”.',
+    a: 'Lexo is global by design — anchor it to any country, city or location, and the map, weather, planning and voice work everywhere out of the box. The hand-checked story guide launches city by city; elsewhere, Lexo tells you plainly what it knows instead of inventing “hidden gems”.',
   },
   {
     q: 'What happens to my location?',
@@ -94,7 +94,7 @@ const FAQS = [
   },
   {
     q: 'Does it work offline or on bad networks?',
-    a: 'Yes. Lagos traffic and patchy data are the design brief, not an edge case: the guide is cached on-device, the assistant falls back to a local brain, and voice still works. Sync catches up when you’re back online.',
+    a: 'Yes. Patchy networks are the design brief, not an edge case: the guide is cached on-device, the assistant falls back to a local brain, and voice still works. Sync catches up when you’re back online.',
   },
   {
     q: 'How honest is the information?',
@@ -102,7 +102,7 @@ const FAQS = [
   },
   {
     q: 'Which other cities are coming?',
-    a: 'City by city, starting from Lagos — picked by hand, not scraped. There is no fake waitlist here: new cities land when they’re properly verified, not before. Lagos first; everywhere after that.',
+    a: 'City by city, picked by hand — not scraped, not generated. Every new city lands when it’s properly verified, and you’ll hear it when one does.',
   },
 ];
 
@@ -182,7 +182,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               </span>
             </h1>
             <p className="mt-5 max-w-md text-[16px] font-medium leading-snug text-ink-soft">
-              Sometimes, you just need a good reason to go somewhere. <span className="font-bold text-ink">Lexo is a global tourist assistant</span> — {TOTAL_PLACES} hand-picked gems starting in Lagos, honest stories, and a co-pilot that rides along. Anchor anywhere on Earth; the map, weather, voice and planning work everywhere.
+              Sometimes, you just need a good reason to go somewhere. <span className="font-bold text-ink">Lexo is a location-aware discovery companion</span> — honest stories, thoughtful recommendations and a co-pilot that rides along, anchored to wherever you are. Sometimes it notices something worth experiencing on its own; sometimes you come looking. Either way, it’s the same companion.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button
@@ -261,7 +261,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               {/* Workspace — frame 03 on a desk */}
               <div className="overflow-hidden p-3 sm:p-4">
                 <div className="flex items-center justify-between">
-                  <p className="flex items-center gap-1 text-[7px] font-medium text-ink-soft"><svg width="8" height="8" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" fill="#1A73E8" fillOpacity="0.25" stroke="#1A73E8" strokeWidth="2"/><circle cx="12" cy="10" r="2.3" fill="#1A73E8"/></svg>Victoria Island, Lagos</p>
+                  <p className="flex items-center gap-1 text-[7px] font-medium text-ink-soft"><svg width="8" height="8" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" fill="#1A73E8" fillOpacity="0.25" stroke="#1A73E8" strokeWidth="2"/><circle cx="12" cy="10" r="2.3" fill="#1A73E8"/></svg>Anchor anywhere on Earth</p>
                   <span className="grid h-4 w-4 place-items-center rounded-full bg-figma-sage text-[6px] text-ink">●</span>
                 </div>
                 <p className="mt-1 text-[7px] font-medium text-ink-soft">Good morning, Maya.</p>
@@ -343,7 +343,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
       <section id="fieldnotes" className="scroll-mt-24 bg-paper">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">The story is the destination</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">Stories worth hearing</p>
             <h2 className="mt-3 font-display text-4xl font-black leading-[1.02] tracking-tight text-sage-950 md:text-5xl">No invented<br />hours. No vibes<br />over facts<span className="text-tangerine-deep">.</span></h2>
             <ul className="mt-6 space-y-3 text-[13px] font-semibold leading-snug text-ink-soft">
               {[
@@ -363,8 +363,8 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
             <figure className="overflow-hidden rounded-[2rem] border border-ink/10 card-shadow-lg">
               <img src="/places/freedom-park.jpg" alt="The fountain and colonial-era grounds at Freedom Park, Lagos Island" className="h-72 w-full object-cover sm:h-96" />
               <div className="bg-cream p-5">
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">From the launch guide · Freedom Park, Lagos Island</p>
-                <p className="mt-1.5 font-display text-[16px] font-semibold italic leading-snug text-sage-950">“The old cells are still there — the city didn’t demolish its prison; it repurposed it. That’s the whole trick of Lagos.”</p>
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">Stories worth hearing · Freedom Park, from the launch guide</p>
+                <p className="mt-1.5 font-display text-[16px] font-semibold italic leading-snug text-sage-950">“The old cells are still there — the city didn’t demolish its prison; it repurposed it. Since we’re here, did you know there’s an interesting story behind this place?”</p>
               </div>
             </figure>
           </div>
@@ -402,8 +402,8 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
       {/* ───────────────────────── Final CTA ───────────────────────── */}
       <section className="border-t border-ink/10 bg-gradient-to-br from-tangerine via-[#E8873F] to-apricot">
         <div className="mx-auto max-w-6xl px-5 py-16 text-center">
-          <h2 className="font-display text-5xl font-black leading-[0.98] tracking-tight text-sage-950 md:text-7xl">Ready to<br />wander?</h2>
-          <p className="mx-auto mt-4 max-w-md text-[14px] font-bold leading-snug text-sage-950/85">Join Lexo — it takes twenty seconds, and your first gem is closer than you think.</p>
+          <h2 className="font-display text-5xl font-black leading-[0.98] tracking-tight text-sage-950 md:text-7xl">There’s always<br />something<br />interesting<br />around you.</h2>
+          <p className="mx-auto mt-4 max-w-md text-[14px] font-bold leading-snug text-sage-950/85">Lexo helps you find it. It takes twenty seconds to get started — and your first good reason to go somewhere is already closer than you think.</p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button onClick={() => go('signup')} className="tap flex h-13 items-center gap-2 rounded-full bg-sage-950 px-8 py-4 text-[13px] font-extrabold uppercase tracking-[0.16em] text-honey transition-transform hover:-translate-y-0.5">
               {primaryCta}
@@ -428,7 +428,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-honey font-display text-[19px] font-extrabold lowercase text-ink">l</div>
                 <span className="font-display text-[22px] font-extrabold lowercase tracking-[-0.03em] text-honey">lexo</span>
               </div>
-              <p className="mt-3 max-w-[36ch] text-[12px] font-semibold leading-relaxed">A more human way to experience the world — anchored anywhere on Earth, private by default. Built for Lagos, ready for everywhere.</p>
+              <p className="mt-3 max-w-[36ch] text-[12px] font-semibold leading-relaxed">A more human way to experience the world — location intelligence, personalized discovery, conversational experiences and contextual knowledge, one companion. Private by default.</p>
             </div>
             <div className="md:col-span-2">
               <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Product</p>

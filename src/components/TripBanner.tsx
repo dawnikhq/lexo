@@ -27,7 +27,7 @@ export default function TripBanner() {
   const etaMinutes = useMemo(() => {
     if (activeTrip && remainingKm != null) {
       if (tripFix && tripFix.speedKmh > 12) return Math.max(1, Math.round((remainingKm / tripFix.speedKmh) * 60));
-      return Math.max(1, Math.round(remainingKm * 2.4 + 4)); // Lagos padding
+      return Math.max(1, Math.round(remainingKm * 2.4 + 4)); // urban-density padding
     }
     return activeTrip?.etaMinutes ?? 0;
   }, [activeTrip, remainingKm, tripFix]);

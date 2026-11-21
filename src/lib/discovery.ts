@@ -1,5 +1,5 @@
 // The discovery engine — transparent, inspectable, on-device.
-// Combines the person (onboarding), the environment (curated Lagos dataset)
+// Combines the person (onboarding), the environment (curated launch dataset)
 // and the moment (distance, preferences, dismissals, saves) into a ranking.
 // No network calls happen here. Ever.
 

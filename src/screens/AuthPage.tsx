@@ -92,13 +92,13 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
           </div>
         </div>
         <div className="relative">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.3em] text-apricot-soft">A global tourist assistant</p>
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.3em] text-apricot-soft">A more human way to experience the world</p>
           <h2 className="mt-3 font-display text-5xl font-black leading-[1.0] tracking-tight text-honey xl:text-6xl">
             Somewhere near you is a<br />
             place <em className="italic text-apricot-soft">worth knowing.</em>
           </h2>
           <ul className="mt-6 space-y-2 text-[12px] font-bold text-honey/85">
-            {['Choose any city — Lexo anchors around it', 'Hand-picked launch guide, starting in Lagos', 'Private by default · verified vs estimated · always labelled'].map((l) => (
+            {['One companion for places, stories and journeys', 'Anchor anywhere on Earth — the anchor, map, voice and planning work everywhere', 'Private by default · verified vs estimated · always labelled'].map((l) => (
               <li key={l} className="flex items-center gap-2"><span aria-hidden className="text-apricot-soft">◆</span>{l}</li>
             ))}
           </ul>
@@ -125,7 +125,7 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
           </h1>
           <p className="mt-2 text-[13.5px] font-semibold leading-snug text-ink-soft">
             {view === 'signup'
-              ? 'A global tourist assistant in your pocket — free to start, no card.'
+              ? 'A more human way to experience the world — free to start, no card.'
               : 'Good to see you again — let’s pick up where you left off.'}
           </p>
 

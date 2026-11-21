@@ -156,7 +156,7 @@ export default function MapScreen() {
     <div className="flex h-full flex-col bg-paper">
       <header className="shrink-0 px-5 pb-2 pt-5">
         <h1 className="font-display text-[28px] font-bold leading-none text-sage-900">The lay of the land</h1>
-        <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">{isLaunchCity ? 'Every pin is pinned for a reason. Tap one.' : `Anchored around ${refLabel} — curated pins are honest Lagos-first.`}</p>
+        <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">{isLaunchCity ? 'Every pin is pinned for a reason. Tap one.' : `Anchored around ${refLabel} — curated pins launch city by city.`}</p>
         <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
           {cats.map((c) => (
             <button
@@ -188,8 +188,8 @@ export default function MapScreen() {
         {!showPins && (
           <div className="absolute left-4 top-14 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
             <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">Lexo is global, the guide isn’t</p>
-            <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked place cards are Lagos-first.</p>
-            <button onClick={() => setShowLagosGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-950">Show the Lagos pins</button>
+            <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked place cards launch city by city.</p>
+            <button onClick={() => setShowLagosGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-950">Show the launch pins</button>
           </div>
         )}
         {activeTrip && tripDest && (

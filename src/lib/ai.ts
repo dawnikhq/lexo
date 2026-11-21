@@ -229,7 +229,7 @@ function offlineChatReply(
   if (/\b(who|what) are you\b/.test(q)) {
     return {
       source: 'offline',
-      text: "I'm Lexo — your discovery companion. I notice the places, stories and overlooked corners you'd otherwise drive past — Lagos first, everywhere after. Ask me for somewhere peaceful, somewhere beautiful, or somewhere with a story, and I'll earn my keep.",
+      text: "I'm Lexo — your discovery companion. I notice the places, stories and overlooked corners you'd otherwise drive past. Ask me for somewhere peaceful, somewhere beautiful, or somewhere with a story, and I'll earn my keep.",
     };
   }
   if (/(driv|on the road|in (the|my) car|at the wheel)/.test(q)) {
@@ -241,7 +241,7 @@ function offlineChatReply(
   if (/\b(hours?|open|closing|price|ticket|fee|cost)\b/.test(q) && place) {
     return {
       source: 'offline',
-      text: `Honest answer: I'd be guessing if I gave you exact hours or prices — venues change them often, Lagos more than most. ${place.hours}. Always worth a quick check before you go; I'd rather say that than send you to locked gates.`,
+      text: `Honest answer: I'd be guessing if I gave you exact hours or prices — venues change them often. ${place.hours}. Always worth a quick check before you go; I'd rather say that than send you to locked gates.`,
     };
   }
   if (named) {
@@ -281,7 +281,7 @@ function offlineChatReply(
     return {
       source: 'offline',
       placeIds: picks.map((p) => p.id),
-      text: "Oh, now you're speaking my language. Freedom Park and the National Museum tell Lagos' biggest stories; Olumo Rock, if you fancy the long version with a climb attached.",
+      text: "Oh, now you're speaking my language. Freedom Park and the National Museum carry the launch guide's biggest stories; Olumo Rock, if you fancy the long version with a climb attached.",
     };
   }
   if (/\b(near|around|close|here|somewhere|anywhere|afternoon|weekend|go)\b/.test(q)) {

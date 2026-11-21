@@ -186,13 +186,13 @@ export default function Home() {
               </div>
               <div className="space-y-3 px-5 py-5">
                 <p className="max-w-[58ch] text-[13px] font-semibold leading-relaxed text-honey/90">
-                  You’ve anchored Lexo around <span className="text-apricot-soft">{refLabel}</span>. The hand-picked, fact-checked field guide currently covers <span className="text-apricot-soft">Lagos</span> — so I won’t invent “hidden gems” for a city I haven’t walked yet. The map, weather, voice and planning still work; the curated picks stay honest until that city is covered.
+                  You’ve anchored Lexo around <span className="text-apricot-soft">{refLabel}</span>. The hand-checked story guide doesn’t cover this city yet — so I won’t invent “hidden gems” somewhere I haven’t walked. The map, weather, voice and planning all work; curated stories land city by city.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap rounded-2xl bg-tangerine px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-sage-950 hover:bg-apricot">Explore the launch guide</button>
-                  <button onClick={() => { app.setChatSeed(`I'm anchored around ${refLabel}. Tell me honestly what you can help with there, and what still needs the Lagos launch guide.`); app.openChat(null); }} className="tap rounded-2xl border border-honey/25 bg-sage-800 px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey hover:bg-sage-700">Ask Lexo what works here</button>
+                  <button onClick={() => { app.setChatSeed(`I'm anchored around ${refLabel}. Tell me honestly what you can help with there, and what the launch guide covers.`); app.openChat(null); }} className="tap rounded-2xl border border-honey/25 bg-sage-800 px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey hover:bg-sage-700">Ask Lexo what works here</button>
                 </div>
-                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-honey/45">No fake coverage · Lagos first · every city after that</p>
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-honey/45">No fake coverage · hand-checked, city by city</p>
               </div>
             </div>
           </section>
@@ -305,7 +305,7 @@ export default function Home() {
         )}
 
         <p className="mt-6 px-6 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
-          {usingDeviceLocation ? 'Distances from your live position' : `Anchored around ${refLabel}`} · {isLaunchCity ? 'launch guide distances' : 'global shell — curated picks are Lagos-only for now'} · always on-device
+          {usingDeviceLocation ? 'Distances from your live position' : `Anchored around ${refLabel}`} · {isLaunchCity ? 'launch guide distances' : 'global shell — the curated guide launches city by city'} · always on-device
         </p>
       </main>
 

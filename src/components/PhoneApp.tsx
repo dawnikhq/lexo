@@ -81,7 +81,7 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
     return (
       <div className="flex h-full flex-col px-3 pb-2 pt-1">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1 text-[6.5px] font-medium text-ink-soft"><Pin size={8} />Exploring Lagos</p>
+          <p className="flex items-center gap-1 text-[6.5px] font-medium text-ink-soft"><Pin size={8} />Exploring your world</p>
           <button onClick={() => go('ask')} className="text-[6.5px] font-semibold text-ink underline underline-offset-2">Ask Lexo</button>
         </div>
         <p className="mt-1 font-display text-[15px] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink">Where shall<br />we wander?</p>
@@ -116,7 +116,7 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
           <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white backdrop-blur"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg></span>
         </div>
         <div className="relative mt-auto p-2.5">
-          <p className="text-[5px] font-semibold uppercase tracking-[0.2em] text-apricot-soft">Nature · Lagos Island</p>
+          <p className="text-[5px] font-semibold uppercase tracking-[0.2em] text-apricot-soft">Nature · from the launch guide</p>
           <p className="font-display text-[16px] font-extrabold leading-none text-honey">Freedom Park</p>
           <p className="text-[6.5px] font-medium text-honey/80">Colonial-era grounds · Broad Street</p>
           <div className="mt-1.5 rounded-xl bg-cream/95 p-1.5 backdrop-blur">
@@ -158,7 +158,7 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
       <div className="relative flex h-full flex-col">
         <div className="p-2.5">
           <div className="flex items-center gap-1.5 rounded-full bg-cream px-2 py-1.5 shadow-sm">
-            <Pin size={9} /><span className="text-[6.5px] font-semibold text-ink">Around Lagos</span>
+            <Pin size={9} /><span className="text-[6.5px] font-semibold text-ink">Around your anchor</span>
             <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="ml-auto text-ink/50"><path d="M4 8h16M7 12h10M10 16h4" /></svg>
           </div>
           <div className="mt-1 flex gap-1"><span className="rounded-full bg-ink px-2 py-0.5 text-[5.5px] font-semibold text-honey">For you</span><span className="rounded-full bg-cream px-2 py-0.5 text-[5.5px] font-medium text-ink-soft">Saved</span><span className="rounded-full bg-cream px-2 py-0.5 text-[5.5px] font-medium text-ink-soft">Recent</span></div>
@@ -201,7 +201,7 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
         </div>
         <div className="mt-1.5 flex items-center justify-between"><p className="text-[5px] font-semibold uppercase tracking-[0.2em] text-ink-soft">All saved places</p><span className="text-[5px] font-medium text-ink-soft">View all (4)</span></div>
         <div className="mt-1 space-y-1">
-          {[['Freedom Park', 'Lagos Island · ✓ Verified', '/places/freedom-park.jpg'], ['New Afrika Shrine', 'Ikeja · ≈ Estimated', '/places/new-afrika-shrine.jpg']].map(([n, meta, img]) => (
+          {[['Freedom Park', 'Launch guide · ✓ Verified', '/places/freedom-park.jpg'], ['New Afrika Shrine', 'Launch guide · ≈ Estimated', '/places/new-afrika-shrine.jpg']].map(([n, meta, img]) => (
             <button key={n} onClick={() => go('story')} className="flex w-full items-center gap-1.5 rounded-xl bg-cream p-1 text-left shadow-sm"><img src={img} alt={n} className="h-[30px] w-[44px] rounded-lg object-cover" /><span><span className="block text-[6.5px] font-extrabold leading-tight text-ink">{n}</span><span className="text-[5px] font-medium text-ink-soft">{meta}</span></span></button>
           ))}
         </div>

@@ -21,7 +21,7 @@ export default function Journey({ destId }: { destId: string }) {
   const kmTotal = dest ? haversineKm(refPoint, dest) : 0;
 
   const baseMinutes = useMemo(() => {
-    // Rough drive minutes at Lagos-tolerant average speed
+    // Rough drive minutes at traffic-tolerant average speed
     const perKm = kmTotal < 10 ? 3.2 : 1.6; // urban crawl vs open road
     return Math.max(8, Math.round(kmTotal * perKm) + 6);
   }, [kmTotal]);

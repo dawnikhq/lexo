@@ -77,7 +77,7 @@ export default function Notifications() {
             <div className="rounded-3xl border border-apricot/45 bg-apricot-soft/25 p-4 text-center">
               <span className="text-3xl" aria-hidden>🌍</span>
               <p className="mt-2 font-display text-lg font-bold text-sage-900">No fake nudges away from the launch guide.</p>
-              <p className="mt-1 text-[12px] font-semibold leading-relaxed text-ink-soft">You’re anchored around {refLabel}. Lexo won’t invent a “place nearby” for a city I haven’t hand-checked. Switch back to Lagos in the location picker and I’ll tap you on the shoulder properly.</p>
+              <p className="mt-1 text-[12px] font-semibold leading-relaxed text-ink-soft">You’re anchored around {refLabel}. Lexo won’t invent a “place nearby” for a city I haven’t hand-checked. Switch to the launch guide in the location picker and I’ll tap you on the shoulder properly.</p>
             </div>
           ) : (
             <button onClick={previewNudge} className="tap flex w-full items-center gap-3 rounded-3xl border-2 border-dashed border-sage-400 bg-sage-50 p-4 text-left">

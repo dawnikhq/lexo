@@ -84,12 +84,12 @@ export default function Explore() {
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-6xl md:px-6">
         {!isLaunchCity && (
           <div className="mt-3 rounded-3xl border border-apricot/45 bg-apricot-soft/25 px-4 py-3">
-            <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">Global tourist assistant</p>
-            <p className="mt-1 text-[13px] font-extrabold leading-snug text-sage-900">The hand-checked field guide covers Lagos today — you’re anchored around {refLabel}.</p>
-            <p className="mt-1 text-[11px] font-semibold leading-snug text-ink-soft">I won’t fake “hidden gems” for a city I haven’t walked. Show the Lagos launch guide anyway?</p>
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">Global by design</p>
+            <p className="mt-1 text-[13px] font-extrabold leading-snug text-sage-900">The hand-checked story guide doesn’t cover your anchor yet — you’re anchored around {refLabel}.</p>
+            <p className="mt-1 text-[11px] font-semibold leading-snug text-ink-soft">I won’t fake “hidden gems” somewhere I haven’t walked. Show the launch guide anyway?</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button onClick={() => setShowLagosGuide((v) => !v)} className="tap rounded-xl bg-sage-800 px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-honey">{showLagosGuide ? 'Hide the Lagos guide' : 'Show the Lagos launch guide'}</button>
-              <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap rounded-xl border border-ink/15 bg-cream px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-sage-900">Reset to Lagos</button>
+              <button onClick={() => setShowLagosGuide((v) => !v)} className="tap rounded-xl bg-sage-800 px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-honey">{showLagosGuide ? 'Hide the launch guide' : 'Show the launch guide'}</button>
+              <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap rounded-xl border border-ink/15 bg-cream px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-sage-900">Reset to launch guide</button>
             </div>
           </div>
         )}
@@ -97,8 +97,8 @@ export default function Explore() {
           <div className="mt-8 flex flex-col items-center gap-3 text-center">
             <span className="text-5xl" aria-hidden>🌍</span>
             <p className="font-display text-xl font-bold text-sage-900">Lexo is ready for {refLabel}.</p>
-            <p className="max-w-[42ch] text-[12.5px] font-semibold leading-relaxed text-ink-soft">Maps, weather, voice and planning work from your chosen anchor right now. The curated, story-rich place cards are city-by-city — Lagos is first, and more cities are on the way. Until then, I won’t dress up guesses as local secrets.</p>
-            <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap mt-1 rounded-2xl bg-sage-800 px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-honey">Explore the Lagos launch guide</button>
+            <p className="max-w-[42ch] text-[12.5px] font-semibold leading-relaxed text-ink-soft">Maps, weather, voice and planning work from your chosen anchor right now. The curated, story-rich place cards launch city by city. Until yours lands, I won’t dress up guesses as local secrets.</p>
+            <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap mt-1 rounded-2xl bg-sage-800 px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-honey">Explore the launch guide</button>
             <button onClick={() => app.openChat(null)} className="tap text-[11px] font-bold text-tangerine-deep underline underline-offset-4">Ask Lexo what it can do here →</button>
           </div>
         ) : (

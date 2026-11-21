@@ -146,7 +146,7 @@ interface AppContextValue {
   refLabel: string;
   areaId: string;
   usingDeviceLocation: boolean;
-  /** True when the anchor sits inside the hand-picked Lagos launch guide. False anywhere else on Earth. */
+  /** True when the anchor sits inside the hand-picked launch guide. False anywhere else on Earth. */
   isLaunchCity: boolean;
   // destructive
   resetPersonalization: () => void;
