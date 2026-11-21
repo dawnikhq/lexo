@@ -101,7 +101,7 @@ export interface GlobalLocation {
   lat: number;
   lng: number;
   /** Where Lexo got the anchor — search is an online OSM lookup; device never leaves the phone. */
-  source: 'search' | 'device' | 'launch-guide';
+  source: 'search' | 'device' | 'world-guide' | 'launch-guide';
 }
 
 export interface NotificationPrefs {

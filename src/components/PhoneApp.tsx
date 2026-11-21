@@ -51,12 +51,12 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
           <span className="font-display text-[15px] font-extrabold lowercase leading-none tracking-[-0.03em] text-ink">lexo</span>
           <span className="grid h-[26px] w-[26px] place-items-center rounded-full bg-figma-sage text-ink"><Bell size={13} /></span>
         </div>
-        <p className="mt-1.5 flex items-center gap-1 text-[6.5px] font-medium text-ink-soft"><Pin size={8} />Victoria Island, Lagos</p>
+        <p className="mt-1.5 flex items-center gap-1 text-[6.5px] font-medium text-ink-soft"><Pin size={8} />Banff National Park, Canada</p>
         <p className="mt-1.5 text-[7.5px] font-medium text-ink-soft">Good morning, Maya.</p>
         <p className="font-display text-[13px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">A little outside.<br />A little unexpected.</p>
-        <button onClick={() => go('story')} className="mt-1.5 overflow-hidden rounded-2xl bg-cream text-left shadow-[0_6px_18px_-8px_rgba(35,61,50,0.45)]" aria-label="Open Freedom Park">
+        <button onClick={() => go('story')} className="mt-1.5 overflow-hidden rounded-2xl bg-cream text-left shadow-[0_6px_18px_-8px_rgba(35,61,50,0.45)]" aria-label="Open Moraine Lake">
           <div className="relative h-[92px]">
-            <img src="/places/lekki-conservation-centre.jpg" alt="Canopy walkway, Lekki Conservation Centre" className="h-full w-full object-cover" />
+            <img src="/places/global/banff-moraine-lake.jpg" alt="Moraine Lake, Banff National Park" className="h-full w-full object-cover" />
             <span className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-black/45 text-[6px] text-white">→</span>
           </div>
           <div className="p-1.5">
@@ -66,7 +66,7 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
         </button>
         <p className="mt-1.5 text-[8.5px] font-extrabold tracking-[-0.01em] text-ink">Around your world</p>
         <div className="mt-1 flex gap-1.5">
-          {[['Freedom Park', '/places/freedom-park.jpg'], ['Nike Art Centre', '/places/nike-art-centre.jpg']].map(([n, img]) => (
+          {[['Machu Picchu', '/places/global/machu-picchu.jpg'], ['Petra', '/places/global/petra.jpg']].map(([n, img]) => (
             <button key={n} onClick={() => go('story')} className="relative h-[42px] flex-1 overflow-hidden rounded-xl" aria-label={`Open ${n}`}>
               <img src={img} alt={n} className="absolute inset-0 h-full w-full object-cover" />
               <span className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
@@ -99,9 +99,9 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
         </div>
         <div className="mt-1 flex gap-1">{['Jazzy', 'Scenic', 'Lively', 'More'].map((c) => <span key={c} className="rounded-full border border-ink/15 px-1.5 py-0.5 text-[5.5px] font-medium text-ink-soft">{c}</span>)}</div>
         <button onClick={() => go('story')} className="relative mt-1.5 h-[64px] overflow-hidden rounded-2xl text-left" aria-label="Take the long way to the ocean">
-          <img src="/places/oniru-beach.jpg" alt="Oniru Beach at golden hour" className="absolute inset-0 h-full w-full object-cover" />
+          <img src="/places/global/geirangerfjord.jpg" alt="Geirangerfjord, Norway" className="absolute inset-0 h-full w-full object-cover" />
           <span className="absolute inset-0 bg-gradient-to-r from-black/65 to-transparent" />
-          <span className="absolute bottom-1.5 left-1.5"><span className="block text-[5px] font-semibold uppercase tracking-[0.16em] text-apricot-soft">Oniru Beach, Lekki</span><span className="block font-display text-[8.5px] font-extrabold text-honey">Take the long way to the ocean.</span></span>
+          <span className="absolute bottom-1.5 left-1.5"><span className="block text-[5px] font-semibold uppercase tracking-[0.16em] text-apricot-soft">Geirangerfjord, Norway</span><span className="block font-display text-[8.5px] font-extrabold text-honey">Take the long way to the fjord.</span></span>
         </button>
       </div>
     );
@@ -109,19 +109,19 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
   if (tab === 'story') {
     return (
       <div className="relative flex h-full flex-col">
-        <img src="/places/freedom-park.jpg" alt="Freedom Park grounds, Lagos Island" className="absolute inset-0 h-full w-full object-cover" />
+        <img src="/places/global/machu-picchu.jpg" alt="Machu Picchu stone terraces in the Andes" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/5 to-black/70" />
         <div className="relative flex items-center justify-between p-2.5">
           <button onClick={() => go('home')} aria-label="Back" className="grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white backdrop-blur"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 6-6 6 6 6" /></svg></button>
           <span className="grid h-6 w-6 place-items-center rounded-full bg-black/45 text-white backdrop-blur"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg></span>
         </div>
         <div className="relative mt-auto p-2.5">
-          <p className="text-[5px] font-semibold uppercase tracking-[0.2em] text-apricot-soft">Nature · from the launch guide</p>
-          <p className="font-display text-[16px] font-extrabold leading-none text-honey">Freedom Park</p>
-          <p className="text-[6.5px] font-medium text-honey/80">Colonial-era grounds · Broad Street</p>
+          <p className="text-[5px] font-semibold uppercase tracking-[0.2em] text-apricot-soft">History · from the world guide</p>
+          <p className="font-display text-[16px] font-extrabold leading-none text-honey">Machu Picchu</p>
+          <p className="text-[6.5px] font-medium text-honey/80">Inca citadel · Urubamba Valley</p>
           <div className="mt-1.5 rounded-xl bg-cream/95 p-1.5 backdrop-blur">
             <p className="text-[6px] font-extrabold text-ink">✦ Oh, I think you’ll like this one.</p>
-            <p className="mt-0.5 text-[5.5px] leading-snug text-ink-soft">A former prison repurposed as open-air culture — Sunday jazz, quiet lawns, real history.</p>
+            <p className="mt-0.5 text-[5.5px] leading-snug text-ink-soft">A 15th-century Inca estate rediscovered in 1911 — stone terraces above a cloud forest.</p>
             <div className="mt-1 flex gap-1"><span className="rounded-full bg-figma-sage px-1.5 py-0.5 text-[5px] font-semibold text-ink">✓ Verified history</span><span className="rounded-full bg-figma-sage px-1.5 py-0.5 text-[5px] font-semibold text-ink">Free entry</span></div>
           </div>
           <button onClick={() => go('map')} className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-full bg-ink py-1.5 font-display text-[8px] font-extrabold text-honey">Let’s go<span aria-hidden>→</span></button>
@@ -140,8 +140,8 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 px-2.5 py-2">
           <p className="max-w-[80%] self-end rounded-2xl rounded-br-md bg-ink px-2 py-1.5 text-[6.5px] font-medium leading-snug text-honey">Somewhere peaceful this afternoon.</p>
           <p className="flex items-center gap-1 text-[5px] font-semibold uppercase tracking-[0.18em] text-ink-soft"><span className="text-tangerine">✦</span> Oh, I think I have just the thing</p>
-          <button onClick={() => go('story')} className="w-[78%] overflow-hidden rounded-xl border border-ink/10 bg-cream text-left shadow-sm" aria-label="Open Lekki Conservation Centre">
-            <img src="/places/lekki-conservation-centre.jpg" alt="Canopy walkway" className="h-[52px] w-full object-cover" />
+          <button onClick={() => go('story')} className="w-[78%] overflow-hidden rounded-xl border border-ink/10 bg-cream text-left shadow-sm" aria-label="Open Moraine Lake">
+            <img src="/places/global/banff-moraine-lake.jpg" alt="Moraine Lake" className="h-[52px] w-full object-cover" />
             <span className="block p-1.5"><span className="block text-[6px] font-extrabold text-ink">A little green escape.</span><span className="text-[5px] font-medium text-ink-soft">20 min away · ✓ Verified</span></span>
           </button>
           <div className="mt-auto flex gap-1"><span className="rounded-full border border-ink/15 bg-cream px-1.5 py-0.5 text-[5.5px] font-medium text-ink">Show me calmer trails</span><span className="rounded-full border border-ink/15 bg-cream px-1.5 py-0.5 text-[5.5px] font-medium text-ink">Tell me more</span></div>
@@ -177,8 +177,8 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
           <circle cx="150" cy="28" r="7" fill="#233D32" /><text x="150" y="31" textAnchor="middle" fontSize="8" fill="#FBF3E4" fontWeight="800">3</text>
         </svg>
         <div className="m-2 mt-1.5 rounded-2xl bg-cream p-2 shadow-md">
-          <p className="font-display text-[8.5px] font-extrabold text-ink">Freedom Park</p>
-          <p className="text-[5px] font-medium text-ink-soft">≈2.1 km · 8 min drive · ✓ Verified history</p>
+          <p className="font-display text-[8.5px] font-extrabold text-ink">Machu Picchu</p>
+          <p className="text-[5px] font-medium text-ink-soft">2,430 m above the Urubamba · ✓ Verified history</p>
           <button onClick={() => go('story')} className="mt-1 flex w-full items-center justify-center rounded-full bg-ink py-1.5 font-display text-[7px] font-extrabold text-honey">Open in Maps →</button>
         </div>
       </div>
@@ -195,13 +195,13 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
         <p className="text-[6px] font-medium text-ink-soft">Good discoveries are worth keeping.</p>
         <p className="mt-1.5 text-[5px] font-semibold uppercase tracking-[0.2em] text-ink-soft">Your collections</p>
         <div className="mt-1 flex gap-1.5">
-          {[['Quiet escapes', '/places/lufasi-nature-park.jpg'], ['Weekend wandering', '/places/elegushi-beach.jpg']].map(([n, img]) => (
+          {[['Quiet escapes', '/places/global/geirangerfjord.jpg'], ['Weekend wandering', '/places/global/cappadocia.jpg']].map(([n, img]) => (
             <div key={n} className="relative h-[52px] flex-1 overflow-hidden rounded-xl"><img src={img} alt={n} className="absolute inset-0 h-full w-full object-cover" /><span className="absolute inset-0 bg-black/35" /><span className="absolute bottom-1 left-1.5 text-[6px] font-bold text-honey">{n}</span></div>
           ))}
         </div>
         <div className="mt-1.5 flex items-center justify-between"><p className="text-[5px] font-semibold uppercase tracking-[0.2em] text-ink-soft">All saved places</p><span className="text-[5px] font-medium text-ink-soft">View all (4)</span></div>
         <div className="mt-1 space-y-1">
-          {[['Freedom Park', 'Launch guide · ✓ Verified', '/places/freedom-park.jpg'], ['New Afrika Shrine', 'Launch guide · ≈ Estimated', '/places/new-afrika-shrine.jpg']].map(([n, meta, img]) => (
+          {[['Machu Picchu', 'World guide · ✓ Verified', '/places/global/machu-picchu.jpg'], ['Moraine Lake', 'World guide · ≈ Estimated', '/places/global/banff-moraine-lake.jpg']].map(([n, meta, img]) => (
             <button key={n} onClick={() => go('story')} className="flex w-full items-center gap-1.5 rounded-xl bg-cream p-1 text-left shadow-sm"><img src={img} alt={n} className="h-[30px] w-[44px] rounded-lg object-cover" /><span><span className="block text-[6.5px] font-extrabold leading-tight text-ink">{n}</span><span className="text-[5px] font-medium text-ink-soft">{meta}</span></span></button>
           ))}
         </div>

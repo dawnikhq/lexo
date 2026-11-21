@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP, PLACES } from '../data/places';
+import { nearestCuratedPlace } from '../lib/globalLocation';
 import { rankPlaces, experienceSections } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
 import { getPlaceIntro } from '../lib/ai';
@@ -181,18 +182,18 @@ export default function Home() {
                 <div className="absolute inset-0 bg-gradient-to-r from-sage-950 via-sage-950/55 to-transparent" />
                 <div className="absolute inset-0 flex flex-col justify-center px-5">
                   <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Global mode</p>
-                  <h2 className="mt-1 font-display text-[26px] font-black leading-[1.0] text-honey">Lexo works here.<br /><span className="italic text-apricot-soft">The field guide is still travelling.</span></h2>
+                  <h2 className="mt-1 font-display text-[26px] font-black leading-[1.0] text-honey">Lexo works here.<br /><span className="italic text-apricot-soft">The world guide roams with you.</span></h2>
                 </div>
               </div>
               <div className="space-y-3 px-5 py-5">
                 <p className="max-w-[58ch] text-[13px] font-semibold leading-relaxed text-honey/90">
-                  You’ve anchored Lexo around <span className="text-apricot-soft">{refLabel}</span>. The hand-checked story guide doesn’t cover this city yet — so I won’t invent “hidden gems” somewhere I haven’t walked. The map, weather, voice and planning all work; curated stories land city by city.
+                  You’ve anchored Lexo around <span className="text-apricot-soft">{refLabel}</span>. The hand-checked guide is ten places on seven continents — so rather than invent “local secrets” I haven’t stood in front of, the map, weather, voice and planning all work right here, and the world guide is one tap away.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap rounded-2xl bg-tangerine px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-sage-950 hover:bg-apricot">Explore the launch guide</button>
-                  <button onClick={() => { app.setChatSeed(`I'm anchored around ${refLabel}. Tell me honestly what you can help with there, and what the launch guide covers.`); app.openChat(null); }} className="tap rounded-2xl border border-honey/25 bg-sage-800 px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey hover:bg-sage-700">Ask Lexo what works here</button>
+                  <button onClick={() => { const n = nearestCuratedPlace(refPoint); app.setPrefs({ ...prefs, locationUsed: 'search', location: { id: n.place.id, label: `${n.place.name} (hand-checked)`, country: n.place.area, lat: n.place.lat, lng: n.place.lng, source: 'search' } }); }} className="tap rounded-2xl bg-tangerine px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-sage-950 hover:bg-apricot">Anchor to the nearest hand-checked place</button>
+                  <button onClick={() => { app.setChatSeed(`I'm anchored around ${refLabel}. Tell me honestly what you can help with there, and what the world guide covers.`); app.openChat(null); }} className="tap rounded-2xl border border-honey/25 bg-sage-800 px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey hover:bg-sage-700">Ask Lexo what works here</button>
                 </div>
-                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-honey/45">No fake coverage · hand-checked, city by city</p>
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-honey/45">No invented coverage · the world guide is always real</p>
               </div>
             </div>
           </section>
@@ -305,7 +306,7 @@ export default function Home() {
         )}
 
         <p className="mt-6 px-6 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
-          {usingDeviceLocation ? 'Distances from your live position' : `Anchored around ${refLabel}`} · {isLaunchCity ? 'launch guide distances' : 'global shell — the curated guide launches city by city'} · always on-device
+          {usingDeviceLocation ? 'Distances from your live position' : `Anchored around ${refLabel}`} · {isLaunchCity ? 'world guide distances' : 'anchored anywhere · stories travel with you'} · always on-device
         </p>
       </main>
 

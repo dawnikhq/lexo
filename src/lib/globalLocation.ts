@@ -1,13 +1,12 @@
 // Global anchors — where in the world Lexo should pay attention.
-// The curated field guide still belongs to Lagos, but Lexo's map, weather,
-// chat and co-pilot can anchor themselves anywhere on Earth.
+// Lexo's map, weather, chat and co-pilot anchor themselves anywhere on
+// Earth; the hand-checked guide roams with you.
 
 import type { GlobalLocation } from '../types';
-
-const LAUNCH_LAGOS = { lat: 6.5244, lng: 3.3792 };
+import { PLACES } from '../data/places';
+import { haversineKm } from './geo';
 
 export const GLOBAL_SUGGESTIONS: GlobalLocation[] = [
-  { id: 'lagos-ng', label: 'Lagos, Nigeria', country: 'Nigeria', lat: 6.5244, lng: 3.3792, source: 'launch-guide' },
   { id: 'london-gb', label: 'London, United Kingdom', country: 'United Kingdom', lat: 51.5072, lng: -0.1276, source: 'search' },
   { id: 'new-york-us', label: 'New York, United States', country: 'United States', lat: 40.7128, lng: -74.006, source: 'search' },
   { id: 'paris-fr', label: 'Paris, France', country: 'France', lat: 48.8566, lng: 2.3522, source: 'search' },
@@ -73,10 +72,21 @@ export async function searchLocations(query: string, signal?: AbortSignal): Prom
   return data.map(toLocation).filter((x): x is GlobalLocation => !!x);
 }
 
-/** The hand-picked launch guide currently covers Lagos (plus its day-trip belt). */
-export function isLaunchGuidePoint(p: { lat: number; lng: number }): boolean {
-  return p.lat > 6.0 && p.lat < 7.1 && p.lng > 2.3 && p.lng < 4.6;
+/** How far away a hand-checked place can be before we stop claiming local coverage. */
+export const CURATED_RADIUS_KM = 400;
+
+/** True when a hand-checked place sits near the anchor — the honest-shell gate. */
+export function hasCuratedCoverage(p: { lat: number; lng: number }): boolean {
+  return PLACES.some((q) => haversineKm(p, q) <= CURATED_RADIUS_KM);
 }
 
-/** Where the Lagos field guide lives, for when someone anchors Lexo elsewhere but still wants the launch picks. */
-export const LAGOS_GUIDE_POINT = LAUNCH_LAGOS;
+/** Nearest hand-checked place to the anchor — where the shell CTA flies to. */
+export function nearestCuratedPlace(p: { lat: number; lng: number }) {
+  let best = PLACES[0];
+  let bestKm = Infinity;
+  for (const q of PLACES) {
+    const km = haversineKm(p, q);
+    if (km < bestKm) { bestKm = km; best = q; }
+  }
+  return { place: best, km: bestKm };
+}

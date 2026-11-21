@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useApp } from '../state/AppContext';
-import { AREAS, CATEGORY_META, PLACE_MAP } from '../data/places';
+import { CATEGORY_META, PLACE_MAP } from '../data/places';
+import { nearestCuratedPlace } from '../lib/globalLocation';
 import { getOsrmRoute } from '../lib/route';
 import { rankPlaces } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
@@ -18,10 +19,10 @@ export default function MapScreen() {
   const youRef = useRef<L.CircleMarker | null>(null);
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [savedOnly, setSavedOnly] = useState(false);
-  const [showLagosGuide, setShowLagosGuide] = useState(false);
-  const launchRef = useMemo(() => { const a = AREAS.find((x) => x.id === 'vi') ?? AREAS[0]; return { lat: a.lat, lng: a.lng }; }, []);
-  const guideRef = isLaunchCity || showLagosGuide ? (isLaunchCity ? refPoint : launchRef) : refPoint;
-  const showPins = isLaunchCity || showLagosGuide;
+  const [showGuide, setShowGuide] = useState(false);
+  const launchRef = useMemo(() => { const n = nearestCuratedPlace(refPoint); return { lat: n.place.lat, lng: n.place.lng }; }, [refPoint]);
+  const guideRef = isLaunchCity || showGuide ? (isLaunchCity ? refPoint : launchRef) : refPoint;
+  const showPins = isLaunchCity || showGuide;
 
   const { activeTrip, openNav, walkMode, walkFix, startWalk, endWalk } = app;
   const ranked = useMemo(
@@ -156,7 +157,7 @@ export default function MapScreen() {
     <div className="flex h-full flex-col bg-paper">
       <header className="shrink-0 px-5 pb-2 pt-5">
         <h1 className="font-display text-[28px] font-bold leading-none text-sage-900">The lay of the land</h1>
-        <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">{isLaunchCity ? 'Every pin is pinned for a reason. Tap one.' : `Anchored around ${refLabel} — curated pins launch city by city.`}</p>
+        <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">{isLaunchCity ? 'Every pin is pinned for a reason. Tap one.' : `Anchored around ${refLabel} — hand-checked pins, always real.`}</p>
         <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
           {cats.map((c) => (
             <button
@@ -187,9 +188,9 @@ export default function MapScreen() {
         </div>
         {!showPins && (
           <div className="absolute left-4 top-14 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
-            <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">Lexo is global, the guide isn’t</p>
-            <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked place cards launch city by city.</p>
-            <button onClick={() => setShowLagosGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-950">Show the launch pins</button>
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">The world guide, one tap away</p>
+            <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked pins are ten places on seven continents.</p>
+            <button onClick={() => setShowGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-950">Show all hand-checked pins</button>
           </div>
         )}
         {activeTrip && tripDest && (

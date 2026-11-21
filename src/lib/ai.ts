@@ -235,7 +235,7 @@ function offlineChatReply(
   if (/(driv|on the road|in (the|my) car|at the wheel)/.test(q)) {
     return {
       source: 'offline',
-      text: "Then eyes on the road — I'll keep it short. There's a lovely Lekki Conservation Centre roughly towards the east if you're heading your usual direction. For anything longer, wait until you're parked.",
+      text: "Then eyes on the road — I'll keep it short. There's a lovely Moraine Lake roughly that way if you're heading your usual direction. For anything longer, wait until you're parked.",
     };
   }
   if (/\b(hours?|open|closing|price|ticket|fee|cost)\b/.test(q) && place) {
@@ -273,7 +273,7 @@ function offlineChatReply(
     return {
       source: 'offline',
       placeIds: picks.map((p) => p.id),
-      text: "Family-wise, you want space and something to wonder at. Oniru by day, Lekki Conservation Centre if they're brave, Lufasi if they're smaller.",
+      text: "Family-wise, you want space and something to wonder at. Moraine Lake by day, Cappadocia if they're brave, Fushimi Inari if they're smaller.",
     };
   }
   if (/\b(learn|history|story|stories|museum|old)\b/.test(q)) {
@@ -281,7 +281,7 @@ function offlineChatReply(
     return {
       source: 'offline',
       placeIds: picks.map((p) => p.id),
-      text: "Oh, now you're speaking my language. Freedom Park and the National Museum carry the launch guide's biggest stories; Olumo Rock, if you fancy the long version with a climb attached.",
+      text: "Oh, now you're speaking my language. Machu Picchu and Angkor Wat carry the guide's biggest stories; Cappadocia at sunrise if you fancy balloons with your history.",
     };
   }
   if (/\b(near|around|close|here|somewhere|anywhere|afternoon|weekend|go)\b/.test(q)) {

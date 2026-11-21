@@ -14,7 +14,7 @@ On screen: tap through Parts A, B, D briefly; land on "That sounds about right" 
 VO: "…it builds a discovery profile — interests, not just categories — and everything stays on the device."
 
 **0:35–1:00 — The spotlight moment (Home)**
-On screen: Home — "Something caught my attention…" hero (e.g. Lekki Conservation Centre).
+On screen: Home — "Something caught my attention…" hero (e.g. Moraine Lake).
 VO: "Open the app and it's already noticed something for you — picked from what you told it, not what's popular."
 Show: the small **🔒 On-device** badge under the intro line.
 VO: "That intro ran on this laptop — Gemini Nano, on-device, powered by Firebase AI Logic."
@@ -51,4 +51,4 @@ VO: "Lexo. The world is more interesting than the destination."
 
 - Use Chrome with Gemini Nano enabled for the on-device shots; record cloud fallback by toggling Profile → Cloud only.
 - Pre-warm the AI caches (open the demo places once before recording) so the video never stalls on generation.
-- Keep the Lagos location on — the dataset is Lagos; it shows best with "near me" distances in VI/Lekki.
+- The world guide works from anywhere — try anchoring near any hand-checked place (or “Use my current location”) to see nearby picks ranked for you.

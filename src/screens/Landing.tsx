@@ -73,7 +73,7 @@ const STEPS = [
 ];
 
 const STATS = [
-  { value: String(TOTAL_PLACES), label: 'Hand-checked stories in the launch guide' },
+  { value: String(TOTAL_PLACES), label: 'Hand-checked stories on seven continents' },
   { value: '100%', label: 'Private by default — thinks on this device first' },
   { value: '0', label: 'Ads, sponsorships or paid placements — ever' },
   { value: '★4+', label: 'Only the highly-rated get Lexo’s voice' },
@@ -211,11 +211,11 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                   <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tangerine/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-tangerine" /></span>
                   Co-pilot · Driving
                 </p>
-                <p className="mt-1 text-[9px] font-semibold leading-snug text-ink">“Freedom Park just ahead — colonial prison turned Sunday-jazz square.”</p>
+                <p className="mt-1 text-[9px] font-semibold leading-snug text-ink">“Moraine Lake just ahead — glacial flour makes that water impossibly turquoise.”</p>
               </div>
               {/* Floating verified chip */}
               <div className="anim-fade-up absolute -right-2 bottom-20 hidden rounded-2xl bg-ink px-3 py-2 shadow-2xl sm:block" style={{ animationDelay: '0.35s' }}>
-                <p className="text-[7px] font-extrabold uppercase tracking-[0.2em] text-apricot-soft">Freedom Park</p>
+                <p className="text-[7px] font-extrabold uppercase tracking-[0.2em] text-apricot-soft">Moraine Lake</p>
                 <p className="mt-0.5 flex items-center gap-1 text-[8px] font-semibold text-honey"><span aria-hidden className="text-apricot-soft">✓</span> Verified history</p>
               </div>
             </div>
@@ -268,7 +268,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                 <p className="font-display text-[13px] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[16px]">A little outside.<br />A little unexpected.</p>
                 <div className="mt-2 grid grid-cols-5 gap-2">
                   <div className="col-span-3 overflow-hidden rounded-xl bg-cream shadow-sm">
-                    <img src="/places/lekki-conservation-centre.jpg" alt="" className="h-16 w-full object-cover sm:h-20" />
+                    <img src="/places/global/banff-moraine-lake.jpg" alt="" className="h-16 w-full object-cover sm:h-20" />
                     <span className="block p-1.5"><span className="block text-[5px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Featured for your love of nature</span><span className="block font-display text-[7.5px] font-extrabold text-ink">A little green escape.</span></span>
                   </div>
                   <div className="col-span-2 flex flex-col gap-1.5">
@@ -361,10 +361,10 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
           </div>
           <div className="relative lg:col-span-7">
             <figure className="overflow-hidden rounded-[2rem] border border-ink/10 card-shadow-lg">
-              <img src="/places/freedom-park.jpg" alt="The fountain and colonial-era grounds at Freedom Park, Lagos Island" className="h-72 w-full object-cover sm:h-96" />
+              <img src="/places/global/machu-picchu.jpg" alt="Huayna Picchu over the Machu Picchu terraces" className="h-72 w-full object-cover sm:h-96" />
               <div className="bg-cream p-5">
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">Stories worth hearing · Freedom Park, from the launch guide</p>
-                <p className="mt-1.5 font-display text-[16px] font-semibold italic leading-snug text-sage-950">“The old cells are still there — the city didn’t demolish its prison; it repurposed it. Since we’re here, did you know there’s an interesting story behind this place?”</p>
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">Stories worth hearing · Machu Picchu, from the world guide</p>
+                <p className="mt-1.5 font-display text-[16px] font-semibold italic leading-snug text-sage-950">“The Inca fitted these walls without mortar a hundred years before Columbus sailed. Since we’re here, did you know there’s an interesting story behind this place?”</p>
               </div>
             </figure>
           </div>

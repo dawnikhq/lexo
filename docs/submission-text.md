@@ -32,7 +32,7 @@ Lexo is built on three principles from the product brief: **the person, the envi
 
 ## V1 scope
 
-Real product, real data: 17 curated places across Lagos with stories, practical info, safety notes and verified/estimated confidence labels; onboarding → profile; discovery home; explore with experience-led intents; map; place details; conversational companion; journey planner with scenic detours and Google/Apple Maps handoff; saved places and collections; nudge settings with quiet hours and driving mode; full privacy controls (reset personalization / delete all data) — all offline-first, all on-device.
+Real product, real data: 10 curated places across the world (Machu Picchu to Moraine Lake) with stories, practical info, safety notes and verified/estimated confidence labels; onboarding → profile; discovery home; explore with experience-led intents; map; place details; conversational companion; journey planner with scenic detours and Google/Apple Maps handoff; saved places and collections; nudge settings with quiet hours and driving mode; full privacy controls (reset personalization / delete all data) — all offline-first, all on-device.
 
 ## The road from here
 

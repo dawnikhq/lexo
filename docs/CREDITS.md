@@ -1,32 +1,20 @@
 # Photo credits
 
-Lexo's field guide uses real photography of real places. Images were sourced
-from public web pages during the build (November 2026) and are used here for
-the hackathon demo. Each credit below names the page the image came from —
-if you are a rights holder and want an image removed or swapped, open an
-issue and we will replace it same-day.
+Lexo's world guide uses real photography of real places. All images below are
+sourced from Pexels (https://www.pexels.com/license/), which permits free use
+and modification for any purpose without attribution; credit is given here as
+a courtesy. If you are a rights holder and want an image removed or swapped,
+open an issue and we will replace it same-day.
 
 | File | Subject | Source page |
 | --- | --- | --- |
-| `public/places/lekki-conservation-centre.jpg` | Canopy walkway, Lekki Conservation Centre | treehousemap.com/listing/lekki-conservation-centre-treetop-walkway |
-| `public/places/lufasi-nature-park.jpg` | Boardwalk over the lake, Lufasi Nature Park | foluoyefeso.com/post/lufasi-nature-park |
-| `public/places/jhalobia-recreation-park.jpg` | Gardens at Jhalobia Recreation Park | travelwaka.com — "Everything you need to know about Jhalobia Recreational Park" |
-| `public/places/muri-okunola-park.jpg` | Muri Okunola Park, Victoria Island | viewlagos.ng/business/muri-okunola-park |
-| `public/places/elegushi-beach.jpg` | Elegushi Royal Beach | lagosdiaspora.ng — "Lagos Diaspora Destination: Elegushi Beach" |
-| `public/places/oniru-beach.jpg` | Oniru Private Beach | idoff.net/places/oniru-private-beach-victoria-island-lagos-nigeria |
-| `public/places/tarkwa-bay.jpg` | Surfer at Tarkwa Bay | theworldbucketlist.com — "Tarkwa Bay Beach Lagos: How to Get There and What to See" |
-| `public/places/nike-art-centre.jpg` | Nike Art Centre interior | via TripAdvisor (photo-o/35/26/26/5a/image.jpg) |
-| `public/places/terra-kulture.jpg` | Terra Kulture interior | nigeria.tortoisepath.com/place/terra-kulture |
-| `public/places/new-afrika-shrine.jpg` | New Afrika Shrine, Ikeja | flightpadi.com (CDN-hosted listing image) |
-| `public/places/kalakuta-museum.jpg` | Kalakuta Republic Museum | channelstv.com — "Kalakuta Republic Museum opens in Lagos" (2012) |
-| `public/places/freedom-park.jpg` | Freedom Park fountain, Lagos Island | Wikimedia Commons (Freedom Park, Lagos) |
-| `public/places/national-museum-onikan.jpg` | National Museum entrance, Onikan | Wikimedia Commons — "National Museum Lagos, Entrance Gate at Onikan" |
-| `public/places/national-theatre.jpg` | National Theatre / Wole Soyinka Centre | discoverlagos.ng — "The National Theatre of Nigeria" |
-| `public/places/lekki-ikoyi-link-bridge.png` | Lekki–Ikoyi Link Bridge at night | hotels.ng/places/monuments/187-lekki-ikoyi-link-bridge |
-| `public/places/olumo-rock.jpg` | Olumo Rock, Abeokuta | nextbiteoflife.com — "Olumo Rock Abeokuta Nigeria" |
-| `public/places/badagry-point-of-no-return.jpg` | Point of No Return, Badagry | travelthewholeworld.com — "Traveling Nigeria: Badagry" |
-
-Free-to-reuse imagery (Wikimedia Commons) is used under the licenses attached
-to those files. All other images remain the property of their respective
-publishers; inclusion here is editorial, attribution-bearing, and removable on
-request.
+| `public/places/global/machu-picchu.jpg` | Machu Picchu, Peru | pexels.com/photo/landscape-of-machu-picchu-peru-10549835/ |
+| `public/places/global/petra.jpg` | Al-Khazneh, Petra, Jordan | pexels.com/photo/the-treasury-in-petra-in-jordan-18717329 |
+| `public/places/global/mont-saint-michel.jpg` | Mont Saint-Michel, France | pexels.com/photo/aerial-view-of-mont-saint-michel-france-31870535/ |
+| `public/places/global/grand-canyon.jpg` | Grand Canyon, USA | pexels.com/search/grand%20canyon%20south%20rim/ (photo 774122) |
+| `public/places/global/uluru.jpg` | Uluru, Australia | pexels.com/search/uluru/ (photo 6610368) |
+| `public/places/global/cappadocia.jpg` | Göreme, Türkiye | pexels.com/photo/cappadocia-s-unique-fairy-chimneys-landscape-35634401/ |
+| `public/places/global/geirangerfjord.jpg` | Geirangerfjord, Norway | pexels.com/photo/breathtaking-view-of-geiranger-fjord-norway-32160255/ (photo 10947536) |
+| `public/places/global/angkor-wat.jpg` | Angkor Wat, Cambodia | pexels.com/photo/cloud-over-angkor-wat-silhouette-19142368/ (photo 11844578) |
+| `public/places/global/fushimi-inari.jpg` | Fushimi Inari Taisha, Kyoto | pexels.com/photo/fushimi-inari-shrine-torii-gates-in-kyoto-30408208 |
+| `public/places/global/banff-moraine-lake.jpg` | Moraine Lake, Banff National Park | pexels.com/photo/stunning-view-of-moraine-lake-in-banff-national-park-29115013/ (photo 5226950) |

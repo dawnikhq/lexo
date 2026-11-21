@@ -56,7 +56,7 @@ import {
   removeScheduled,
 } from '../lib/storage';
 import { AREAS } from '../data/places';
-import { isLaunchGuidePoint } from '../lib/globalLocation';
+import { hasCuratedCoverage } from '../lib/globalLocation';
 import type { LatLng } from '../lib/geo';
 
 export type Tab = 'home' | 'explore' | 'map' | 'saved' | 'profile';
@@ -146,7 +146,7 @@ interface AppContextValue {
   refLabel: string;
   areaId: string;
   usingDeviceLocation: boolean;
-  /** True when the anchor sits inside the hand-picked launch guide. False anywhere else on Earth. */
+  /** True when a hand-checked place sits near the anchor. False anywhere else on Earth. */
   isLaunchCity: boolean;
   // destructive
   resetPersonalization: () => void;
@@ -641,7 +641,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [usingDeviceLocation, prefs.deviceCoords, anchored, area],
   );
   const refLabel = usingDeviceLocation ? 'Your location' : anchored?.label ?? area.label;
-  const isLaunchCity = useMemo(() => isLaunchGuidePoint(refPoint), [refPoint]);
+  const isLaunchCity = useMemo(() => hasCuratedCoverage(refPoint), [refPoint]);
 
   const resetPersonalization = useCallback(() => {
     const next: DiscoveryProfile = { ...EMPTY_PROFILE_VALUE(), name: profile.name, onboardingCompleted: false };

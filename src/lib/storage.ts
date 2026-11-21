@@ -99,7 +99,7 @@ export const DEFAULT_NOTIFICATIONS: NotificationPrefs = {
 };
 
 export const DEFAULT_PREFS: Prefs = {
-  areaId: 'vi',
+  areaId: 'london-gb',
   location: null,
   aiMode: 'auto',
   locationUsed: 'none',

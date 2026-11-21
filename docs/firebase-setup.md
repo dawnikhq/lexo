@@ -45,7 +45,7 @@ Lexo now shows **Continue with Apple** everywhere Google is offered. Apple sign-
 
 ## 5. Firestore (the database)
 
-1. **Build → Firestore Database → Create database** → **Production mode** → location `europe-west1` or the default closest to Nigeria (`eur3`/`nam5` are both fine; latency difference is negligible).
+1. **Build → Firestore Database → Create database** → **Production mode** → location `europe-west1` or the default closest to your users (`eur3`/`nam5` are both fine; latency difference is negligible).
 2. Replace the rules with:
 
 ```

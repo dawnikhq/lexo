@@ -23,7 +23,7 @@ export function formatDistance(km: number): string {
   return `${Math.round(km)} km`;
 }
 
-/** Honest travel estimate. Built for Lagos traffic (not a dot on a line); elsewhere it is still deliberately generous rather than falsely precise. */
+/** Honest travel estimate. Deliberately generous rather than falsely precise — traffic beats the dotted line every time. */
 export function estimateDrive(km: number): string {
   if (km < 3) return '≈ 12–25 min by car';
   if (km < 8) return '≈ 20–40 min by car';

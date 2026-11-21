@@ -151,7 +151,7 @@ export default function ChatSheet() {
             ) : (
               <span className="text-[11px] font-medium text-ink-soft">Anchored around {refLabel}</span>
             )}
-            <span className="text-[10px] font-normal text-ink-soft/80">{isFirebaseConfigured ? 'answers from the launch guide' : 'demo brain'}</span>
+            <span className="text-[10px] font-normal text-ink-soft/80">{isFirebaseConfigured ? 'answers from the world guide' : 'demo brain'}</span>
             {lastSource && <span className="ml-auto"><InferenceTag source={lastSource} /></span>}
           </div>
         </div>
