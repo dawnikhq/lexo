@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACES } from '../data/places';
 import AuthPage from './AuthPage';
 import { isFirebaseConfigured } from '../lib/firebase';
+import PhoneApp from '../components/PhoneApp';
 
 /**
  * Public face of Lexo — a website, not an app screen.
@@ -105,31 +106,10 @@ const FAQS = [
   },
 ];
 
-/** Miniature recreations of the three signature Figma frames, for the “The app” strip. */
-function PhoneMock({ caption, children }: { caption: string; children: ReactNode }) {
-  return (
-    <figure className="flex flex-col items-center">
-      <div aria-hidden className="w-[180px] rounded-[30px] border-[5px] border-ink/90 bg-paper shadow-[0_28px_48px_-20px_rgba(35,61,50,0.55)] sm:w-[200px]">
-        <div className="overflow-hidden rounded-[24px]">
-          {children}
-        </div>
-      </div>
-      <figcaption className="mt-3 text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">{caption}</figcaption>
-    </figure>
-  );
-}
-
 export default function Landing({ onGetStarted }: { onGetStarted: () => void }) {
   const { authUser } = useApp();
   // Signed-out visitors get the auth page first — both email and Google.
   const [authView, setAuthView] = useState<'signin' | 'signup' | null>(null);
-  const [query, setQuery] = useState('');
-
-  /** The Uber move: the hero widget’s CTA takes you “to your trip” — here, into auth (then the app). */
-  const submitGo = (e: FormEvent) => {
-    e.preventDefault();
-    go('signup');
-  };
 
   const go = (view: 'signin' | 'signup') => {
     if (authUser || !isFirebaseConfigured) onGetStarted();  // already in, or demo build → straight in
@@ -183,153 +163,126 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
         </div>
       </header>
 
-      {/* ───────────────────────── Hero ───────────────────────── */}
+      {/* ───────────────────────── Hero — frame 01 “Welcome”, web-adapted ───────────────────────── */}
       <section id="top" className="relative overflow-hidden">
-        {/* warm ambient washes */}
         <div aria-hidden className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-apricot-soft/40 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-tangerine/10 blur-3xl" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-14 pt-10 md:pt-16 lg:grid-cols-12 lg:gap-12 lg:pb-20">
-          {/* Copy + the “go” widget */}
+        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 pb-14 pt-8 md:pt-12 lg:grid-cols-12 lg:gap-6 lg:pb-20">
+          {/* Copy — the frame-01 welcome, spoken for the web */}
           <div className="lg:col-span-6">
-            <p className="inline-flex items-center gap-2 rounded-full border border-apricot/70 bg-apricot-soft/30 px-3.5 py-1.5 text-[9.5px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">
-              ✦ Built for BuildHybrid AI 2026
+            <p className="inline-flex items-center gap-2 rounded-full border border-ink/12 bg-cream px-3.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.26em] text-ink-soft">
+              <span aria-hidden className="text-tangerine">✦</span> A companion for the curious
             </p>
-            <h1 className="mt-5 font-display text-[46px] font-black leading-[1.0] tracking-tight text-sage-950 sm:text-6xl xl:text-[72px]">
-              Somewhere near you is a<br />
-              place <em className="italic text-tangerine-deep">worth knowing.</em>
+            <h1 className="mt-4 font-display text-[44px] font-extrabold leading-[1.0] tracking-[-0.03em] text-ink sm:text-6xl xl:text-[68px]">
+              You don’t always<br />
+              need a{' '}
+              <span className="relative inline-block italic text-tangerine-deep">destination.
+                <svg aria-hidden viewBox="0 0 320 18" className="absolute -bottom-1.5 left-0 h-3 w-full text-apricot"><path d="M4 13c76-9 232-9 312 0" stroke="currentColor" strokeWidth="7" strokeLinecap="round" fill="none"/></svg>
+              </span>
             </h1>
-            <p className="mt-5 max-w-md text-[16px] font-semibold leading-snug text-ink-soft">
-              Lexo is a global tourist assistant — {TOTAL_PLACES} hand-picked launch gems starting in Lagos, honest stories, a co-pilot that rides along, and field notes you’ll actually keep. Pick anywhere on Earth; Lexo anchors itself there instead of pretending it’s Lagos.
+            <p className="mt-5 max-w-md text-[16px] font-medium leading-snug text-ink-soft">
+              Sometimes, you just need a good reason to go somewhere. <span className="font-bold text-ink">Lexo is a global tourist assistant</span> — {TOTAL_PLACES} hand-picked gems starting in Lagos, honest stories, and a co-pilot that rides along. Anchor anywhere on Earth; the map, weather, voice and planning work everywhere.
             </p>
-
-            {/* Uber-style destination widget */}
-            <form onSubmit={submitGo} className="mt-7 flex max-w-lg flex-col gap-2 rounded-[1.4rem] border border-ink/10 bg-cream p-2 card-shadow-lg sm:flex-row sm:items-center sm:rounded-full">
-              <label className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 py-3">
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-tangerine-deep"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
-                <span className="sr-only">Where do you want to go?</span>
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Where to? Try Kalakuta Museum…"
-                  className="w-full bg-transparent text-[15px] font-bold text-sage-950 outline-none placeholder:text-ink-soft/60"
-                  aria-label="Where do you want to go?"
-                />
-              </label>
-              <button type="submit" className="tap flex h-12 items-center justify-center gap-2 rounded-full bg-sage-950 px-6 text-[13px] font-extrabold uppercase tracking-[0.14em] text-honey transition-transform hover:-translate-y-0.5">
-                Explore
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m6 12 12 0" /><path d="m12 6 6 6-6 6" /></svg>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => go('signup')}
+                className="tap flex h-13 items-center gap-2.5 rounded-full bg-ink py-4 pl-7 pr-5 text-[13px] font-extrabold uppercase tracking-[0.16em] text-honey shadow-[0_16px_36px_-14px_rgba(35,61,50,0.75)] transition-transform hover:-translate-y-0.5"
+              >
+                Let’s explore
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
               </button>
-            </form>
-            <p className="mt-3 text-[10.5px] font-bold text-ink-soft/90">
-              Free to start · no card · your location stays on your device · built to survive patchy networks
-            </p>
+              <a href="#how" className="tap flex h-13 items-center gap-2 rounded-full border border-ink/15 px-6 py-4 text-[12px] font-extrabold uppercase tracking-[0.16em] text-ink hover:border-ink/35">
+                How it works
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14" /><path d="m6 13 6 6 6-6" /></svg>
+              </a>
+            </div>
+            <p className="mt-4 text-[9px] font-extrabold uppercase tracking-[0.26em] text-ink-soft/80">Free to start · no card · a more human way to experience the world</p>
           </div>
 
-          {/* Visual column — the place card, the co-pilot, the field note */}
-          <div className="relative mx-auto w-full max-w-md lg:col-span-6 lg:max-w-none">
-            <figure className="relative overflow-hidden rounded-[2.2rem] border-[6px] border-ink/90 shadow-[0_44px_88px_-32px_rgba(35,61,50,0.6)]">
-              <img
-                src="/places/lekki-conservation-centre.jpg"
-                alt="The canopy walkway strung through the rainforest canopy at the Lekki Conservation Centre"
-                className="h-[380px] w-full object-cover sm:h-[480px] lg:h-[560px]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-sage-950/85 via-sage-950/10 to-transparent" />
-              <figcaption className="absolute inset-x-0 bottom-0 p-5">
-                <span className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[8.5px] font-extrabold uppercase tracking-[0.22em] text-honey backdrop-blur">Lekki Conservation Centre</span>
-                <p className="mt-2 font-display text-[19px] font-bold leading-tight text-honey">~400 m of canopy walkway,<br />30 m above the city.</p>
-              </figcaption>
-            </figure>
-
-            {/* Floating co-pilot card */}
-            <div className="anim-fade-up absolute -left-2 top-5 w-56 rounded-2xl border border-ink/5 bg-cream/95 p-3 shadow-xl backdrop-blur sm:-left-5 sm:w-64" style={{ animationDelay: '0.15s' }}>
-              <p className="flex items-center gap-1.5 text-[8.5px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">
-                <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tangerine/70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-tangerine" /></span>
-                Co-pilot · Driving
-              </p>
-              <p className="mt-1.5 text-[11px] font-semibold leading-snug text-sage-900">“Freedom Park is coming up — a colonial prison turned open-air square. Sunday nights have live music.”</p>
+          {/* The app itself — a live, tappable recreation of the Figma frames */}
+          <div className="relative flex items-center justify-center lg:col-span-6">
+            <div aria-hidden className="absolute h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,#F2A65A33_0%,transparent_65%)]" />
+            <div className="anim-fade-up relative">
+              <PhoneApp />
+              {/* Floating co-pilot chip */}
+              <div className="anim-fade-up absolute -left-3 top-16 hidden w-48 rounded-2xl border border-ink/5 bg-cream/95 p-2.5 shadow-xl backdrop-blur sm:block" style={{ animationDelay: '0.2s' }}>
+                <p className="flex items-center gap-1.5 text-[7px] font-extrabold uppercase tracking-[0.18em] text-tangerine-deep">
+                  <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tangerine/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-tangerine" /></span>
+                  Co-pilot · Driving
+                </p>
+                <p className="mt-1 text-[9px] font-semibold leading-snug text-ink">“Freedom Park just ahead — colonial prison turned Sunday-jazz square.”</p>
+              </div>
+              {/* Floating verified chip */}
+              <div className="anim-fade-up absolute -right-2 bottom-20 hidden rounded-2xl bg-ink px-3 py-2 shadow-2xl sm:block" style={{ animationDelay: '0.35s' }}>
+                <p className="text-[7px] font-extrabold uppercase tracking-[0.2em] text-apricot-soft">Freedom Park</p>
+                <p className="mt-0.5 flex items-center gap-1 text-[8px] font-semibold text-honey"><span aria-hidden className="text-apricot-soft">✓</span> Verified history</p>
+              </div>
             </div>
-
-            {/* Floating field-note card */}
-            <div className="anim-fade-up absolute -right-2 bottom-16 w-52 rounded-2xl bg-sage-950 p-3.5 shadow-2xl sm:-right-4 sm:w-60" style={{ animationDelay: '0.3s' }}>
-              <p className="text-[8.5px] font-extrabold uppercase tracking-[0.2em] text-apricot-soft">📓 Field note · Freedom Park</p>
-              <p className="mt-1.5 font-display text-[13.5px] font-semibold italic leading-snug text-honey">“The city chose life over erasure.”</p>
-              <div className="mt-2 flex items-center gap-1.5 text-[9px] font-bold text-honey/60"><span aria-hidden>✓</span> Lexo · verified history</div>
-            </div>
+            <p className="absolute -bottom-2 left-1/2 w-max -translate-x-1/2 text-[8px] font-extrabold uppercase tracking-[0.24em] text-ink-soft/70">The actual app — tap around</p>
           </div>
         </div>
       </section>
 
-      {/* ───────────────────────── The app, in your pocket (mobile UI → website) ───────────────────────── */}
+      {/* ───────────────────────── The desktop view — the same UI, on the big screen ───────────────────────── */}
       <section id="app" className="scroll-mt-24 border-t border-ink/5 bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-14 md:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">The app</p>
-              <h2 className="mt-2 font-display text-4xl font-extrabold leading-[1.0] tracking-[-0.02em] text-ink md:text-5xl">One thumb.<br />The whole city.</h2>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">The desktop view</p>
+              <h2 className="mt-2 font-display text-4xl font-extrabold leading-[1.0] tracking-[-0.02em] text-ink md:text-5xl">The same Lexo,<br />on the big screen.</h2>
             </div>
-            <p className="max-w-[36ch] text-[12px] font-semibold leading-snug text-ink-soft">The same mobile app, rebuilt from the linked Figma frames — these are miniature recreations of 03 · Home, 06 · Ask Lexo and 05 · Place story, not screenshots.</p>
+            <p className="max-w-[38ch] text-[12px] font-semibold leading-snug text-ink-soft">The identical Aspen-Figma system at ≥768px: sidebar rail, workspace layout, the map, the guide and the co-pilot with room to breathe. Sign in once — it’s your whole desk.</p>
           </div>
-          <div className="mt-10 flex flex-wrap items-start justify-center gap-6 sm:gap-10 lg:justify-between lg:px-6">
 
-            <PhoneMock caption="03 · Home">
-              <div className="flex h-[300px] flex-col bg-paper p-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-[14px] font-extrabold lowercase tracking-[-0.03em] text-ink">lexo</span>
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-figma-sage">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
-                  </span>
+          {/* Browser chrome mock of the desktop app */}
+          <div className="mt-8 overflow-hidden rounded-[24px] border border-ink/15 bg-ink shadow-[0_40px_80px_-36px_rgba(35,61,50,0.65)]">
+            <div className="flex items-center gap-3 border-b border-white/10 px-4 py-2.5">
+              <span className="flex gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#FF5F57]" /><i className="h-2.5 w-2.5 rounded-full bg-[#FEBC2E]" /><i className="h-2.5 w-2.5 rounded-full bg-[#28C840]" /></span>
+              <span className="mx-auto flex h-6 w-64 items-center justify-center gap-1.5 rounded-md bg-white/10 text-[9px] font-semibold text-honey/80"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>lexo-five.vercel.app</span>
+              <span className="w-10" />
+            </div>
+            <div aria-hidden className="grid h-[340px] grid-cols-[170px_1fr] bg-paper sm:h-[380px] sm:grid-cols-[210px_1fr]">
+              {/* Sidebar rail */}
+              <div className="flex flex-col border-r border-ink/10 bg-paper p-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="grid h-6 w-6 place-items-center rounded-lg bg-ink font-display text-[11px] font-extrabold lowercase text-honey">l</span>
+                  <span className="font-display text-[13px] font-extrabold lowercase tracking-[-0.03em] text-ink">lexo</span>
                 </div>
-                <p className="mt-2 text-[6.5px] font-medium text-ink-soft">Good morning, Maya.</p>
-                <p className="font-display text-[12.5px] font-extrabold leading-[1.18] tracking-[-0.02em] text-ink">A little outside.<br />A little unexpected.</p>
-                <div className="mt-2 overflow-hidden rounded-2xl bg-cream shadow-sm">
-                  <img src="/places/freedom-park.jpg" alt="Freedom Park, Lagos Island" className="h-20 w-full object-cover" />
-                  <div className="p-2">
-                    <p className="text-[7px] font-extrabold leading-tight text-ink">Freedom Park</p>
-                    <p className="mt-0.5 text-[5.5px] font-medium uppercase tracking-[0.12em] text-ink-soft">2.1 km · ✓ Verified</p>
-                  </div>
-                </div>
-                <div className="mt-auto flex items-center justify-around border-t border-ink/8 pt-1.5">
-                  {['home', 'explore', 'map', 'saved', 'you'].map((t, i) => (
-                    <span key={t} className={`h-1.5 rounded-full ${i === 0 ? 'w-5 bg-tangerine' : 'w-1.5 bg-ink/25'}`} />
+                <div className="mt-3 flex flex-col gap-1">
+                  {[['home', 'Home', true], ['explore', 'Explore', false], ['map', 'Map', false], ['saved', 'Saved', false], ['profile', 'Profile', false]].map(([id, label, active]) => (
+                    <div key={id as string} className={`flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[7.5px] font-bold ${active ? 'bg-ink text-honey' : 'text-ink-soft'}`}>
+                      <span className={`h-2.5 w-2.5 rounded-sm ${active ? 'bg-apricot-soft' : 'bg-ink/20'}`} />{label as string}
+                    </div>
                   ))}
                 </div>
+                <div className="mt-auto rounded-xl bg-tangerine px-2 py-1.5 text-center text-[6.5px] font-extrabold uppercase tracking-[0.16em] text-sage-950">Ask Lexo anything</div>
               </div>
-            </PhoneMock>
-
-            <PhoneMock caption="06 · Ask Lexo">
-              <div className="flex h-[300px] flex-col bg-paper">
-                <div className="flex items-center gap-1.5 border-b border-[#E2E6DB] p-2">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 6-6 6 6 6" /></svg>
-                  <span className="grid h-6 w-6 place-items-center rounded-[12px] bg-[#FBE9D9] text-[10px]">✦</span>
-                  <span className="leading-tight"><span className="block text-[8px] font-semibold text-ink">Lexo</span><span className="block text-[5px] text-ink-soft">Your curious companion</span></span>
+              {/* Workspace — frame 03 on a desk */}
+              <div className="overflow-hidden p-3 sm:p-4">
+                <div className="flex items-center justify-between">
+                  <p className="flex items-center gap-1 text-[7px] font-medium text-ink-soft"><svg width="8" height="8" viewBox="0 0 24 24" fill="none"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" fill="#1A73E8" fillOpacity="0.25" stroke="#1A73E8" strokeWidth="2"/><circle cx="12" cy="10" r="2.3" fill="#1A73E8"/></svg>Victoria Island, Lagos</p>
+                  <span className="grid h-4 w-4 place-items-center rounded-full bg-figma-sage text-[6px] text-ink">●</span>
                 </div>
-                <div className="flex flex-1 flex-col gap-1.5 p-2">
-                  <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-ink px-2 py-1.5 text-[7px] font-medium leading-snug text-honey">Somewhere peaceful nearby?</p>
-                  <p className="max-w-[90%] rounded-2xl rounded-bl-md border border-ink/8 bg-cream px-2 py-1.5 text-[7px] leading-snug text-ink">Try the Lekki Conservation Centre canopy walk at golden hour — 20 m up, away from the horns.</p>
-                  <span className="mt-0.5 inline-flex w-fit rounded-full bg-figma-sage px-2 py-0.5 text-[5px] font-semibold uppercase tracking-[0.12em] text-ink">✓ From the launch guide</span>
-                </div>
-                <div className="border-t border-[#E2E6DB] p-2">
-                  <div className="flex items-center gap-1.5 rounded-xl border border-ink/12 bg-cream px-2 py-1.5 text-[6.5px] text-ink/40">Ask Lexo something…</div>
-                  <p className="mt-1 text-center text-[5px] text-ink-soft">Thoughtful ideas. Always your choice.</p>
-                </div>
-              </div>
-            </PhoneMock>
-
-            <PhoneMock caption="05 · Place story">
-              <div className="relative h-[300px]">
-                <img src="/places/lekki-conservation-centre.jpg" alt="Canopy walkway at the Lekki Conservation Centre" className="absolute inset-0 h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/70" />
-                <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-black/40 backdrop-blur">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFDF6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 6-6 6 6 6" /></svg>
-                </span>
-                <div className="absolute inset-x-0 bottom-0 p-2.5">
-                  <p className="text-[5.5px] font-extrabold uppercase tracking-[0.16em] text-apricot-soft">✓ Verified · Nature</p>
-                  <p className="font-display text-[13px] font-extrabold leading-[1.15] text-honey">Lekki Conservation Centre</p>
-                  <p className="mt-0.5 text-[6px] font-medium text-honey/85 line-clamp-2">≈17 ha of swamp and canopy — the kind of quiet the mainland doesn’t advertise.</p>
+                <p className="mt-1 text-[7px] font-medium text-ink-soft">Good morning, Maya.</p>
+                <p className="font-display text-[13px] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[16px]">A little outside.<br />A little unexpected.</p>
+                <div className="mt-2 grid grid-cols-5 gap-2">
+                  <div className="col-span-3 overflow-hidden rounded-xl bg-cream shadow-sm">
+                    <img src="/places/lekki-conservation-centre.jpg" alt="" className="h-16 w-full object-cover sm:h-20" />
+                    <span className="block p-1.5"><span className="block text-[5px] font-semibold uppercase tracking-[0.16em] text-ink-soft">Featured for your love of nature</span><span className="block font-display text-[7.5px] font-extrabold text-ink">A little green escape.</span></span>
+                  </div>
+                  <div className="col-span-2 flex flex-col gap-1.5">
+                    {[['Places explored', '12'], ['Saved for later', '4'], ['Field notes kept', '7']].map(([l, n]) => (
+                      <div key={l} className="flex flex-1 flex-col justify-center rounded-xl bg-ink px-2"><span className="font-display text-[11px] font-extrabold leading-none text-honey">{n}</span><span className="text-[4.5px] font-semibold uppercase tracking-[0.14em] text-honey/60">{l}</span></div>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </PhoneMock>
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <button onClick={() => go('signup')} className="tap flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[11px] font-extrabold uppercase tracking-[0.16em] text-honey transition-transform hover:-translate-y-0.5">Open the desktop app<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg></button>
+            <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-ink-soft/70">Same account · same guide · syncs everywhere</p>
           </div>
         </div>
       </section>

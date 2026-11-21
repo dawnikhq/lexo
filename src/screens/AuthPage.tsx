@@ -77,17 +77,17 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
   return (
     <div className="flex h-full bg-cream">
       {/* ── Brand panel (desktop) ── */}
-      <aside className="relative hidden w-[46%] max-w-xl shrink-0 flex-col justify-between overflow-hidden bg-sage-950 p-10 lg:flex">
-        <img
-          src="/onboarding/lexi-day.jpg"
-          alt="Lexo the discovery companion overlooking a bright coastal city"
-          aria-hidden
-          className="absolute inset-0 h-full w-full object-cover opacity-45"
-        />
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-sage-950 via-sage-950/55 to-sage-950/20" />
+      <aside className="relative hidden w-[46%] max-w-xl shrink-0 flex-col justify-between overflow-hidden bg-ink p-10 lg:flex">
+        {/* Quiet topographic line motif — no photography, per direction */}
+        <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 text-honey/10">
+          {[30, 70, 110, 150, 190].map((r) => (<circle key={r} cx="300" cy="120" r={r} fill="none" stroke="currentColor" strokeWidth="1.4" />))}
+        </svg>
+        <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -bottom-28 -left-28 h-96 w-96 text-honey/10">
+          {[26, 62, 98, 134, 170].map((r) => (<circle key={r} cx="100" cy="280" r={r} fill="none" stroke="currentColor" strokeWidth="1.4" />))}
+        </svg>
         <div className="relative">
           <div className="flex items-center gap-2.5">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-honey font-display text-[21px] font-black text-sage-950">L</div>
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-honey font-display text-[21px] font-extrabold lowercase text-ink">l</div>
             <span className="font-display text-[26px] font-extrabold lowercase tracking-[-0.03em] text-honey">lexo</span>
           </div>
         </div>
