@@ -22,7 +22,7 @@ const nextId = () => `${Date.now()}-${(idCounter += 1)}`;
 
 export default function ChatSheet() {
   const app = useApp();
-  const { chatOpen, closeChat, chatPlaceId, chatSeed, setChatSeed, prefs, profile, refPoint, isSaved, toggleSave, openOverlay, voiceOn, setVoiceOn, toast } = app;
+  const { chatOpen, closeChat, chatPlaceId, chatSeed, setChatSeed, prefs, profile, refPoint, refLabel, isSaved, toggleSave, openOverlay, voiceOn, setVoiceOn, toast } = app;
   const [messages, setMessages] = useState<ChatMessage[]>(() => loadChat());
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,40 +111,49 @@ export default function ChatSheet() {
       <button className="absolute inset-0 bg-sage-950/55 backdrop-blur-[2px]" onClick={closeChat} aria-label="Close conversation" />
       <div className="anim-slide-up relative flex h-[86%] flex-col overflow-hidden rounded-t-[2rem] bg-paper md:ml-auto md:h-full md:max-w-[440px] md:rounded-none md:border-l md:border-ink/10">
         {/* Header */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-ink/10 bg-cream px-4 pb-3 pt-2">
-          <div className="mx-auto absolute left-0 right-0 top-1.5 h-1 w-10 rounded-full bg-ink/15" />
-          <Mascot mood="happy" size={46} className="mt-1 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[16px] font-bold leading-tight text-sage-900">Lexo</p>
-            <div className="mt-0.5 flex items-center gap-1.5">
-              {place ? (
-                <>
-                  <span className="max-w-[140px] truncate rounded-full border border-tangerine/50 bg-apricot-soft/40 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-tangerine-deep">📍 {place.name}</span>
-                  <button onClick={() => openOverlay({ kind: 'place', id: place.id })} className="text-[9px] font-extrabold uppercase tracking-wider text-sage-800 underline underline-offset-2">Open</button>
-                </>
-              ) : (
-                <span className="text-[10px] font-bold text-ink-soft">Ask me anything about where you are{isFirebaseConfigured ? '' : ' · demo brain'}</span>
-              )}
-              {lastSource && <InferenceTag source={lastSource} />}
+        {/* Figma “06 · Ask Lexo” header — back chevron, companion tile, divider, context row */}
+        <div className="relative shrink-0 bg-paper px-4 pb-0 pt-2">
+          <div className="flex items-center gap-3">
+            <button onClick={closeChat} aria-label="Back" className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink hover:bg-figma-sage">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 6-6 6 6 6" /></svg>
+            </button>
+            <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[21px] bg-[#FBE9D9]">
+              <Mascot mood="happy" size={34} />
             </div>
-          </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[17px] font-semibold leading-[25px] text-ink">Lexo</p>
+              <p className="-mt-0.5 text-[10px] font-normal leading-[15px] text-ink-soft">Your curious companion</p>
+            </div>
           <button
             onClick={() => setVoiceOn(!voiceOn)}
             aria-pressed={voiceOn}
             aria-label={voiceOn ? 'Mute Lexo’s voice' : 'Let Lexo speak his answers'}
             title={voiceOn ? 'Voice on — tap to mute' : 'Voice off — tap to hear Lexo'}
-            className={`tap grid h-9 w-9 place-items-center rounded-full border ${voiceOn ? 'border-tangerine bg-apricot-soft/50 text-tangerine-deep' : 'border-ink/10 text-ink-soft'}`}
+            className={`tap grid h-9 w-9 place-items-center rounded-full ${voiceOn ? 'bg-apricot-soft/60 text-tangerine-deep' : 'bg-figma-sage text-ink'}`}
           >
             {voiceOn
               ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
               : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="m22 9-6 6M16 9l6 6" /></svg>}
           </button>
-          <button onClick={clearChat} aria-label="Clear conversation" className="tap grid h-9 w-9 place-items-center rounded-full border border-ink/10 text-ink-soft hover:text-tangerine-deep">
+          <button onClick={clearChat} aria-label="Clear conversation" className="tap grid h-9 w-9 place-items-center rounded-full bg-figma-sage text-ink hover:text-tangerine-deep">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1.2 13a2 2 0 0 0 2 1.8h5.6a2 2 0 0 0 2-1.8L18 7M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7" /></svg>
           </button>
-          <button onClick={closeChat} aria-label="Close" className="tap grid h-9 w-9 place-items-center rounded-full border border-ink/10 text-ink-soft">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
-          </button>
+          </div>
+          {/* Context row — what this conversation is anchored to */}
+          <div className="mt-2 flex items-center gap-1.5 border-t border-[#E2E6DB] px-1 py-1.5">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--color-azure)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>
+            {place ? (
+              <>
+                <span className="max-w-[150px] truncate text-[11px] font-medium text-ink-soft">About {place.name}</span>
+                <button onClick={() => openOverlay({ kind: 'place', id: place.id })} className="text-[10px] font-semibold text-azure underline underline-offset-2">Open</button>
+                <span className="mx-1 text-ink/20">·</span>
+              </>
+            ) : (
+              <span className="text-[11px] font-medium text-ink-soft">Anchored around {refLabel}</span>
+            )}
+            <span className="text-[10px] font-normal text-ink-soft/80">{isFirebaseConfigured ? 'answers from the launch guide' : 'demo brain'}</span>
+            {lastSource && <span className="ml-auto"><InferenceTag source={lastSource} /></span>}
+          </div>
         </div>
 
         {driving && (
@@ -155,14 +164,14 @@ export default function ChatSheet() {
         <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto no-scrollbar px-4 py-4">
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 pt-4 text-center">
-              <p className="font-display text-[20px] font-bold leading-snug text-sage-900">Hey, what are we<br />curious about today?</p>
-              <p className="max-w-[30ch] text-[11.5px] font-semibold text-ink-soft">You can ask me about places nearby, find somewhere to visit, or tell me what kind of experience you’re looking for.</p>
+              <p className="font-display text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">Hey, what are we<br />curious about today?</p>
+              <p className="max-w-[34ch] text-[11.5px] font-medium text-ink-soft">Places nearby, somewhere to visit, or the kind of experience you’re after — I’m listening.</p>
               <div className="mt-1 flex flex-wrap justify-center gap-2">
                 {place && (
-                  <button onClick={() => void send(`Tell me something interesting about ${place.name}`)} className="tap rounded-full border border-tangerine/60 bg-apricot-soft/40 px-3.5 py-2 text-[11px] font-bold text-tangerine-deep">Tell me about {place.name}</button>
+                  <button onClick={() => void send(`Tell me something interesting about ${place.name}`)} className="tap rounded-full bg-ink px-3.5 py-2 text-[11px] font-semibold text-honey">Tell me about {place.name}</button>
                 )}
                 {GENERAL_PROMPTS.map((p) => (
-                  <button key={p} onClick={() => void send(p)} className="tap rounded-full border border-sage-300 bg-sage-50 px-3.5 py-2 text-[11px] font-bold text-sage-800">{p}</button>
+                  <button key={p} onClick={() => void send(p)} className="tap rounded-full border border-ink/12 bg-cream px-3.5 py-2 text-[11px] font-medium text-ink hover:bg-figma-sage">{p}</button>
                 ))}
               </div>
             </div>
@@ -170,10 +179,10 @@ export default function ChatSheet() {
 
           {messages.map((m) =>
             m.role === 'user' ? (
-              <div key={m.id} className="ml-auto max-w-[80%] rounded-3xl rounded-br-md bg-sage-800 px-4 py-2.5 text-[13px] font-semibold leading-snug text-honey">{m.text}</div>
+              <div key={m.id} className="ml-auto max-w-[80%] rounded-[24px] rounded-br-[6px] bg-ink px-4 py-2.5 text-[13px] font-medium leading-snug text-honey">{m.text}</div>
             ) : (
               <div key={m.id} className="max-w-[92%]">
-                <div className="rounded-3xl rounded-bl-md border border-ink/10 bg-cream px-4 py-3 text-[13px] font-medium leading-relaxed text-ink card-shadow">{m.text}</div>
+                <div className="rounded-[24px] rounded-bl-[6px] border border-ink/8 bg-cream px-4 py-3 text-[13px] font-normal leading-relaxed text-ink card-shadow">{m.text}</div>
                 <div className="mt-1 flex items-center gap-2 pl-1">
                   {m.source && <InferenceTag source={m.source} />}
                 </div>
@@ -184,7 +193,7 @@ export default function ChatSheet() {
                       if (!p) return null;
                       const km = haversineKm(refPoint, p);
                       return (
-                        <div key={id} className="w-40 shrink-0 overflow-hidden rounded-2xl border border-ink/10 bg-cream card-shadow">
+                        <div key={id} className="w-40 shrink-0 overflow-hidden rounded-[20px] border border-ink/8 bg-cream card-shadow">
                           <div
                             role="button"
                             tabIndex={0}
@@ -229,9 +238,10 @@ export default function ChatSheet() {
 
         {/* Composer */}
         <form
-          className="flex shrink-0 items-center gap-2 border-t border-ink/10 bg-cream px-4 pb-[max(0.8rem,env(safe-area-inset-bottom))] pt-2.5"
+          className="shrink-0 border-t border-[#E2E6DB] bg-paper px-4 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-2.5"
           onSubmit={(e) => { e.preventDefault(); void send(input); }}
         >
+          <div className="flex items-center gap-2">
           {voiceCaps.stt && (
             <button
               type="button"
@@ -239,7 +249,7 @@ export default function ChatSheet() {
               disabled={busy}
               aria-label={listening ? 'Listening…' : 'Talk to Lexo'}
               aria-pressed={listening}
-              className={`tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 disabled:opacity-40 ${listening ? 'border-tangerine bg-apricot-soft/60 text-tangerine-deep' : 'border-ink/10 bg-paper text-sage-800'}`}
+              className={`tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl disabled:opacity-40 ${listening ? 'bg-apricot-soft/70 text-tangerine-deep' : 'bg-figma-sage text-ink'}`}
             >
               <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                 <rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0h-2a5 5 0 0 1-10 0z" /><path d="M12 18v3m-3 0h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
@@ -252,11 +262,17 @@ export default function ChatSheet() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={listening ? 'Listening…' : driving ? 'Eyes on the road…' : 'Ask Lexo something…'}
             aria-label="Message Lexo"
-            className="w-full rounded-2xl border-2 border-ink/10 bg-paper px-4 py-3 text-[14px] font-semibold text-sage-900 placeholder:text-ink/35 focus:border-sage-600"
+            className="w-full rounded-2xl border border-ink/12 bg-cream px-4 py-3.5 text-[14px] font-medium text-ink placeholder:text-ink/35 focus:border-ink focus:outline-none"
           />
-          <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tangerine text-sage-950 disabled:opacity-40">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12 20 4l-5 8 5 8-16-8z" /><path d="M15 20 11 12 20 4" /></svg>
+          <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-honey disabled:opacity-30">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></svg>
           </button>
+          </div>
+          {/* Figma caption — "Thoughtful ideas. Always your choice." */}
+          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[10px] font-normal leading-[15px] text-ink-soft">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></svg>
+            Thoughtful ideas. Always your choice.
+          </p>
         </form>
       </div>
     </div>

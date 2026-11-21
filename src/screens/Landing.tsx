@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACES } from '../data/places';
 import AuthPage from './AuthPage';
@@ -14,9 +14,10 @@ import { isFirebaseConfigured } from '../lib/firebase';
 const TOTAL_PLACES = PLACES.length;
 
 const NAV_LINKS = [
+  { label: 'The app', href: '#app' },
   { label: 'Discover', href: '#discover' },
   { label: 'How it works', href: '#how' },
-  { label: 'Field notes', href: '#fieldnotes' },
+  { label: 'FAQ', href: '#faq' },
   { label: 'About', href: '#about' },
 ];
 
@@ -41,6 +42,26 @@ const TILES = [
     title: 'Field notes',
     copy: 'Keep the story: collect notes, ratings and photos as you go. Syncs to the cloud when you sign in.',
   },
+  {
+    icon: '🔖',
+    title: 'Saved, with context',
+    copy: 'Bookmarks that remember why you saved them — ratings, notes and collections in one place.',
+  },
+  {
+    icon: '🎙️',
+    title: 'Ask out loud',
+    copy: 'Voice-first when your hands are busy — on a ride, on a walk, mid-conversation about dinner.',
+  },
+  {
+    icon: '🛡️',
+    title: 'Private by default',
+    copy: 'Your location stays on your device. No ads, no data brokers, no “we saw you near the beach”.',
+  },
+  {
+    icon: '🌍',
+    title: 'Anywhere on Earth',
+    copy: 'Anchor Lexo to Paris, Tokyo or Port of Spain — honest guides launch city by city. Lagos is first.',
+  },
 ];
 
 const STEPS = [
@@ -56,6 +77,47 @@ const STATS = [
   { value: '0', label: 'Ads, sponsorships or paid placements — ever' },
   { value: '★4+', label: 'Only the highly-rated get Lexo’s voice' },
 ];
+
+const FAQS = [
+  {
+    q: 'Is Lexo actually free?',
+    a: 'Yes — free to start, free to keep. No card at sign-up, no trial countdown, no ads or sponsored placements anywhere in the app. If Lexo ever becomes paid, the current launch guide stays free in the apps you already have.',
+  },
+  {
+    q: 'Where does it work today?',
+    a: 'The hand-picked, fact-checked launch guide is Lagos — Lekky Conservation Centre to Freedom Park and beyond. You can anchor Lexo to any city on Earth today (search or device location); map, weather, planning and voice work everywhere, while curated picks stay honest and Lagos-only until each new city’s guide lands. No invented “hidden gems”.',
+  },
+  {
+    q: 'What happens to my location?',
+    a: 'It starts and usually ends on your device. Distances, ranking and the on-device brain run locally; nothing is sold or shared. When you sign in, field notes and saves sync to your own private cloud — and you’ll always know when a feature used the network, because Lexo tells you.',
+  },
+  {
+    q: 'Does it work offline or on bad networks?',
+    a: 'Yes. Lagos traffic and patchy data are the design brief, not an edge case: the guide is cached on-device, the assistant falls back to a local brain, and voice still works. Sync catches up when you’re back online.',
+  },
+  {
+    q: 'How honest is the information?',
+    a: 'Every fact in the guide carries a tag: ✓ Verified (checked against the source) or ≈ Estimated (“check before you go”). Hours, prices and access change; Lexo would rather tell you to double-check than invent confidence.',
+  },
+  {
+    q: 'Which other cities are coming?',
+    a: 'City by city, starting from Lagos — picked by hand, not scraped. There is no fake waitlist here: new cities land when they’re properly verified, not before. Lagos first; everywhere after that.',
+  },
+];
+
+/** Miniature recreations of the three signature Figma frames, for the “The app” strip. */
+function PhoneMock({ caption, children }: { caption: string; children: ReactNode }) {
+  return (
+    <figure className="flex flex-col items-center">
+      <div aria-hidden className="w-[180px] rounded-[30px] border-[5px] border-ink/90 bg-paper shadow-[0_28px_48px_-20px_rgba(35,61,50,0.55)] sm:w-[200px]">
+        <div className="overflow-hidden rounded-[24px]">
+          {children}
+        </div>
+      </div>
+      <figcaption className="mt-3 text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">{caption}</figcaption>
+    </figure>
+  );
+}
 
 export default function Landing({ onGetStarted }: { onGetStarted: () => void }) {
   const { authUser } = useApp();
@@ -198,6 +260,80 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
         </div>
       </section>
 
+      {/* ───────────────────────── The app, in your pocket (mobile UI → website) ───────────────────────── */}
+      <section id="app" className="scroll-mt-24 border-t border-ink/5 bg-paper">
+        <div className="mx-auto max-w-6xl px-5 py-14 md:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">The app</p>
+              <h2 className="mt-2 font-display text-4xl font-extrabold leading-[1.0] tracking-[-0.02em] text-ink md:text-5xl">One thumb.<br />The whole city.</h2>
+            </div>
+            <p className="max-w-[36ch] text-[12px] font-semibold leading-snug text-ink-soft">The same mobile app, rebuilt from the linked Figma frames — these are miniature recreations of 03 · Home, 06 · Ask Lexo and 05 · Place story, not screenshots.</p>
+          </div>
+          <div className="mt-10 flex flex-wrap items-start justify-center gap-6 sm:gap-10 lg:justify-between lg:px-6">
+
+            <PhoneMock caption="03 · Home">
+              <div className="flex h-[300px] flex-col bg-paper p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[14px] font-extrabold lowercase tracking-[-0.03em] text-ink">lexo</span>
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-figma-sage">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
+                  </span>
+                </div>
+                <p className="mt-2 text-[6.5px] font-medium text-ink-soft">Good morning, Maya.</p>
+                <p className="font-display text-[12.5px] font-extrabold leading-[1.18] tracking-[-0.02em] text-ink">A little outside.<br />A little unexpected.</p>
+                <div className="mt-2 overflow-hidden rounded-2xl bg-cream shadow-sm">
+                  <img src="/places/freedom-park.jpg" alt="Freedom Park, Lagos Island" className="h-20 w-full object-cover" />
+                  <div className="p-2">
+                    <p className="text-[7px] font-extrabold leading-tight text-ink">Freedom Park</p>
+                    <p className="mt-0.5 text-[5.5px] font-medium uppercase tracking-[0.12em] text-ink-soft">2.1 km · ✓ Verified</p>
+                  </div>
+                </div>
+                <div className="mt-auto flex items-center justify-around border-t border-ink/8 pt-1.5">
+                  {['home', 'explore', 'map', 'saved', 'you'].map((t, i) => (
+                    <span key={t} className={`h-1.5 rounded-full ${i === 0 ? 'w-5 bg-tangerine' : 'w-1.5 bg-ink/25'}`} />
+                  ))}
+                </div>
+              </div>
+            </PhoneMock>
+
+            <PhoneMock caption="06 · Ask Lexo">
+              <div className="flex h-[300px] flex-col bg-paper">
+                <div className="flex items-center gap-1.5 border-b border-[#E2E6DB] p-2">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 6-6 6 6 6" /></svg>
+                  <span className="grid h-6 w-6 place-items-center rounded-[12px] bg-[#FBE9D9] text-[10px]">✦</span>
+                  <span className="leading-tight"><span className="block text-[8px] font-semibold text-ink">Lexo</span><span className="block text-[5px] text-ink-soft">Your curious companion</span></span>
+                </div>
+                <div className="flex flex-1 flex-col gap-1.5 p-2">
+                  <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-ink px-2 py-1.5 text-[7px] font-medium leading-snug text-honey">Somewhere peaceful nearby?</p>
+                  <p className="max-w-[90%] rounded-2xl rounded-bl-md border border-ink/8 bg-cream px-2 py-1.5 text-[7px] leading-snug text-ink">Try the Lekki Conservation Centre canopy walk at golden hour — 20 m up, away from the horns.</p>
+                  <span className="mt-0.5 inline-flex w-fit rounded-full bg-figma-sage px-2 py-0.5 text-[5px] font-semibold uppercase tracking-[0.12em] text-ink">✓ From the launch guide</span>
+                </div>
+                <div className="border-t border-[#E2E6DB] p-2">
+                  <div className="flex items-center gap-1.5 rounded-xl border border-ink/12 bg-cream px-2 py-1.5 text-[6.5px] text-ink/40">Ask Lexo something…</div>
+                  <p className="mt-1 text-center text-[5px] text-ink-soft">Thoughtful ideas. Always your choice.</p>
+                </div>
+              </div>
+            </PhoneMock>
+
+            <PhoneMock caption="05 · Place story">
+              <div className="relative h-[300px]">
+                <img src="/places/lekki-conservation-centre.jpg" alt="Canopy walkway at the Lekki Conservation Centre" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/70" />
+                <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-black/40 backdrop-blur">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#FFFDF6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 6-6 6 6 6" /></svg>
+                </span>
+                <div className="absolute inset-x-0 bottom-0 p-2.5">
+                  <p className="text-[5.5px] font-extrabold uppercase tracking-[0.16em] text-apricot-soft">✓ Verified · Nature</p>
+                  <p className="font-display text-[13px] font-extrabold leading-[1.15] text-honey">Lekki Conservation Centre</p>
+                  <p className="mt-0.5 text-[6px] font-medium text-honey/85 line-clamp-2">≈17 ha of swamp and canopy — the kind of quiet the mainland doesn’t advertise.</p>
+                </div>
+              </div>
+            </PhoneMock>
+          </div>
+        </div>
+      </section>
+
       {/* ───────────────────────── Product tiles (“Explore what you can do”) ───────────────────────── */}
       <section id="discover" className="scroll-mt-24 border-t border-ink/5 bg-paper">
         <div className="mx-auto max-w-6xl px-5 py-14">
@@ -282,6 +418,34 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
         </div>
       </section>
 
+      {/* ───────────────────────── FAQ ───────────────────────── */}
+      <section id="faq" className="scroll-mt-24 border-t border-ink/5 bg-cream">
+        <div className="mx-auto max-w-6xl px-5 py-14 md:py-16">
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">Questions</p>
+              <h2 className="mt-2 font-display text-4xl font-extrabold leading-[1.0] tracking-[-0.02em] text-ink md:text-5xl">Fair<br />questions.</h2>
+              <p className="mt-3 max-w-[32ch] text-[12px] font-semibold leading-snug text-ink-soft">Everything a curious human asks before trusting a stranger’s picks for their Saturday.</p>
+            </div>
+            <div className="lg:col-span-8">
+              <div className="divide-y divide-ink/10 rounded-[24px] border border-ink/10 bg-paper card-shadow">
+                {FAQS.map((f) => (
+                  <details key={f.q} className="group p-5 open:bg-figma-sage/40 first:rounded-t-[24px] last:rounded-b-[24px]">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-[15px] font-bold text-ink [&::-webkit-details-marker]:hidden">
+                      {f.q}
+                      <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-figma-sage text-ink transition-transform duration-200 group-open:rotate-45">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                      </span>
+                    </summary>
+                    <p className="mt-3 max-w-[62ch] text-[12.5px] font-medium leading-relaxed text-ink-soft">{f.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ───────────────────────── Final CTA ───────────────────────── */}
       <section className="border-t border-ink/10 bg-gradient-to-br from-tangerine via-[#E8873F] to-apricot">
         <div className="mx-auto max-w-6xl px-5 py-16 text-center">
@@ -317,7 +481,9 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Product</p>
               <ul className="mt-2.5 space-y-1.5 text-[12px] font-semibold">
                 <li><a href="#discover" className="hover:text-honey">Discover</a></li>
+                <li><a href="#app" className="hover:text-honey">The app</a></li>
                 <li><a href="#how" className="hover:text-honey">How it works</a></li>
+                <li><a href="#faq" className="hover:text-honey">FAQ</a></li>
                 <li><a href="#fieldnotes" className="hover:text-honey">Field notes</a></li>
                 <li><button onClick={() => go('signup')} className="font-semibold hover:text-honey">Open the app</button></li>
               </ul>
