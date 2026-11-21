@@ -77,48 +77,52 @@ export default function Home() {
   return (
     <div className="flex h-full flex-col bg-paper">
       {/* ── Top bar — the “Good morning, Alex” header ── */}
-      <header className="shrink-0 px-5 pb-1 pt-5 md:px-8 md:pt-6">
+      <header className="shrink-0 px-5 pb-1 pt-4 md:px-8 md:pt-6">
         <div className="mx-auto w-full max-w-6xl">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="flex items-center gap-2 text-[9px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">
-                Lexo{!isFirebaseConfigured && <span className="rounded-full border border-apricot/60 bg-apricot-soft/30 px-2 py-0.5 text-[8px] tracking-[0.16em]">Demo</span>}
-              </p>
-              <h1 className="mt-1 font-display text-[36px] font-black leading-[0.97] tracking-tight text-sage-950 sm:text-5xl">
-                {greeting()},<br />
-                <span className="italic text-tangerine-deep">{firstName}.</span>
-              </h1>
-            </div>
-            <div className="flex shrink-0 items-center gap-2 pt-1.5">
+          {/* Figma frame 03 — lowercase wordmark left, sage circular actions right */}
+          <div className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2 font-display text-[30px] font-extrabold lowercase leading-[37px] tracking-[-0.03em] text-ink">
+              lexo{!isFirebaseConfigured && <span className="rounded-full border border-apricot/60 bg-apricot-soft/30 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-tangerine-deep">Demo</span>}
+            </span>
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 onClick={() => app.openOverlay({ kind: 'notifications' })}
-                className="tap relative grid h-11 w-11 place-items-center rounded-full border border-ink/10 bg-cream text-sage-900"
+                className="tap relative grid h-10 w-10 place-items-center rounded-full bg-figma-sage text-ink"
                 aria-label="Lexo’s nudges and notifications"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
-                {prefs.notifications.enabled && <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full border-2 border-cream bg-tangerine" />}
+                {prefs.notifications.enabled && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-figma-sage bg-tangerine" />}
               </button>
               <button
                 onClick={() => app.goTab('profile')}
                 aria-label="Open your profile"
-                className="tap grid h-12 w-12 place-items-center rounded-full bg-sage-900 font-display text-[16px] font-black text-apricot-soft ring-[3px] ring-tangerine transition-transform hover:scale-105"
+                className="tap grid h-10 w-10 place-items-center rounded-full bg-ink font-display text-[15px] font-extrabold text-honey transition-transform hover:scale-105"
               >
                 {initials}
               </button>
             </div>
           </div>
+          {/* Location row — azure duotone pin + Inter Medium label */}
+          <button
+            onClick={() => setLocationSheet(true)}
+            className="tap mt-2 flex items-center gap-1.5"
+            aria-label="Change location"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" fill="var(--color-azure)" fillOpacity="0.22" stroke="var(--color-azure)" strokeWidth="1.7" strokeLinejoin="round" />
+              <circle cx="12" cy="10" r="2.3" fill="var(--color-azure)" />
+            </svg>
+            <span className="max-w-[240px] truncate text-[11px] font-medium text-ink-soft">{refLabel}</span>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="text-ink-soft/70" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          {/* Figma headline — Manrope Bold, tight tracking */}
+          <p className="mt-3 text-[14px] font-medium text-ink-soft">{greeting()}, {firstName}.</p>
+          <h1 className="mt-0.5 font-display text-[29px] font-bold leading-[35px] tracking-[-0.03em] text-ink">
+            A little outside.<br />A little unexpected.
+          </h1>
 
-          {/* Location pill + Uber-style search bar */}
+          {/* Uber-style search bar */}
           <div className="mt-3 flex items-center gap-2">
-            <button
-              onClick={() => setLocationSheet(true)}
-              className="tap flex max-w-[140px] shrink-0 items-center gap-1.5 rounded-full border border-sage-300 bg-sage-50 py-2.5 pl-3 pr-2.5 text-[10.5px] font-extrabold text-sage-800"
-              aria-label="Change location"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
-              <span className="truncate">{refLabel}</span>
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
-            </button>
             <button
               onClick={() => app.goTab('explore')}
               className="tap flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-ink/10 bg-cream px-4 text-left card-shadow transition-colors hover:border-tangerine/50"
@@ -136,7 +140,7 @@ export default function Home() {
 
         {/* ── Your world so far — black stats card + the tangerine “book a ride” CTA ── */}
         <section className="mt-3 px-4 md:px-6">
-          <div className="grid grid-cols-3 rounded-3xl bg-sage-950 px-2 py-4 text-center text-honey card-shadow-lg">
+          <div className="grid grid-cols-3 rounded-[28px] bg-ink px-2 py-4 text-center text-honey card-shadow-lg">
             {[
               { n: stats.journeys, label: 'Places explored', hot: false },
               { n: stats.saved, label: 'Saved for later', hot: false },
@@ -197,20 +201,24 @@ export default function Home() {
         {/* Hero — something caught my attention */}
         {isLaunchCity && hero && (
           <section className="mt-2 px-4 md:px-6">
-            <p className="px-1 text-[10px] font-extrabold uppercase tracking-[0.22em] text-tangerine-deep">Something caught my attention…</p>
-            <div className="relative mt-2 overflow-hidden rounded-[2rem] card-shadow-lg">
+            <p className="px-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft">Something caught my attention</p>
+            {/* Figma “Today’s discovery” card — white, 24px radius, art on top, facts below */}
+            <div className="relative mt-2 overflow-hidden rounded-[24px] bg-cream text-left card-shadow-lg">
               <button onClick={() => openPlace(hero)} className="block w-full text-left" aria-label={`Open ${hero.name}`}>
-                <div className="relative h-52 w-full md:h-72">
+                <div className="relative h-48 w-full md:h-64">
                   <img src={hero.image} alt={hero.imageAlt} loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
                 </div>
               </button>
-              <div className="absolute inset-x-0 bottom-0 p-4">
+              <div className="p-4">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full border border-white/40 bg-black/40 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-honey backdrop-blur">{formatDistance(hero.km)} away</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-figma-sage px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-ink">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" stroke="var(--color-azure)" strokeWidth="2.1" strokeLinejoin="round" /><circle cx="12" cy="10" r="2.2" fill="var(--color-azure)" /></svg>
+                    {formatDistance(hero.km)} away
+                  </span>
                   {intro && <InferenceTag source={intro.source} />}
                 </div>
-                <h1 className="mt-2 font-display text-[22px] font-bold leading-tight text-honey">{hero.name}</h1>
+                <h1 className="mt-2 font-display text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">{hero.name}</h1>
               </div>
             </div>
 
@@ -237,7 +245,7 @@ export default function Home() {
         {isLaunchCity && (
         <div className="mt-6">
           <div className="flex items-end justify-between px-5">
-            <h2 className="font-display text-[19px] font-bold text-sage-900">Around your world</h2>
+            <h2 className="font-display text-[20px] font-extrabold tracking-[-0.02em] text-ink">Around your world</h2>
             <button onClick={() => app.goTab('explore')} className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-tangerine-deep">See all →</button>
           </div>
           {sections.map((section) => (
@@ -257,7 +265,7 @@ export default function Home() {
         {/* Your next adventure */}
         {isLaunchCity && adventures.length > 0 && (
           <section className="mt-6 px-4">
-            <h2 className="px-1 font-display text-[19px] font-bold text-sage-900">Your next adventure</h2>
+            <h2 className="px-1 font-display text-[20px] font-extrabold tracking-[-0.02em] text-ink">Your next adventure</h2>
             <p className="px-1 text-[11px] font-semibold text-ink-soft">Worth the drive. Pack water.</p>
             <div className="mt-2 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
               {adventures.map(({ place, km }) => (
@@ -282,7 +290,7 @@ export default function Home() {
         {/* Continue exploring */}
         {recent.length > 0 && (
           <section className="mt-6 px-4">
-            <h2 className="px-1 font-display text-[17px] font-bold text-sage-900">Continue exploring</h2>
+            <h2 className="px-1 font-display text-[17px] font-extrabold tracking-[-0.02em] text-ink">Continue exploring</h2>
             <div className="mt-2 flex gap-3 overflow-x-auto px-1 pb-1 no-scrollbar">
               {recent.map((p) =>
                 p ? (

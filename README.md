@@ -93,7 +93,7 @@ src/
 └── components/              Mascot (inline-SVG, 4 moods), LocationPicker (global anchor search), PlaceCard, BottomNav, …
 ```
 
-**Design language** — Woodland Sage `#2E4030`, Moss Mist `#E9EFE1`, Tangerine `#E2703A`, Apricot `#F2A65A`; Fraunces for display (soft, wonky, grown-up), Nunito for body; mascot-led 3D stills and curated launch photography carry the visual storytelling; the mascot appears where it means something (welcome, loading, saves, greetings) — never as decoration. The curated field guide is Lagos-first and expands city by city; Lexo’s positioning and anchor system are global now.
+**Design language** — rebuilt to the linked Figma “Aspen Travel App Exploration” mobile system (cream `#F9F9F2` canvas, ink `#233D32`, sage `#EAF0E3` action circles, white 24px cards, Manrope display / Inter body, lowercase `lexo` wordmark) with Lexo’s colour carried over as the only brand palette (Sage `#2E3B30` deep end, Tangerine `#E2703A`, Apricot `#F2A65A`); the desktop/website UI (Landing + sidebar shell) is derived from the same mobile system rather than invented separately. Mascot-led 3D stills and curated launch photography carry the visual storytelling; the mascot appears where it means something (welcome, loading, saves, greetings) — never as decoration. The curated field guide is Lagos-first and expands city by city; Lexo’s positioning and anchor system are global now.
 
 ## The judging checklist, mapped
 

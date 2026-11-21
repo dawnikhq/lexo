@@ -88,7 +88,7 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
         <div className="relative">
           <div className="flex items-center gap-2.5">
             <div className="grid h-10 w-10 place-items-center rounded-xl bg-honey font-display text-[21px] font-black text-sage-950">L</div>
-            <span className="font-display text-[26px] font-black tracking-tight text-honey">LEXO</span>
+            <span className="font-display text-[26px] font-extrabold lowercase tracking-[-0.03em] text-honey">lexo</span>
           </div>
         </div>
         <div className="relative">
@@ -113,8 +113,8 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
             Back
           </button>
           <div className="flex items-center gap-2 lg:hidden">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-sage-950 font-display text-[16px] font-black text-apricot-soft">L</div>
-            <span className="font-display text-[19px] font-black text-sage-950">LEXO</span>
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-ink font-display text-[16px] font-extrabold lowercase text-honey">l</div>
+            <span className="font-display text-[19px] font-extrabold lowercase tracking-[-0.03em] text-ink">lexo</span>
           </div>
         </div>
 

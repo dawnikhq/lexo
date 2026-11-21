@@ -1,15 +1,21 @@
 @import "tailwindcss";
 
+/* ── Figma rebuild: "Aspen Travel App Exploration" design language, Lexo soul ──
+   Only Lexo's present colours remain (sage/tangerine/apricot; cream → the Figma
+   parchment #F9F9F2). Everything else — layout, type, shapes, spacing, buttons,
+   tab language — is rebuilt to the linked Figma file. */
 @theme {
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
-  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-paper: #FAF7EF;
-  --color-cream: #FFFDF6;
-  --color-parchment: #F3EFE3;
-  --color-ink: #21301F;
-  --color-ink-soft: #55604F;
+  /* Figma canvas + ink */
+  --color-paper: #F9F9F2;
+  --color-cream: #FFFFFF;
+  --color-parchment: #EFEFE6;
+  --color-ink: #233D32;
+  --color-ink-soft: #677268;
 
+  /* Lexo sages — deep end now matches the Figma ink */
   --color-sage-50: #F3F6EC;
   --color-sage-100: #EAEFE2;
   --color-sage-200: #D8E4D2;
@@ -20,8 +26,13 @@
   --color-sage-700: #3F5A44;
   --color-sage-800: #37493B;
   --color-sage-900: #2E4030;
-  --color-sage-950: #22301F;
+  --color-sage-950: #233D32;
 
+  /* Figma sage button fill + blue duotone pin accent (borrowed per direction) */
+  --color-figma-sage: #EAF0E3;
+  --color-azure: #1A73E8;
+
+  /* Lexo accents — the only colour carried over, as agreed */
   --color-moss: #E9EFE1;
   --color-tangerine: #E2703A;
   --color-tangerine-deep: #C4552A;
@@ -29,13 +40,12 @@
   --color-apricot-soft: #F7C890;
   --color-honey: #FBF3E4;
 }
-
 html, body, #root {
   height: 100%;
 }
 
 body {
-  background: #1C2820;
+  background: #161F19;
   font-family: var(--font-sans);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
@@ -82,9 +92,9 @@ body {
 @media (min-width: 768px) {
   body {
     background:
-      radial-gradient(1100px 700px at 18% 20%, #24352a 0%, transparent 55%),
-      radial-gradient(900px 700px at 85% 75%, #2c3b2f 0%, transparent 50%),
-      #1C2820;
+      radial-gradient(1100px 700px at 18% 20%, #1F2C23 0%, transparent 55%),
+      radial-gradient(900px 700px at 85% 75%, #243126 0%, transparent 50%),
+      #161F19;
   }
 }
 
@@ -159,7 +169,7 @@ body {
 .mascot-eyes { transform-origin: center; animation: blink 5.2s ease-in-out infinite; }
 
 .skeleton {
-  background: linear-gradient(100deg, #EDE9DC 20%, #F6F3E9 40%, #EDE9DC 60%);
+  background: linear-gradient(100deg, #ECEDE3 20%, #F5F5EC 40%, #ECEDE3 60%);
   background-size: 800px 100%;
   animation: shimmer 1.5s infinite linear;
 }
@@ -170,8 +180,8 @@ body {
 .tap { transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .tap:active { transform: scale(0.965); }
 
-.card-shadow { box-shadow: 0 10px 30px -12px rgba(34, 48, 31, 0.35), 0 2px 6px rgba(34, 48, 31, 0.08); }
-.card-shadow-lg { box-shadow: 0 24px 48px -18px rgba(34, 48, 31, 0.5), 0 4px 12px rgba(34, 48, 31, 0.12); }
+.card-shadow { box-shadow: 0 12px 32px -14px rgba(35, 61, 50, 0.28), 0 2px 6px rgba(35, 61, 50, 0.06); }
+.card-shadow-lg { box-shadow: 0 28px 56px -20px rgba(35, 61, 50, 0.42), 0 4px 12px rgba(35, 61, 50, 0.10); }
 
 /* ── Leaflet fix-ups ────────────────────────────────────────────────── */
 .leaflet-container { font-family: var(--font-sans); background: #E8EDDF; }
@@ -188,7 +198,7 @@ body {
 .lexo-marker-saved .lexo-marker-pin { background: var(--color-tangerine); }
 .lexo-popup .leaflet-popup-content-wrapper {
   border-radius: 16px; background: var(--color-cream);
-  box-shadow: 0 14px 34px rgba(20, 30, 20, 0.35); border: 1px solid #E7E3D4;
+  box-shadow: 0 14px 34px rgba(20, 30, 20, 0.35); border: 1px solid #E8E8DE;
 }
 .lexo-popup .leaflet-popup-content { margin: 12px 14px; font-family: var(--font-sans); }
 .lexo-popup .leaflet-popup-tip { background: var(--color-cream); }
@@ -225,7 +235,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* ── Nav mode: MapLibre popup + marker overrides ─────────────────────── */
 .maplibregl-popup.lexo-nav-popup .maplibregl-popup-content {
-  border-radius: 14px; background: var(--color-cream); border: 1px solid #E7E3D4;
+  border-radius: 14px; background: var(--color-cream); border: 1px solid #E8E8DE;
   box-shadow: 0 14px 34px rgba(20, 30, 20, 0.4); padding: 12px 14px;
 }
 .maplibregl-popup.lexo-nav-popup .maplibregl-popup-close-button { font-size: 18px; padding: 2px 6px; color: #6B6552; }

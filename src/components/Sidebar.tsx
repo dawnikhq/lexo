@@ -9,13 +9,13 @@ export default function Sidebar() {
   return (
     <aside
       aria-label="Primary"
-      className="relative z-30 hidden h-full w-[232px] shrink-0 flex-col border-r border-sage-900/10 bg-cream md:flex xl:w-[264px]"
+      className="relative z-30 hidden h-full w-[236px] shrink-0 flex-col border-r border-ink/8 bg-paper md:flex xl:w-[268px]"
     >
       {/* Brand */}
       <div className="flex items-center gap-2 px-5 pb-5 pt-6">
-        <div className="grid h-10 w-10 place-items-center rounded-2xl bg-sage-900 font-display text-[20px] font-black text-apricot-soft">L</div>
+        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-ink font-display text-[22px] font-extrabold lowercase leading-none text-honey">l</div>
         <div className="min-w-0">
-          <p className="font-display text-[22px] font-black leading-none tracking-tight text-sage-900">LEXO</p>
+          <p className="font-display text-[26px] font-extrabold lowercase leading-none tracking-[-0.03em] text-ink">lexo</p>
           <p className="mt-0.5 text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">A more human way to explore</p>
         </div>
       </div>
@@ -30,10 +30,10 @@ export default function Sidebar() {
               onClick={() => goTab(t.id as Tab)}
               aria-current={active ? 'page' : undefined}
               className={`tap flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[13px] font-extrabold transition-colors ${
-                active ? 'bg-sage-800 text-honey' : 'text-ink-soft hover:bg-sage-100 hover:text-sage-900'
+                active ? 'bg-ink text-honey' : 'text-ink-soft hover:bg-figma-sage hover:text-ink'
               }`}
             >
-              <span className={active ? 'text-apricot-soft' : 'text-sage-700'}>{t.icon(active)}</span>
+              <span className={active ? 'text-apricot-soft' : 'text-ink/70'}>{t.icon(active)}</span>
               {t.label}
             </button>
           );

@@ -405,7 +405,7 @@ function TopBar({ right, dark = false }: { right?: React.ReactNode; dark?: boole
     <div className="flex shrink-0 items-center justify-between px-5 pt-5 sm:px-8">
       <div className="flex items-center gap-2">
         <img src="/icon.svg" alt="" aria-hidden className="h-9 w-9 drop-shadow" />
-        <span className={`font-display text-[24px] font-black tracking-tight ${dark ? 'text-honey' : 'text-sage-950'}`}>LEXO</span>
+        <span className={`font-display text-[24px] font-black tracking-[-0.03em] lowercase ${dark ? 'text-honey' : 'text-ink'}`}>lexo</span>
       </div>
       {right}
     </div>
@@ -438,15 +438,15 @@ function ArrivalScreen({ subtitle, cta, onCta, final = false }: { subtitle: stri
       <TopBar dark right={<SkipButton label={cta} onClick={onCta} dark />} />
       <div className="flex min-h-0 flex-1 items-center justify-end px-6 py-10 text-right sm:px-12 lg:px-20">
         <div className="max-w-xl">
-          <h1 className="font-display text-6xl font-black leading-[0.9] tracking-tight text-honey sm:text-8xl">We’re <span className="text-[#93f04c]">in!</span></h1>
+          <h1 className="font-display text-6xl font-black leading-[0.9] tracking-tight text-honey sm:text-8xl">We’re <span className="text-[#F7C890]">in!</span></h1>
           <p className="ml-auto mt-4 max-w-[36ch] text-[19px] font-semibold leading-snug text-honey/95">{subtitle}</p>
           <div className="ml-auto mt-6 hidden max-w-xs items-center gap-3 rounded-3xl rounded-bl-md border border-white/15 bg-white/10 px-4 py-3 text-left backdrop-blur sm:flex">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#93f04c]/15 text-[#93f04c]">✦</span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F7C890]/15 text-[#F7C890]">✦</span>
             <p className="text-[12px] font-semibold leading-snug text-honey/90">Let’s see what this neighbourhood is hiding.</p>
           </div>
           <div className="ml-auto mt-6 max-w-sm rounded-3xl border border-white/15 bg-black/35 p-4 backdrop-blur">
             <p className="text-[12px] font-semibold text-honey/90">Just putting a few discoveries together.</p>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className={`h-full rounded-full bg-[#93f04c] ${final ? 'animate-pulse w-full' : 'w-2/3'}`} /></div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className={`h-full rounded-full bg-[#F7C890] ${final ? 'animate-pulse w-full' : 'w-2/3'}`} /></div>
           </div>
         </div>
       </div>
@@ -478,7 +478,7 @@ function QuestionShell({ index, kicker, title, sub, footnote, hint, cta, canCont
           <div className="flex items-center gap-2">
             <button onClick={onBack} aria-label="Go back" className="tap grid h-10 w-10 place-items-center rounded-full border border-ink/10 bg-cream text-sage-900 shadow-sm"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg></button>
             <img src="/icon.svg" alt="" aria-hidden className="h-8 w-8" />
-            <span className="hidden font-display text-[20px] font-black text-sage-950 sm:inline">LEXO</span>
+            <span className="hidden font-display text-[20px] font-extrabold lowercase tracking-[-0.03em] text-ink sm:inline">lexo</span>
           </div>
           <div className="absolute left-1/2 top-5 hidden -translate-x-1/2 flex-col items-center sm:flex">
             <span className="text-[10px] font-extrabold tracking-[0.18em] text-sage-800">{kicker.match(/\d+/)?.[0] ?? index} / {total}</span>

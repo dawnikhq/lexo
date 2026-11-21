@@ -89,13 +89,13 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
   const primaryCta = authUser ? 'Open Lexo' : 'Get started — free';
 
   return (
-    <div className="h-full overflow-y-auto scroll-smooth bg-honey text-ink">
+    <div className="h-full overflow-y-auto scroll-smooth bg-paper text-ink">
       {/* ───────────────────────── Nav ───────────────────────── */}
-      <header className="sticky top-0 z-50 border-b border-ink/5 bg-honey/85 backdrop-blur-lg">
+      <header className="sticky top-0 z-50 border-b border-ink/5 bg-paper/85 backdrop-blur-lg">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
           <a href="#top" className="flex items-center gap-2.5" aria-label="Lexo — home">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-sage-950 font-display text-[19px] font-black text-apricot-soft">L</div>
-            <span className="font-display text-[24px] font-black leading-none tracking-tight text-sage-950">LEXO</span>
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-ink font-display text-[19px] font-extrabold lowercase text-honey">l</div>
+            <span className="font-display text-[24px] font-black leading-none tracking-[-0.03em] text-ink">lexo</span>
           </a>
           <nav className="hidden items-center gap-7 md:flex" aria-label="Site">
             {NAV_LINKS.map((l) => (
@@ -166,7 +166,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
 
           {/* Visual column — the place card, the co-pilot, the field note */}
           <div className="relative mx-auto w-full max-w-md lg:col-span-6 lg:max-w-none">
-            <figure className="relative overflow-hidden rounded-[2rem] border-[6px] border-cream shadow-[0_40px_80px_-30px_rgba(34,48,31,0.55)]">
+            <figure className="relative overflow-hidden rounded-[2.2rem] border-[6px] border-ink/90 shadow-[0_44px_88px_-32px_rgba(35,61,50,0.6)]">
               <img
                 src="/places/lekki-conservation-centre.jpg"
                 alt="The canopy walkway strung through the rainforest canopy at the Lekki Conservation Centre"
@@ -308,8 +308,8 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
           <div className="grid gap-10 md:grid-cols-12">
             <div className="md:col-span-4">
               <div className="flex items-center gap-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-honey font-display text-[19px] font-black text-sage-950">L</div>
-                <span className="font-display text-[22px] font-black text-honey">LEXO</span>
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-honey font-display text-[19px] font-extrabold lowercase text-ink">l</div>
+                <span className="font-display text-[22px] font-extrabold lowercase tracking-[-0.03em] text-honey">lexo</span>
               </div>
               <p className="mt-3 max-w-[36ch] text-[12px] font-semibold leading-relaxed">A more human way to experience the world — anchored anywhere on Earth, private by default. Built for Lagos, ready for everywhere.</p>
             </div>

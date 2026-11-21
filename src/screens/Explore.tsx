@@ -61,9 +61,9 @@ export default function Explore() {
   return (
     <div className="flex h-full flex-col bg-paper">
       <header className="shrink-0 px-5 pb-2 pt-5 md:mx-auto md:w-full md:max-w-6xl md:px-6 md:pt-6">
-        <h1 className="font-display text-[28px] font-bold leading-[1.1] text-sage-900 md:text-4xl">Where are we going today?</h1>
+        <h1 className="font-display text-[29px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink md:text-4xl">Where are we going today?</h1>
         <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">Perhaps you have somewhere in mind — or perhaps you’re just looking for a reason to get out. Either way, let’s see.</p>
-        <label className="mt-3 flex items-center gap-2 rounded-2xl border-2 border-ink/10 bg-cream px-4 py-3 focus-within:border-sage-600">
+        <label className="mt-3 flex items-center gap-2 rounded-2xl border-2 border-ink/10 bg-cream px-4 py-3 focus-within:border-ink">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink-soft"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
           <input
             ref={inputRef}
