@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useApp } from '../state/AppContext';
-import { CATEGORY_META, PLACE_MAP } from '../data/places';
+import { AREAS, CATEGORY_META, PLACE_MAP } from '../data/places';
 import { getOsrmRoute } from '../lib/route';
 import { rankPlaces } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
@@ -11,22 +11,26 @@ import type { PlaceCategory } from '../types';
 
 export default function MapScreen() {
   const app = useApp();
-  const { profile, prefs, refPoint, refLabel, usingDeviceLocation, isSaved } = app;
+  const { profile, prefs, refPoint, refLabel, usingDeviceLocation, isSaved, isLaunchCity } = app;
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
   const youRef = useRef<L.CircleMarker | null>(null);
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [showLagosGuide, setShowLagosGuide] = useState(false);
+  const launchRef = useMemo(() => { const a = AREAS.find((x) => x.id === 'vi') ?? AREAS[0]; return { lat: a.lat, lng: a.lng }; }, []);
+  const guideRef = isLaunchCity || showLagosGuide ? (isLaunchCity ? refPoint : launchRef) : refPoint;
+  const showPins = isLaunchCity || showLagosGuide;
 
   const { activeTrip, openNav, walkMode, walkFix, startWalk, endWalk } = app;
   const ranked = useMemo(
-    () => rankPlaces(profile, prefs, refPoint, { limit: 60 }),
-    [profile, prefs, refPoint],
+    () => rankPlaces(profile, prefs, guideRef, { limit: 60 }),
+    [profile, prefs, guideRef],
   );
   const visible = useMemo(
-    () => ranked.filter((p) => (category === 'all' || p.categories.includes(category)) && (!savedOnly || isSaved(p.id))),
-    [ranked, category, savedOnly, isSaved],
+    () => (showPins ? ranked.filter((p) => (category === 'all' || p.categories.includes(category)) && (!savedOnly || isSaved(p.id))) : []),
+    [ranked, category, savedOnly, isSaved, showPins],
   );
 
   useEffect(() => {
@@ -80,7 +84,7 @@ export default function MapScreen() {
         iconAnchor: [10, 34],
         popupAnchor: [6, -30],
       });
-      const km = haversineKm(refPoint, p);
+      const km = haversineKm(guideRef, p);
       L.marker([p.lat, p.lng], { icon, title: p.name })
         .addTo(layer)
         .bindPopup(
@@ -95,7 +99,7 @@ export default function MapScreen() {
           { className: 'lexo-popup' },
         );
     });
-  }, [visible, refPoint, isSaved]);
+  }, [visible, guideRef, isSaved]);
 
   // Delegate clicks on popup "OPEN →" buttons
   useEffect(() => {
@@ -152,7 +156,7 @@ export default function MapScreen() {
     <div className="flex h-full flex-col bg-paper">
       <header className="shrink-0 px-5 pb-2 pt-5">
         <h1 className="font-display text-[28px] font-bold leading-none text-sage-900">The lay of the land</h1>
-        <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">Every pin is pinned for a reason. Tap one.</p>
+        <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">{isLaunchCity ? 'Every pin is pinned for a reason. Tap one.' : `Anchored around ${refLabel} — curated pins are honest Lagos-first.`}</p>
         <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
           {cats.map((c) => (
             <button
@@ -179,8 +183,15 @@ export default function MapScreen() {
       <div className="relative min-h-0 flex-1">
         <div ref={mapRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
         <div className="pointer-events-none absolute left-4 top-3 z-[500] rounded-2xl border border-white/50 bg-cream/90 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sage-900 shadow backdrop-blur">
-          {visible.length} pin{visible.length === 1 ? '' : 's'}
+          {showPins ? `${visible.length} pin${visible.length === 1 ? '' : 's'}` : 'Global map'}
         </div>
+        {!showPins && (
+          <div className="absolute left-4 top-14 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">Lexo is global, the guide isn’t</p>
+            <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked place cards are Lagos-first.</p>
+            <button onClick={() => setShowLagosGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-950">Show the Lagos pins</button>
+          </div>
+        )}
         {activeTrip && tripDest && (
           <button onClick={openNav} className="tap absolute right-4 top-3 z-[500] flex items-center gap-2 rounded-2xl border border-blue-400/60 bg-[#1A73E8] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#FFFDF6] shadow backdrop-blur">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none" /></svg>

@@ -94,6 +94,16 @@ export interface DiscoveryProfile {
   updatedAt: number;
 }
 
+export interface GlobalLocation {
+  id: string;
+  label: string;
+  country?: string;
+  lat: number;
+  lng: number;
+  /** Where Lexo got the anchor — search is an online OSM lookup; device never leaves the phone. */
+  source: 'search' | 'device' | 'launch-guide';
+}
+
 export interface NotificationPrefs {
   enabled: boolean;
   nudgesToday: string; // 'YYYY-MM-DD:count'
@@ -105,10 +115,12 @@ export interface NotificationPrefs {
 
 export interface Prefs {
   areaId: string;
+  /** Any place on Earth Lexo should anchor around — country, city, neighbourhood. */
+  location: GlobalLocation | null;
   /** Speak Lexo's answers and co-pilot callouts out loud. */
   voiceCompanion?: boolean;
   aiMode: AiMode;
-  locationUsed: 'none' | 'device' | 'area';
+  locationUsed: 'none' | 'device' | 'area' | 'search';
   deviceCoords: { lat: number; lng: number } | null;
   dismissedIds: string[];
   notifications: NotificationPrefs;

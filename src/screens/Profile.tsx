@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import Mascot from '../components/Mascot';
 import { aiModeLabel } from '../lib/storage';
 import { isFirebaseConfigured } from '../lib/firebase';
-import { signInWithEmail, signUpWithEmail, signInWithGoogle, authErrorMessage } from '../lib/auth';
+import { signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithApple, authConfigured, authErrorMessage } from '../lib/auth';
 import type { AiMode } from '../types';
 
 export default function Profile() {
@@ -258,9 +258,16 @@ export default function Profile() {
                     <button type="submit" disabled={authBusy} className="tap w-full rounded-xl bg-tangerine py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] text-sage-950 disabled:opacity-50">{authBusy ? 'One moment…' : authView === 'signup' ? 'Create account' : 'Sign in'}</button>
                     <button type="button" onClick={async () => {
                       setAuthError(null);
+                      if (!authConfigured) { setAuthError('This build hasn’t connected an account service yet — email above works locally for now.'); return; }
                       try { await signInWithGoogle(); toast('Welcome back', '☁️'); setAuthView('closed'); }
                       catch (err) { setAuthError(authErrorMessage(err)); }
                     }} className="tap w-full rounded-xl border-2 border-ink/10 bg-paper py-2.5 text-[11px] font-extrabold text-sage-900 hover:border-sage-500">Continue with Google</button>
+                    <button type="button" onClick={async () => {
+                      setAuthError(null);
+                      if (!authConfigured) { setAuthError('This build hasn’t connected an account service yet — email above works locally for now.'); return; }
+                      try { await signInWithApple(); toast('Welcome back', '☁️'); setAuthView('closed'); }
+                      catch (err) { setAuthError(authErrorMessage(err)); }
+                    }} className="tap w-full rounded-xl border-2 border-ink/10 bg-paper py-2.5 text-[11px] font-extrabold text-sage-900 hover:border-sage-500">Continue with Apple</button>
                     <button type="button" onClick={() => setAuthView(authView === 'signin' ? 'signup' : 'signin')} className="block w-full py-1 text-center text-[9.5px] font-bold text-ink-soft underline underline-offset-4 decoration-ink/20">{authView === 'signin' ? 'New to Lexo? Create an account →' : 'Already have one? Sign in →'}</button>
                   </form>
                 )}

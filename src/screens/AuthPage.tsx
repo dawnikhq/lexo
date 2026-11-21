@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useApp } from '../state/AppContext';
-import { signInWithEmail, signUpWithEmail, signInWithGoogle, authErrorMessage } from '../lib/auth';
+import { signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithApple, authConfigured, authErrorMessage } from '../lib/auth';
 import Mascot from '../components/Mascot';
 
 type View = 'signin' | 'signup';
@@ -52,8 +52,21 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
 
   const google = async () => {
     setError(null);
+    if (!authConfigured) { setError('This preview build hasn’t connected to an account service yet — use email below for now.'); return; }
     try {
       await signInWithGoogle();
+      toast('Welcome to Lexo', '☁️');
+      onSuccess();
+    } catch (err) {
+      setError(authErrorMessage(err));
+    }
+  };
+
+  const apple = async () => {
+    setError(null);
+    if (!authConfigured) { setError('This preview build hasn’t connected to an account service yet — use email below for now.'); return; }
+    try {
+      await signInWithApple();
       toast('Welcome to Lexo', '☁️');
       onSuccess();
     } catch (err) {
@@ -66,8 +79,8 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
       {/* ── Brand panel (desktop) ── */}
       <aside className="relative hidden w-[46%] max-w-xl shrink-0 flex-col justify-between overflow-hidden bg-sage-950 p-10 lg:flex">
         <img
-          src="/places/lekki-conservation-centre.jpg"
-          alt=""
+          src="/onboarding/lexi-day.jpg"
+          alt="Lexo the discovery companion overlooking a bright coastal city"
           aria-hidden
           className="absolute inset-0 h-full w-full object-cover opacity-45"
         />
@@ -79,13 +92,13 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
           </div>
         </div>
         <div className="relative">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.3em] text-apricot-soft">Lagos, properly explored</p>
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.3em] text-apricot-soft">A global tourist assistant</p>
           <h2 className="mt-3 font-display text-5xl font-black leading-[1.0] tracking-tight text-honey xl:text-6xl">
             Somewhere near you is a<br />
             place <em className="italic text-apricot-soft">worth knowing.</em>
           </h2>
           <ul className="mt-6 space-y-2 text-[12px] font-bold text-honey/85">
-            {['17 hand-picked gems with honest stories', 'Verified vs estimated — always labelled', 'Private by default · works offline'].map((l) => (
+            {['Choose any city — Lexo anchors around it', 'Hand-picked launch guide, starting in Lagos', 'Private by default · verified vs estimated · always labelled'].map((l) => (
               <li key={l} className="flex items-center gap-2"><span aria-hidden className="text-apricot-soft">◆</span>{l}</li>
             ))}
           </ul>
@@ -112,7 +125,7 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
           </h1>
           <p className="mt-2 text-[13.5px] font-semibold leading-snug text-ink-soft">
             {view === 'signup'
-              ? 'Your pocket local friend for Lagos — free to start, no card.'
+              ? 'A global tourist assistant in your pocket — free to start, no card.'
               : 'Good to see you again — let’s pick up where you left off.'}
           </p>
 
@@ -146,6 +159,14 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
               <path fill="#EB4335" d="M12 4.6c2.2 0 3.7 1 4.6 1.8l3.3-3.2C17.8 1 15.2 0 12 0 7.4 0 3.6 2.9 1.5 7L5.4 9.9C6.3 7.1 8.9 4.6 12 4.6z" transform="translate(0 .4)" />
             </svg>
             Continue with Google
+          </button>
+
+          <button
+            onClick={apple}
+            className="tap mt-2.5 flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-sage-950 text-[13px] font-extrabold text-honey transition-colors hover:bg-sage-800"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="currentColor"><path d="M16.365 1.43c0 1.14-.49 2.32-1.23 3.13-.74.81-1.95 1.44-2.96 1.36-.1-1.1.43-2.28 1.16-3.08.74-.8 1.99-1.39 3.03-1.41zM19.93 17.03c-.56 1.28-.83 1.85-1.56 2.99-1.02 1.6-2.46 3.59-4.25 3.6-1.59.02-2-.99-4.16-.98-2.16.01-2.62 1-4.2.98-1.79-.01-3.15-1.8-4.17-3.39C.36 17.18.16 12.76 2 9.6c1.3-2.24 3.35-3.55 5.28-3.55 1.96 0 3.2 1.07 4.83 1.07 1.58 0 2.54-1.07 4.8-1.07 1.71 0 3.52.93 4.68 2.53-4.11 2.25-3.44 8.1 2.34 8.45z"/></svg>
+            Continue with Apple
           </button>
 
           <div className="mt-4 flex items-center gap-3" aria-hidden>
@@ -202,7 +223,7 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
               <>New to Lexo?{' '}<button onClick={() => onViewChange('signup')} className="font-extrabold text-tangerine-deep underline underline-offset-4 decoration-tangerine/40">Create an account</button></>
             )}
           </p>
-          <p className="mt-3 text-center text-[9px] font-semibold text-ink-soft/70">No ads · no card · your location never leaves your device</p>
+          <p className="mt-3 text-center text-[9px] font-semibold text-ink-soft/70">No ads · no card · pick any city — your location never leaves your device</p>
         </div>
       </main>
     </div>

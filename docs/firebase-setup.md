@@ -32,6 +32,17 @@ This is the step-by-step for turning Lexo from its offline demo brain into a ful
 4. Authorized domains: `localhost` is there by default — add `lexo-five.vercel.app` (and any custom domain) so the live app can sign users in.
 5. The app is already wired: `src/lib/auth.ts` + the account step in onboarding and Profile → Account & cloud. With env values present, "Create my account" creates a **real** Firebase user; passwords are hashed by Firebase, never by us.
 
+### Apple sign-in (only if you want the Apple button live)
+
+Lexo now shows **Continue with Apple** everywhere Google is offered. Apple sign-in needs real Apple credentials — it cannot be honestly enabled from code alone.
+
+1. Have an **Apple Developer Program** membership (paid) and a domain you control for web sign-in (`lexo-five.vercel.app` qualifies if you can verify it in Apple’s portal; otherwise use your own domain).
+2. In Apple Developer → **Certificates, Identifiers & Profiles**: create an **App ID** (e.g. `com.dawnik.lexo`) with **Sign in with Apple** enabled; then create a **Services ID** (e.g. `com.dawnik.lexo.web`) with **Sign in with Apple** enabled, and attach the domain + return URL `https://lexo-five.vercel.app/__/auth/handler` (and `https://<your-project>.firebaseapp.com/__/auth/handler`).
+3. Create a **Sign in with Apple key** (`Keys` → Apple) and note the **Key ID** and **Team ID**.
+4. Firebase console → **Authentication → Sign-in method → Apple → Enable**, paste the **Services ID**, **Team ID**, **Key ID** and the `.p8` private key. Save.
+5. Authorized domains remain the same as Google (`lexo-five.vercel.app`, `localhost`).
+6. If Apple isn’t configured, the button stays visible but the app shows a plain-language “switches on after the account service is connected” message instead of a crash.
+
 ## 5. Firestore (the database)
 
 1. **Build → Firestore Database → Create database** → **Production mode** → location `europe-west1` or the default closest to Nigeria (`eur3`/`nam5` are both fine; latency difference is negligible).

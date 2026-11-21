@@ -1,6 +1,6 @@
 # Lexo — A more human way to experience the world
 
-> **Lexo is a location-aware discovery and exploration companion.** It helps you find interesting places around you, tells you the stories behind them, and introduces you to experiences worth having — combining on-device and cloud AI through **Firebase AI Logic hybrid inference**.
+> **Lexo is a global tourist assistant.** It helps you find interesting places anywhere on Earth, tells you the stories behind them, and introduces you to experiences worth having — combining on-device and cloud AI through **Firebase AI Logic hybrid inference**.
 
 Built for the **BuildHybrid AI Hackathon 2026** (“Build AI apps that run on-device and in the cloud with Firebase AI Logic”). Platform: **Web (Chrome)** — Gemini Nano on-device, Gemini in the cloud, one SDK call site.
 
@@ -22,23 +22,23 @@ Every AI-generated block in the UI carries a small badge — **🔒 On-device**,
 
 ## The product in one minute
 
-Open Lexo → meet it (it has a name, a hat and opinions) → answer five quick get-to-know-you questions → receive your **discovery profile** → land on a home screen that says *“Something caught my attention…”* and shows a real place near you, chosen because of what you told it. Tap through for the place’s full story, ask the in-app companion anything, save places into collections, or let Lexo suggest a scenic detour on the way somewhere — then hand off to Google Maps for the actual driving.
+Open Lexo → meet it (it has a name, a cap and opinions) → answer nine quick get-to-know-you questions → receive your **discovery profile** → land on a home screen that says *“Something caught my attention…”* and shows a real place near you, chosen because of what you told it. Tap through for the place’s full story, ask the in-app companion anything, save places into collections, or let Lexo suggest a scenic detour on the way somewhere — then hand off to Google Maps for the actual driving.
 
 It is not a maps app, not a review directory, and not a chatbot bolted onto a pin. It is a **companion**: it remembers what you like, it’s honest about what it doesn’t know (verified vs estimated info is a first-class citizen), and it never confuses frequency with care.
 
 ## What’s built (V1)
 
-- **Welcome → onboarding → discovery profile** — welcome, intro, companion intro, a tight five-part getting-to-know-you (attention, experiences, place types, style, practicals), profile reveal, account creation (Firebase Authentication when configured; local hash demo otherwise), location primer, notification opt-in, mascot loading journey. Full-width, responsive from phone to laptop.
-- **Home — “Something caught my attention…”** — personalized hero pick (refreshes, dismissible), interest-driven rails (“Around your world”), “Your next adventure” (Olumo Rock & Badagry), continue-exploring row, contextual nudge entry point.
+- **Welcome → onboarding → discovery profile** — mascot-led full-screen welcome, “You don’t always need a destination,” “Oh, hello there,” account creation/sign-in (**Google, Apple and email** — Firebase Authentication when configured; Apple requires the Apple provider/Services ID in Firebase; local email-hash demo otherwise), “We’re in!” arrival, “Now this is where things get interesting,” a **global location picker** (device GPS or search/pick any country, city or neighbourhood — OpenStreetMap Nominatim, key-less), nine visual get-to-know-you steps with 1/9→9/9 progress, profile reveal and mascot loading arrival. Full-width, responsive from phone to laptop.
+- **Home — “Something caught my attention…”** — personalized hero pick (inside the Lagos launch guide); anywhere else on Earth, Home says so honestly and anchors the map/chat/planning around the chosen place (refreshes, dismissible), interest-driven rails (“Around your world”), “Your next adventure” (Olumo Rock & Badagry), continue-exploring row, contextual nudge entry point.
 - **Responsive everywhere** — bottom-nav phone layout below 768 px; tablet/laptop/desktop get a sidebar workspace, grid layouts, two-pane place detail and a right-docked chat panel. Installable PWA-style shell.
 - **Trip mode — full in-app navigation** — start a trip in-app (Journey → *Start trip in Lexo*) and you land straight on a full-screen map with the **Google-style look** (OpenStreetMap tiles with Esri World Street fallback — free, no key, no Google ToS) with a **tilted, heading-following camera** — the way Google *feels* on a trip, built without copying Google's product: blue route with casing (straight-line paints instantly, upgrades to real OSRM road geometry from a primary + mirror host), puck with heading cone, step-by-step maneuvers with a maneuver banner and **spoken directions**, live arrival ETA, minutes-left, km-to-go, progress bar, speed chip, re-centre control. Passing-place callouts pop up **on the road itself, only while a trip is active** — with photo + community grade + stars. Ending a trip clears the feed: the map goes quiet again. Never re-routes silently.
-- **The front door — website-feel landing** — every fresh visit opens on a Uber-style public page (sticky nav, “Get started — free”/“Sign in”, destination-widget hero, product tiles, how-it-works, honest-stats band, story band, footer). Signed-out taps on any CTA open a full-screen auth page (split brand/form on desktop) with **email sign-up/sign-in and Google** — supported in every way into the app. Demo builds (no auth configured) skip the page and go straight in. One tap (“Open Lexo / Get started”) enters the app for the rest of the session; come back in a new tab and you land here again. Signing out returns you here.
+- **The front door — website-feel landing** — every fresh visit opens on a Uber-style public page (sticky nav, “Get started — free”/“Sign in”, destination-widget hero, product tiles, how-it-works, honest-stats band, story band, footer). Signed-out taps on any CTA open a full-screen auth page (split brand/form on desktop) with **email sign-up/sign-in, Google and Apple** — every path into the app. Demo builds (no auth configured) skip the page and go straight in. One tap (“Open Lexo / Get started”) enters the app for the rest of the session; come back in a new tab and you land here again. Signing out returns you here.
 - **Kit-styled home header** — big Fraunces “Good morning, {name}” greeting, orange-ringed avatar (→ Profile), notification bell, Uber-style search bar, and a black “Your world so far” stats card (places explored · saved · field notes) with the tangerine “Plan my next outing” CTA that hands the vibe to the in-app companion.
 - **Walking mode — on-foot companion** — on the Map tab, tap **Walk** and Lexo turns into a street-level guide: a live “Near you now” sheet (curated spots within 1.5 km, distance-sorted, tap to open) plus callout cards that pop as you pass gems (auto-dismissing, tappable). Voice follows the same law as driving — only high-rated places get the mic; cards show for every curated place. Your position marker moves live while you walk. Best with device location enabled; without it the near-me list falls back to the area anchor and stays static.
 - **Voice everywhere** — chat composer mic (speech-to-text) and a speaker toggle so Lexo reads answers aloud; co-pilot speaks hands-free callouts while driving — but **only for places with real community love** (★ ≥ 4, net-helpful visitor notes, or Lexo's curated gems until ratings exist) and always with the road/place storyline and real visitor quotes when available — offline, on-device speech only.
 - **Schedule visits** — from any place or co-pilot card: tonight / tomorrow / this weekend / pick a time; stored on-device, shown under Profile → Planned visits, one tap to add to Google Calendar, past-due visits nudge you to leave a field note.
 - **Field notes (creator program)** — at any place: photo + quick signals + a few honest words — **or just answer the two one-tap rating questions** ("How was it, honestly?" 1–5 · "Would you send a friend?" absolutely/maybe/not really) and Lexo grades *that* as a rating review. Lexo AI-grades every note (helpful / unverified / misleading) and awards **+10 pts, +15 when marked helpful**. Community grade (x/10 AI-verdict score) and the raw **★ rating average** are computed from aggregated notes and shown on every place, co-pilot card and note. Reward plan lands with the creator program — points tracked now.
-- **Firebase, wired for real** — Authentication (email + Google), Firestore sync (profile, prefs, saved, collections, notes), Storage for note photos, App Check — all env-gated; the app works fully offline without them. See `docs/firebase-setup.md` for the 30-minute setup.
+- **Firebase, wired for real** — Authentication (email + Google + Apple), Firestore sync (profile, prefs, saved, collections, notes), Storage for note photos, App Check — all env-gated; the app works fully offline without them. See `docs/firebase-setup.md` for the 30-minute setup.
 - **Explore** — search, category filters, experience-led intents (“I want somewhere peaceful…”), suggestion chips, genuinely working relevance ranking.
 - **Map ↔ Journey, in sync** — Open-data tiles everywhere (OSM with Esri fallback, Google-like where reachable); each pin offers **ROUTE →** which opens the route planner; **Journey shows a live route preview map** (real road geometry via OSRM) with chosen stops marked; during an active trip the Map tab draws your route, destination and a one-tap return to the navigation view. The trip map is a pitched, bearing-following full-screen view (MapLibre, WebGL with graceful fallback).
 - **Place detail** — AI intro, *why it’s worth visiting*, *a little story behind this place* (hybrid-inference generated, cached), what you might find, before-you-go (hours marked ✓ verified / ≈ estimated; accessibility; safety advisories), getting-there with Google Maps / Apple Maps handoff.
@@ -74,25 +74,26 @@ On a Chrome build with Gemini Nano enabled (chrome://flags → Prompt API / `chr
 src/
 ├── App.tsx                  App shell: responsive sidebar/bottom-nav, tab switching, overlay stack, trip banner, chat FAB
 ├── state/AppContext.tsx     Global state: profile, prefs, saved, collections, toasts
-├── data/places.ts           Curated Lagos field guide (17 real places, verified/estimated flags)
+├── data/places.ts           Curated Lagos launch field guide (17 real places, verified/estimated flags; the rest of the world is an honest global shell, not fake picks)
 ├── data/onboarding.ts       Blueprint Parts A–I question bank + profile derivation
 ├── lib/
 │   ├── firebase.ts          Firebase app + App Check (env-gated)
-│   ├── auth.ts              Firebase Authentication — email/password + Google (env-gated)
+│   ├── auth.ts              Firebase Authentication — email/password + Google + Apple (env-gated)
 │   ├── sync.ts              Firestore mirror: profile/saves/collections/notes (local-first, env-gated)
 │   ├── ai.ts                Firebase AI Logic hybrid inference + offline fallback brain + field-note grading + co-pilot lines
 │   ├── route.ts             OSRM driving route + step maneuvers (straight-line fallback) — powers NavMode & the Journey preview
 │   ├── tripCompanion.ts     Co-pilot engine — corridor scan, halfway/almost milestones, offline narration lines
 │   ├── voice.ts             Web Speech API — on-device speech synthesis (en-NG/GB) + speech recognition
 │   ├── discovery.ts         Transparent on-device ranking engine (person × place × moment)
-│   ├── geo.ts               haversine, Lagos-padded travel estimates, corridor math
+│   ├── geo.ts               haversine, generous travel estimates, corridor math
+│   ├── globalLocation.ts    Global anchors — key-less OSM Nominatim search, launch-guide boundary checks
 │   └── storage.ts           localStorage persistence — nothing leaves the device
 ├── screens/                 Onboarding, Home, Explore, Map, Saved, Profile,
 │                            PlaceDetail, Journey, Notifications, ChatSheet
-└── components/              Mascot (inline-SVG, 4 moods), PlaceCard, BottomNav, …
+└── components/              Mascot (inline-SVG, 4 moods), LocationPicker (global anchor search), PlaceCard, BottomNav, …
 ```
 
-**Design language** — Woodland Sage `#2E4030`, Moss Mist `#E9EFE1`, Tangerine `#E2703A`, Apricot `#F2A65A`; Fraunces for display (soft, wonky, grown-up), Nunito for body; real photography of real Lagos carries the visual storytelling; the mascot appears where it means something (welcome, loading, saves, greetings) — never as decoration.
+**Design language** — Woodland Sage `#2E4030`, Moss Mist `#E9EFE1`, Tangerine `#E2703A`, Apricot `#F2A65A`; Fraunces for display (soft, wonky, grown-up), Nunito for body; mascot-led 3D stills and curated launch photography carry the visual storytelling; the mascot appears where it means something (welcome, loading, saves, greetings) — never as decoration. The curated field guide is Lagos-first and expands city by city; Lexo’s positioning and anchor system are global now.
 
 ## The judging checklist, mapped
 
@@ -100,12 +101,13 @@ src/
 | --- | --- |
 | **Technological implementation** | `src/lib/ai.ts` — InferenceMode.PREFER_ON_DEVICE + ONLY_ON_DEVICE + ONLY_IN_CLOUD; `inferenceSource` surfaced in the UI on every AI response; App Check wired in `src/lib/firebase.ts`; ranking runs on-device; Leaflet map; cached AI responses |
 | **Design** | The full product: onboarding → discovery → place → journey → saved → profile; coherent personality (mascot, copy, empty states, error states, driving guard) |
-| **Potential impact** | Designed around a real, specific problem (Lagos discovery tax — hours of research for one outing) for a real audience (Lagos + everyday Nigerian explorers); works offline for low-data settings |
+| **Potential impact** | Designed around a real, universal problem (the discovery tax — hours of research for one outing) with a hand-checked Lagos launch guide and honest global coverage instead of invented POIs elsewhere; works offline for low-data settings |
 | **Quality of the idea** | A discovery companion that understands *the person × the environment × the moment* — not a POI search. Hybrid inference is load-bearing: private on-device chat + deep cloud stories |
 
 ## Honest limits (V1)
 
 - Place coordinates are approximate; hours/prices are flagged **≈ Estimated** by design. Lexo tells you to double-check instead of inventing confidence.
+- **Global coverage is staged honestly**: every country/city can be selected as Lexo’s anchor (map, weather context, chat, planning) via device GPS or key-less OpenStreetMap search; the curated, fact-checked place cards currently cover Lagos. Elsewhere Lexo says so instead of inventing “hidden gems.”
 - No backend yet: accounts, saved places and chats are device-local. Firebase Auth + Firestore are the next milestone, not this one.
 - Navigation is handoff (Google/Apple Maps), deliberately — Lexo discovers, sat-navs navigate.
 - Photo credits: `docs/CREDITS.md`.

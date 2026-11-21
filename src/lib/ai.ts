@@ -229,7 +229,7 @@ function offlineChatReply(
   if (/\b(who|what) are you\b/.test(q)) {
     return {
       source: 'offline',
-      text: "I'm Lexo — your discovery companion. I notice the places, stories and pockets of Lagos you'd otherwise drive past. Ask me for somewhere peaceful, somewhere beautiful, or somewhere with a story, and I'll earn my keep.",
+      text: "I'm Lexo — your discovery companion. I notice the places, stories and overlooked corners you'd otherwise drive past — Lagos first, everywhere after. Ask me for somewhere peaceful, somewhere beautiful, or somewhere with a story, and I'll earn my keep.",
     };
   }
   if (/(driv|on the road|in (the|my) car|at the wheel)/.test(q)) {
@@ -241,7 +241,7 @@ function offlineChatReply(
   if (/\b(hours?|open|closing|price|ticket|fee|cost)\b/.test(q) && place) {
     return {
       source: 'offline',
-      text: `Honest answer: I'd be guessing if I gave you exact hours or prices — Lagos venues change them often. ${place.hours}. Always worth a quick check before you go; I'd rather say that than send you to locked gates.`,
+      text: `Honest answer: I'd be guessing if I gave you exact hours or prices — venues change them often, Lagos more than most. ${place.hours}. Always worth a quick check before you go; I'd rather say that than send you to locked gates.`,
     };
   }
   if (named) {
@@ -309,7 +309,7 @@ function offlineChatReply(
   }
   return {
     source: 'offline',
-    text: "I might be on my offline brain right now, but I never run dry on Lagos. Ask me for somewhere peaceful, beautiful, or full of history — or name a place and I'll tell you its story.",
+    text: "I might be on my offline brain right now, but I never run dry on good places. Ask me for somewhere peaceful, beautiful, or full of history — or name a place and I'll tell you its story.",
   };
 }
 

@@ -56,6 +56,7 @@ import {
   removeScheduled,
 } from '../lib/storage';
 import { AREAS } from '../data/places';
+import { isLaunchGuidePoint } from '../lib/globalLocation';
 import type { LatLng } from '../lib/geo';
 
 export type Tab = 'home' | 'explore' | 'map' | 'saved' | 'profile';
@@ -145,6 +146,8 @@ interface AppContextValue {
   refLabel: string;
   areaId: string;
   usingDeviceLocation: boolean;
+  /** True when the anchor sits inside the hand-picked Lagos launch guide. False anywhere else on Earth. */
+  isLaunchCity: boolean;
   // destructive
   resetPersonalization: () => void;
   deleteAllData: () => void;
@@ -628,11 +631,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const usingDeviceLocation = prefs.locationUsed === 'device' && !!prefs.deviceCoords;
   const area = AREAS.find((a) => a.id === prefs.areaId) ?? AREAS[0];
+  const anchored = prefs.location;
   const refPoint = useMemo<LatLng>(
-    () => (usingDeviceLocation && prefs.deviceCoords ? prefs.deviceCoords : { lat: area.lat, lng: area.lng }),
-    [usingDeviceLocation, prefs.deviceCoords, area],
+    () => (usingDeviceLocation && prefs.deviceCoords
+      ? prefs.deviceCoords
+      : anchored
+        ? { lat: anchored.lat, lng: anchored.lng }
+        : { lat: area.lat, lng: area.lng }),
+    [usingDeviceLocation, prefs.deviceCoords, anchored, area],
   );
-  const refLabel = usingDeviceLocation ? 'Your location' : area.label;
+  const refLabel = usingDeviceLocation ? 'Your location' : anchored?.label ?? area.label;
+  const isLaunchCity = useMemo(() => isLaunchGuidePoint(refPoint), [refPoint]);
 
   const resetPersonalization = useCallback(() => {
     const next: DiscoveryProfile = { ...EMPTY_PROFILE_VALUE(), name: profile.name, onboardingCompleted: false };
@@ -685,6 +694,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refLabel,
     areaId: prefs.areaId,
     usingDeviceLocation,
+    isLaunchCity,
     resetPersonalization,
     deleteAllData,
     activeTrip,

@@ -51,7 +51,7 @@ const STEPS = [
 ];
 
 const STATS = [
-  { value: String(TOTAL_PLACES), label: 'Curated Lagos gems, hand-picked' },
+  { value: String(TOTAL_PLACES), label: 'Hand-picked launch gems, starting in Lagos' },
   { value: '100%', label: 'Private by default — thinks on this device first' },
   { value: '0', label: 'Ads, sponsorships or paid placements — ever' },
   { value: '★4+', label: 'Only the highly-rated get Lexo’s voice' },
@@ -138,7 +138,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               place <em className="italic text-tangerine-deep">worth knowing.</em>
             </h1>
             <p className="mt-5 max-w-md text-[16px] font-semibold leading-snug text-ink-soft">
-              Lexo is your pocket local friend for Lagos — {TOTAL_PLACES} hand-picked gems with honest stories, a co-pilot that rides along, and field notes you’ll actually keep.
+              Lexo is a global tourist assistant — {TOTAL_PLACES} hand-picked launch gems starting in Lagos, honest stories, a co-pilot that rides along, and field notes you’ll actually keep. Pick anywhere on Earth; Lexo anchors itself there instead of pretending it’s Lagos.
             </p>
 
             {/* Uber-style destination widget */}
@@ -160,7 +160,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               </button>
             </form>
             <p className="mt-3 text-[10.5px] font-bold text-ink-soft/90">
-              Free to start · no card · your location stays on your device · works with dodgy Lagos network
+              Free to start · no card · your location stays on your device · built to survive patchy networks
             </p>
           </div>
 
@@ -274,7 +274,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
             <figure className="overflow-hidden rounded-[2rem] border border-ink/10 card-shadow-lg">
               <img src="/places/freedom-park.jpg" alt="The fountain and colonial-era grounds at Freedom Park, Lagos Island" className="h-72 w-full object-cover sm:h-96" />
               <div className="bg-cream p-5">
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">Lexo on Freedom Park, Lagos Island</p>
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft">From the launch guide · Freedom Park, Lagos Island</p>
                 <p className="mt-1.5 font-display text-[16px] font-semibold italic leading-snug text-sage-950">“The old cells are still there — the city didn’t demolish its prison; it repurposed it. That’s the whole trick of Lagos.”</p>
               </div>
             </figure>
@@ -311,7 +311,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                 <div className="grid h-9 w-9 place-items-center rounded-xl bg-honey font-display text-[19px] font-black text-sage-950">L</div>
                 <span className="font-display text-[22px] font-black text-honey">LEXO</span>
               </div>
-              <p className="mt-3 max-w-[36ch] text-[12px] font-semibold leading-relaxed">A more human way to experience the world — Location-aware discovery, private by default. Made in Lagos.</p>
+              <p className="mt-3 max-w-[36ch] text-[12px] font-semibold leading-relaxed">A more human way to experience the world — anchored anywhere on Earth, private by default. Built for Lagos, ready for everywhere.</p>
             </div>
             <div className="md:col-span-2">
               <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Product</p>
@@ -327,7 +327,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
               <ul className="mt-2.5 space-y-1.5 text-[12px] font-semibold">
                 <li>Private by default — on your device first</li>
                 <li>Syncs across your phone and laptop</li>
-                <li>Works offline — Lagos networks don’t scare it</li>
+                <li>Works offline — patchy networks don’t scare it</li>
                 <li>Verified vs estimated, always labelled</li>
               </ul>
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/AppContext';
-import { CATEGORY_META } from '../data/places';
+import { AREAS, CATEGORY_META } from '../data/places';
 import { rankPlaces, EXPLORE_INTENTS } from '../lib/discovery';
 import { haversineKm } from '../lib/geo';
 import PlaceCard from '../components/PlaceCard';
@@ -16,10 +16,11 @@ function matchesQuery(p: Place, q: string): boolean {
 
 export default function Explore() {
   const app = useApp();
-  const { profile, prefs, refPoint } = app;
+  const { profile, prefs, refPoint, refLabel, isLaunchCity } = app;
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [intent, setIntent] = useState<string | null>(null);
+  const [showLagosGuide, setShowLagosGuide] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -27,9 +28,11 @@ export default function Explore() {
     if (seed) { setQuery(seed); app.setChatSeed(null); }
   }, [app]);
 
+  const launchRef = useMemo(() => { const a = AREAS.find((x) => x.id === 'vi') ?? AREAS[0]; return { lat: a.lat, lng: a.lng }; }, []);
+  const guideRef = isLaunchCity ? refPoint : launchRef;
   const ranked = useMemo(
-    () => rankPlaces(profile, prefs, refPoint, { limit: 40 }).filter((p) => !prefs.dismissedIds.includes(p.id)),
-    [profile, prefs, refPoint],
+    () => rankPlaces(profile, prefs, guideRef, { limit: 40 }).filter((p) => !prefs.dismissedIds.includes(p.id)),
+    [profile, prefs, guideRef],
   );
 
   const activeIntent = EXPLORE_INTENTS.find((i) => i.id === intent) ?? null;
@@ -79,6 +82,27 @@ export default function Explore() {
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-6xl md:px-6">
+        {!isLaunchCity && (
+          <div className="mt-3 rounded-3xl border border-apricot/45 bg-apricot-soft/25 px-4 py-3">
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">Global tourist assistant</p>
+            <p className="mt-1 text-[13px] font-extrabold leading-snug text-sage-900">The hand-checked field guide covers Lagos today — you’re anchored around {refLabel}.</p>
+            <p className="mt-1 text-[11px] font-semibold leading-snug text-ink-soft">I won’t fake “hidden gems” for a city I haven’t walked. Show the Lagos launch guide anyway?</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button onClick={() => setShowLagosGuide((v) => !v)} className="tap rounded-xl bg-sage-800 px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-honey">{showLagosGuide ? 'Hide the Lagos guide' : 'Show the Lagos launch guide'}</button>
+              <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap rounded-xl border border-ink/15 bg-cream px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-sage-900">Reset to Lagos</button>
+            </div>
+          </div>
+        )}
+        {(!isLaunchCity && !showLagosGuide) ? (
+          <div className="mt-8 flex flex-col items-center gap-3 text-center">
+            <span className="text-5xl" aria-hidden>🌍</span>
+            <p className="font-display text-xl font-bold text-sage-900">Lexo is ready for {refLabel}.</p>
+            <p className="max-w-[42ch] text-[12.5px] font-semibold leading-relaxed text-ink-soft">Maps, weather, voice and planning work from your chosen anchor right now. The curated, story-rich place cards are city-by-city — Lagos is first, and more cities are on the way. Until then, I won’t dress up guesses as local secrets.</p>
+            <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap mt-1 rounded-2xl bg-sage-800 px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-honey">Explore the Lagos launch guide</button>
+            <button onClick={() => app.openChat(null)} className="tap text-[11px] font-bold text-tangerine-deep underline underline-offset-4">Ask Lexo what it can do here →</button>
+          </div>
+        ) : (
+          <>
         {/* Suggestion chips */}
         {!searching && (
           <>
@@ -122,7 +146,7 @@ export default function Explore() {
         {/* Result count */}
         <div className="mt-3 flex items-baseline justify-between">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-            {searching ? `${results.length} place${results.length === 1 ? '' : 's'} found` : 'Picked around you'}
+            {!isLaunchCity && showLagosGuide ? `${results.length} launch-guide place${results.length === 1 ? '' : 's'}` : searching ? `${results.length} place${results.length === 1 ? '' : 's'} found` : 'Picked around you'}
           </p>
           {query.trim() && <button onClick={() => app.openChat(null)} className="text-[10px] font-extrabold uppercase tracking-wider text-tangerine-deep">Ask Lexo →</button>}
         </div>
@@ -130,7 +154,7 @@ export default function Explore() {
         {/* Results grid */}
         <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {results.map((p) => (
-            <PlaceCard key={p.id} place={p} km={haversineKm(refPoint, p)} variant="tile" />
+            <PlaceCard key={p.id} place={p} km={haversineKm(guideRef, p)} variant="tile" />
           ))}
         </div>
 
@@ -142,6 +166,8 @@ export default function Explore() {
             <button onClick={() => { setQuery(''); setCategory('all'); setIntent(null); }} className="tap mt-1 rounded-2xl bg-sage-800 px-5 py-3 text-[12px] font-extrabold uppercase tracking-wider text-honey">Widen the search</button>
             <button onClick={() => app.openChat(null)} className="tap mt-1 text-[11px] font-bold text-tangerine-deep underline underline-offset-4">Ask Lexo instead →</button>
           </div>
+        )}
+          </>
         )}
       </main>
     </div>

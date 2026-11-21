@@ -64,6 +64,16 @@ export async function signInWithEmail(email: string, password: string): Promise<
   return toAuthUser(cred.user);
 }
 
+export async function signInWithApple(): Promise<AuthUser> {
+  const a = await auth();
+  const { OAuthProvider, signInWithPopup } = await import('firebase/auth');
+  const provider = new OAuthProvider('apple.com');
+  provider.addScope('email');
+  provider.addScope('name');
+  const cred = await signInWithPopup(a, provider);
+  return toAuthUser(cred.user);
+}
+
 export async function signInWithGoogle(): Promise<AuthUser> {
   const a = await auth();
   const { signInWithPopup, GoogleAuthProvider } = await import('firebase/auth');
@@ -87,5 +97,7 @@ export function authErrorMessage(err: unknown): string {
   if (code.includes('user-not-found')) return 'No account under that email yet.';
   if (code.includes('too-many-requests')) return 'Too many tries — take a breather and come back in a minute.';
   if (code.includes('network')) return 'Network’s gone quiet. Check your connection and try again.';
+  if (code.includes('operation-not-allowed')) return 'That sign-in method isn’t configured for this build yet — use Google or email, or connect it in Firebase.';
+  if (code.includes('user-cancelled') || code.includes('popup-closed') || code.includes('cancelled-popup')) return 'No rush — the sign-in window closed before we finished.';
   return 'Something went wrong on my end. Try again?';
 }

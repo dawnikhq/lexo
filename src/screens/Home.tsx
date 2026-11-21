@@ -23,7 +23,7 @@ function greeting(): string {
 
 export default function Home() {
   const app = useApp();
-  const { prefs, profile, refPoint, refLabel, usingDeviceLocation } = app;
+  const { prefs, profile, refPoint, refLabel, usingDeviceLocation, isLaunchCity } = app;
   const [locationSheet, setLocationSheet] = useState(false);
   const [heroIndex, setHeroIndex] = useState(0);
   const [intro, setIntro] = useState<{ text: string; source: AiSource } | null>(null);
@@ -150,7 +150,7 @@ export default function Home() {
           </div>
           <button
             onClick={() => {
-              app.setChatSeed('Help me plan my next outing — pick somewhere in Lagos that fits my taste.');
+              app.setChatSeed('Help me plan my next outing anywhere on Earth — pick somewhere that fits my taste.');
               app.openChat(null);
             }}
             className="tap mt-2 flex w-full items-center justify-between gap-3 rounded-2xl bg-tangerine px-4 py-3 text-left shadow-[0_14px_30px_-12px_rgba(226,112,58,0.85)] transition-transform hover:-translate-y-0.5"
@@ -168,8 +168,34 @@ export default function Home() {
           </button>
         </section>
 
+        {/* ── Global anchor — honest “not curated here yet” state ── */}
+        {!isLaunchCity && (
+          <section className="mt-3 px-4 md:px-6">
+            <div className="overflow-hidden rounded-[2rem] border border-apricot/40 bg-sage-950 text-honey card-shadow-lg">
+              <div className="relative h-36">
+                <img src="/onboarding/lexi-day-right.jpg" alt="Lexo reading a map above a bright coastal city" className="h-full w-full object-cover object-[70%_30%]" />
+                <div className="absolute inset-0 bg-gradient-to-r from-sage-950 via-sage-950/55 to-transparent" />
+                <div className="absolute inset-0 flex flex-col justify-center px-5">
+                  <p className="text-[9px] font-extrabold uppercase tracking-[0.24em] text-apricot-soft">Global mode</p>
+                  <h2 className="mt-1 font-display text-[26px] font-black leading-[1.0] text-honey">Lexo works here.<br /><span className="italic text-apricot-soft">The field guide is still travelling.</span></h2>
+                </div>
+              </div>
+              <div className="space-y-3 px-5 py-5">
+                <p className="max-w-[58ch] text-[13px] font-semibold leading-relaxed text-honey/90">
+                  You’ve anchored Lexo around <span className="text-apricot-soft">{refLabel}</span>. The hand-picked, fact-checked field guide currently covers <span className="text-apricot-soft">Lagos</span> — so I won’t invent “hidden gems” for a city I haven’t walked yet. The map, weather, voice and planning still work; the curated picks stay honest until that city is covered.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => app.setPrefs({ ...prefs, location: null, locationUsed: 'area', areaId: 'vi' })} className="tap rounded-2xl bg-tangerine px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-sage-950 hover:bg-apricot">Explore the launch guide</button>
+                  <button onClick={() => { app.setChatSeed(`I'm anchored around ${refLabel}. Tell me honestly what you can help with there, and what still needs the Lagos launch guide.`); app.openChat(null); }} className="tap rounded-2xl border border-honey/25 bg-sage-800 px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey hover:bg-sage-700">Ask Lexo what works here</button>
+                </div>
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-honey/45">No fake coverage · Lagos first · every city after that</p>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Hero — something caught my attention */}
-        {hero && (
+        {isLaunchCity && hero && (
           <section className="mt-2 px-4 md:px-6">
             <p className="px-1 text-[10px] font-extrabold uppercase tracking-[0.22em] text-tangerine-deep">Something caught my attention…</p>
             <div className="relative mt-2 overflow-hidden rounded-[2rem] card-shadow-lg">
@@ -208,6 +234,7 @@ export default function Home() {
         )}
 
         {/* Around your world — interest-driven rails */}
+        {isLaunchCity && (
         <div className="mt-6">
           <div className="flex items-end justify-between px-5">
             <h2 className="font-display text-[19px] font-bold text-sage-900">Around your world</h2>
@@ -225,9 +252,10 @@ export default function Home() {
             </section>
           ))}
         </div>
+        )}
 
         {/* Your next adventure */}
-        {adventures.length > 0 && (
+        {isLaunchCity && adventures.length > 0 && (
           <section className="mt-6 px-4">
             <h2 className="px-1 font-display text-[19px] font-bold text-sage-900">Your next adventure</h2>
             <p className="px-1 text-[11px] font-semibold text-ink-soft">Worth the drive. Pack water.</p>
@@ -269,7 +297,7 @@ export default function Home() {
         )}
 
         <p className="mt-6 px-6 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
-          {usingDeviceLocation ? 'Distances from your live position' : `Distances from ${refLabel}`} · always on-device
+          {usingDeviceLocation ? 'Distances from your live position' : `Anchored around ${refLabel}`} · {isLaunchCity ? 'launch guide distances' : 'global shell — curated picks are Lagos-only for now'} · always on-device
         </p>
       </main>
 

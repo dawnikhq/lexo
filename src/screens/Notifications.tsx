@@ -21,16 +21,17 @@ function nudgesUsedToday(nudgesToday: string): number {
 
 export default function Notifications() {
   const app = useApp();
-  const { prefs, setPrefs, refPoint, profile, toast, closeOverlay, openOverlay } = app;
+  const { prefs, setPrefs, refPoint, refLabel, profile, toast, closeOverlay, openOverlay, isLaunchCity } = app;
   const [preview, setPreview] = useState<{ placeId: string; text: string } | null>(null);
   const n = prefs.notifications;
   const usedToday = nudgesUsedToday(n.nudgesToday);
   const quietNow = isQuietNow(n.quietStart, n.quietEnd);
 
   const topPick = useMemo(() => {
+    if (!isLaunchCity) return null;
     const r = rankPlaces(profile, prefs, refPoint, { limit: 6, includeAdventure: false }).find((p) => !prefs.dismissedIds.includes(p.id));
     return r ?? null;
-  }, [profile, prefs, refPoint]);
+  }, [profile, prefs, refPoint, isLaunchCity]);
 
   const setN = (patch: Partial<typeof n>) => setPrefs({ ...prefs, notifications: { ...n, ...patch } });
 
@@ -72,13 +73,21 @@ export default function Notifications() {
             </div>
           </div>
         ) : (
-          <button onClick={previewNudge} className="tap flex w-full items-center gap-3 rounded-3xl border-2 border-dashed border-sage-400 bg-sage-50 p-4 text-left">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sage-800 text-xl text-honey">🔔</span>
-            <span>
-              <span className="block text-[13px] font-extrabold text-sage-900">Preview a nudge</span>
-              <span className="block text-[10.5px] font-semibold text-ink-soft">See what a thoughtful tap-on-the-shoulder feels like</span>
-            </span>
-          </button>
+          !isLaunchCity ? (
+            <div className="rounded-3xl border border-apricot/45 bg-apricot-soft/25 p-4 text-center">
+              <span className="text-3xl" aria-hidden>🌍</span>
+              <p className="mt-2 font-display text-lg font-bold text-sage-900">No fake nudges away from the launch guide.</p>
+              <p className="mt-1 text-[12px] font-semibold leading-relaxed text-ink-soft">You’re anchored around {refLabel}. Lexo won’t invent a “place nearby” for a city I haven’t hand-checked. Switch back to Lagos in the location picker and I’ll tap you on the shoulder properly.</p>
+            </div>
+          ) : (
+            <button onClick={previewNudge} className="tap flex w-full items-center gap-3 rounded-3xl border-2 border-dashed border-sage-400 bg-sage-50 p-4 text-left">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sage-800 text-xl text-honey">🔔</span>
+              <span>
+                <span className="block text-[13px] font-extrabold text-sage-900">Preview a nudge</span>
+                <span className="block text-[10.5px] font-semibold text-ink-soft">See what a thoughtful tap-on-the-shoulder feels like</span>
+              </span>
+            </button>
+          )
         )}
 
         {/* Master switch */}

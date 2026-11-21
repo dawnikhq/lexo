@@ -100,6 +100,7 @@ export const DEFAULT_NOTIFICATIONS: NotificationPrefs = {
 
 export const DEFAULT_PREFS: Prefs = {
   areaId: 'vi',
+  location: null,
   aiMode: 'auto',
   locationUsed: 'none',
   deviceCoords: null,

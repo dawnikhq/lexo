@@ -210,7 +210,7 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
               </div>
               <div className="text-right">
                 <p className="font-display text-[15px] font-bold text-sage-900">{estimateDrive(km).replace('≈ ', '')}</p>
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-ink-soft">Lagos-padded</p>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-ink-soft">Traffic-padded</p>
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
