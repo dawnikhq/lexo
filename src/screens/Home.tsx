@@ -3,7 +3,7 @@ import { useApp } from '../state/AppContext';
 import { CATEGORY_META } from '../data/places';
 import { nearestCuratedPlace } from '../lib/globalLocation';
 import { rankPlaces } from '../lib/discovery';
-import { haversineKm, formatDistance } from '../lib/geo';
+import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
 import { getPlaceIntro } from '../lib/ai';
 import { recordVisit } from '../lib/storage';
 import LocationSheet from '../components/LocationSheet';
@@ -57,6 +57,17 @@ export default function Home() {
     const word = label.replace(/^(a|an|the|beautiful|interesting|unusual|lovely)\s+/i, '').split(/[\s,]+/).slice(0, 2).join(' ');
     return word || 'curiosity';
   })();
+  const scenicPick = useMemo(() => ranked.find((p) => p.categories.includes('scenic')) ?? null, [ranked]);
+  const adventurePick = useMemo(() => ranked.find((p) => p.adventure) ?? ranked[ranked.length - 1] ?? null, [ranked]);
+  const HEADLINE: Record<string, string> = {
+    nature: 'A little green escape.',
+    beaches: 'A little salt air.',
+    culture: 'A little culture, honestly.',
+    history: 'Stories written in stone.',
+    scenic: 'A view worth finding.',
+    recreation: 'A little room to roam.',
+  };
+  const heroHeadline = hero ? (HEADLINE[hero.categories[0]] ?? 'Something caught my attention.') : '';
   const savedHero = hero ? app.isSaved(hero.id) : false;
   const { toggleSave } = app;
 
@@ -71,7 +82,7 @@ export default function Home() {
   return (
     <div className="flex h-full flex-col bg-paper">
       {/* ── Top bar — the “Good morning, Alex” header ── */}
-      <header className="shrink-0 px-5 pb-1 pt-4 md:px-8 md:pt-6">
+      <header className="shrink-0 px-5 pb-1 pt-4 md:px-8 md:pt-6 lg:hidden">
         <div className="mx-auto w-full max-w-6xl">
           {/* Figma frame 03 — lowercase wordmark left, sage circular actions right */}
           <div className="flex items-center justify-between gap-3">
@@ -112,7 +123,7 @@ export default function Home() {
       </header>
 
       {/* ── Scrollable content ── */}
-      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6 md:mx-auto md:w-full md:max-w-6xl">
+      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6 md:mx-auto md:w-full md:max-w-6xl lg:hidden">
 
         {/* ── Global anchor — honest “not curated here yet” state ── */}
         {!isLaunchCity && (
@@ -211,6 +222,94 @@ export default function Home() {
           {usingDeviceLocation ? 'Distances from your live position' : `Anchored around ${refLabel}`} · {isLaunchCity ? 'world guide distances' : 'anchored anywhere · stories travel with you'} · always on-device
         </p>
       </main>
+
+      {/* ── Desktop layout — Aspen desktop frames ── */}
+      <div className="hidden min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar px-8 pb-6 pt-5 lg:flex">
+        <p className="text-[13px] font-medium text-ink-soft">{greeting()}, {firstName}.</p>
+        <h1 className="mt-1 font-display text-[42px] font-bold leading-[1.02] tracking-[-0.03em] text-ink">A little outside. A little unexpected.</h1>
+
+        {!isLaunchCity && (
+          <section className="mt-5 max-w-2xl rounded-3xl border border-apricot/40 bg-apricot-soft/15 p-5">
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-tangerine-deep">Global by design</p>
+            <p className="mt-1 font-display text-[20px] font-bold text-ink">Lexo works around {refLabel}.</p>
+            <p className="mt-1 text-[12.5px] font-semibold leading-snug text-ink-soft">The map, weather, planning and voice all work here — the hand-checked guide is ten places on seven continents, and I won’t invent “hidden gems” I haven’t stood in front of.</p>
+            <button onClick={() => { const n = nearestCuratedPlace(refPoint); app.setPrefs({ ...prefs, locationUsed: 'search', location: { id: n.place.id, label: `${n.place.name} (hand-checked)`, country: n.place.area, lat: n.place.lat, lng: n.place.lng, source: 'search' } }); }} className="tap mt-3 rounded-2xl bg-ink px-4 py-2.5 text-[11px] font-bold text-paper">Anchor to the nearest hand-checked place</button>
+          </section>
+        )}
+
+        {isLaunchCity && hero && (
+          <>
+            <p className="mt-5 text-[8.5px] font-bold uppercase tracking-[0.22em] text-ink-soft">Something caught my attention</p>
+            <div className="mt-2 grid grid-cols-[1fr_340px] gap-4 xl:grid-cols-[1fr_360px_300px]">
+              {/* Feature — art card + facts card */}
+              <div className="flex min-h-[380px] overflow-hidden rounded-[28px] bg-cream card-shadow-lg">
+                <div className="relative min-w-0 flex-1">
+                  <button onClick={() => openPlace(hero)} className="absolute inset-0 block h-full w-full text-left" aria-label={`Open ${hero.name}`}>
+                    <img src={hero.image} alt={hero.imageAlt} loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
+                    <span className="absolute left-4 top-4 rounded-full bg-paper/95 px-4 py-2 text-[8px] font-extrabold uppercase tracking-[0.18em] text-ink shadow-sm backdrop-blur">Picked for your love of {heroInterest}</span>
+                  </button>
+                  <button
+                    onClick={() => toggleSave(hero.id)}
+                    aria-pressed={savedHero}
+                    aria-label={savedHero ? 'Saved — tap to unsave' : 'Save for later'}
+                    className="tap absolute bottom-4 right-4 z-10 grid h-12 w-12 place-items-center rounded-full bg-paper text-ink shadow-md transition-transform hover:scale-105"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill={savedHero ? 'var(--color-ink)' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
+                  </button>
+                </div>
+                <div className="flex w-[42%] shrink-0 flex-col p-6">
+                  <h2 className="font-display text-[30px] font-bold leading-[1.1] tracking-[-0.02em] text-ink">{heroHeadline}</h2>
+                  <p className="mt-1.5 text-[12px] font-medium text-ink-soft">{hero.name} · {hero.area}</p>
+                  <p className="mt-3 line-clamp-4 text-[13px] font-medium leading-relaxed text-ink-soft">{intro?.text ?? hero.shortIntro}</p>
+                  <p className="mt-4 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ink-soft">{formatDistance(hero.km)}&nbsp;&nbsp;·&nbsp;&nbsp;{estimateDrive(hero.km)} drive</p>
+                  <button onClick={() => openPlace(hero)} className="tap mt-3 h-13 w-full rounded-2xl bg-ink py-3.5 font-display text-[13px] font-bold text-paper">Explore this place</button>
+                </div>
+              </div>
+              {/* Peach rail — an afternoon, in mind? */}
+              <aside className="hidden flex-col rounded-[28px] bg-apricot-soft p-5 xl:flex">
+                <h3 className="font-display text-[23px] font-bold leading-[1.15] tracking-[-0.01em] text-ink">An afternoon<br />in mind?</h3>
+                <p className="mt-1 text-[10.5px] font-medium text-ink-soft">Tell me what you’re in the mood for.</p>
+                <div className="mt-3 flex flex-col gap-2">
+                  {[
+                    { label: 'A little peace', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 19C5 9 11 5 20 5c0 10-5 14-13 14" /><path d="M5 19c3.5-6.5 8-10.5 12.5-13" stroke="var(--color-sage-500)" /></svg> },
+                    { label: 'Something beautiful', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7" /></svg> },
+                    { label: 'Something to learn', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 20V11a7 7 0 0 1 14 0v9" /><path d="M9.5 20v-5.5a2.5 2.5 0 0 1 5 0V20" stroke="var(--color-ember)" /><path d="M3 20h18" /></svg> },
+                    { label: 'Surprise me', icon: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="m15.2 8.8-2 4.4-4.4 2 2-4.4z" stroke="var(--color-ember)" /></svg> },
+                  ].map((p) => (
+                    <button key={p.label} onClick={() => { app.setChatSeed(`I have an afternoon in mind — ${p.label === 'Surprise me' ? 'surprise me with somewhere' : p.label.toLowerCase()}.`); app.openChat(null); }} className="tap flex h-12 items-center gap-2.5 rounded-2xl bg-cream px-4 text-left text-[11.5px] font-bold text-ink transition-colors hover:bg-paper">
+                      {p.icon}{p.label}
+                    </button>
+                  ))}
+                </div>
+              </aside>
+            </div>
+
+            {/* Around your world — three cards */}
+            <h2 className="mt-6 font-display text-[22px] font-bold tracking-[-0.01em] text-ink">Around your world</h2>
+            <div className="mt-2.5 grid grid-cols-3 gap-4 pb-4">
+              {[
+                { place: nearPick, kicker: 'A little nature nearby', sub: nearPick ? `${nearPick.bestFor[0]} · ${formatDistance(haversineKm(refPoint, nearPick))} away` : '' },
+                { place: scenicPick, kicker: 'Beautiful places worth seeing', sub: 'A change of scenery' },
+                { place: adventurePick, kicker: 'Your next adventure', sub: 'Let a little curiosity lead the way' },
+              ].map(({ place, kicker, sub }, i) => place ? (
+                <div key={i} className="group relative overflow-hidden rounded-[24px] bg-cream card-shadow">
+                  <button onClick={() => openPlace(place)} className="block h-44 w-full text-left" aria-label={`Open ${place.name}`}>
+                    <img src={place.image} alt={place.imageAlt} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
+                  </button>
+                  <button onClick={() => toggleSave(place.id)} aria-label={app.isSaved(place.id) ? 'Unsave' : 'Save'} aria-pressed={app.isSaved(place.id)} className="tap absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-paper text-ink shadow-md">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill={app.isSaved(place.id) ? 'var(--color-ink)' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
+                  </button>
+                  <button onClick={() => openPlace(place)} className="block w-full p-4 text-left">
+                    <span className="block text-[8.5px] font-semibold uppercase tracking-[0.18em] text-ink-soft">{kicker}</span>
+                    <span className="mt-1 block font-display text-[17px] font-bold leading-snug text-ink">{place.name}</span>
+                    <span className="mt-0.5 block text-[10.5px] font-medium text-ink-soft">{sub}</span>
+                  </button>
+                </div>
+              ) : null)}
+            </div>
+          </>
+        )}
+      </div>
 
       {locationSheet && <LocationSheet onClose={() => setLocationSheet(false)} />}
     </div>

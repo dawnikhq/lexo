@@ -179,11 +179,54 @@ export default function MapScreen() {
   const cityShort = refLabel.split(',')[0];
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-parchment">
+    <div className="flex h-full w-full flex-col bg-paper lg:flex-row">
+      {/* ── Desktop list pane — “Nearby discoveries” (Aspen desktop map frame) ── */}
+      <aside className="hidden w-[400px] shrink-0 flex-col overflow-y-auto no-scrollbar border-r border-ink/8 bg-paper px-7 py-6 lg:flex xl:w-[440px]">
+        <h1 className="font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] text-ink">A world worth<br />noticing.</h1>
+        <p className="mt-2 text-[12.5px] font-medium text-ink-soft">A geographical view of your next little discovery.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button onClick={() => { setCategory('all'); setSavedOnly(false); }} className={`tap rounded-full px-4 py-2 text-[11.5px] font-semibold ${category === 'all' && !savedOnly ? 'bg-ink text-paper' : 'bg-figma-sage text-ink'}`}>For you</button>
+          <button onClick={() => setCategory(category === 'nature' ? 'all' : 'nature')} className={`tap rounded-full px-4 py-2 text-[11.5px] font-semibold ${category === 'nature' ? 'bg-ink text-paper' : 'bg-figma-sage text-ink'}`}>Nature</button>
+          <button onClick={() => setSavedOnly((v) => !v)} aria-pressed={savedOnly} className={`tap rounded-full px-4 py-2 text-[11.5px] font-semibold ${savedOnly ? 'bg-ink text-paper' : 'bg-figma-sage text-ink'}`}>Saved</button>
+        </div>
+        <h2 className="mt-6 font-display text-[20px] font-bold tracking-[-0.01em] text-ink">Nearby discoveries</h2>
+        <p className="mt-0.5 text-[11px] font-medium text-ink-soft">Thoughtfully picked, not just the closest.</p>
+        <ul className="mt-3 space-y-3 pb-6">
+          {visible.slice(0, 6).map((p) => {
+            const km = haversineKm(guideRef, p);
+            const isSel = selected?.id === p.id;
+            return (
+              <li key={p.id}>
+                <button onClick={() => setSelectedId(p.id)} aria-pressed={isSel} className={`tap block w-full rounded-3xl bg-figma-sage/70 p-3 text-left transition-all ${isSel ? 'ring-2 ring-ink' : 'hover:bg-figma-sage'}`}>
+                  <span className="flex items-center gap-3">
+                    <img src={p.image} alt={p.imageAlt} loading="lazy" className="h-20 w-20 shrink-0 rounded-2xl object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
+                    <span className="min-w-0">
+                      <span className="block font-display text-[16px] font-bold leading-snug text-ink">{p.name}</span>
+                      <span className="mt-0.5 block text-[10.5px] font-medium text-ink-soft">{formatDistance(km)} · {estimateDrive(km)} drive</span>
+                    </span>
+                  </span>
+                  <span className="mt-2 block text-[11px] font-medium leading-snug text-ink-soft line-clamp-2">{p.shortIntro}</span>
+                  <span className="mt-1.5 flex items-center justify-between text-[11px] font-bold text-ink">
+                    Explore place
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+          {visible.length === 0 && <li className="rounded-3xl border border-dashed border-ink/15 p-5 text-center text-[11.5px] font-semibold text-ink-soft">No pins for that filter yet.</li>}
+        </ul>
+        <p className="mt-auto flex items-start gap-2 border-t border-ink/8 pt-4 text-[9.5px] font-medium leading-snug text-ink-soft/80">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--color-ink)" aria-hidden className="mt-0.5 shrink-0"><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
+          The best discovery is the one that feels right for you. Travel times are estimates.
+        </p>
+      </aside>
+
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-parchment">
       <div ref={mapRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
 
-      {/* Floating search pill — like frame 07 */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] bg-gradient-to-b from-paper/95 via-paper/55 to-transparent px-4 pb-8 pt-4">
+      {/* Floating search pill — mobile only (desktop has the list pane) */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] lg:hidden bg-gradient-to-b from-paper/95 via-paper/55 to-transparent px-4 pb-8 pt-4">
         <div className="mx-auto flex max-w-lg items-center gap-2.5 rounded-2xl border border-ink/8 bg-cream px-4 py-3.5 shadow-md pointer-events-auto">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" aria-hidden className="shrink-0"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
           <button onClick={() => app.goTab('explore')} className="min-w-0 flex-1 truncate text-left text-[14px] font-medium text-ink" aria-label="Search places — opens Explore">
@@ -241,9 +284,9 @@ export default function MapScreen() {
           </button>
         )}
 
-        {/* Bottom sheet — picked place + handoff, like frame 07 */}
+        {/* Bottom sheet — picked place + handoff (mobile) */}
         {showPins && selected && (
-          <div className="absolute inset-x-0 bottom-0 z-[502] rounded-t-[28px] bg-paper px-4 pb-4 pt-1.5 shadow-[0_-14px_44px_rgba(35,61,50,0.35)]">
+          <div className="absolute inset-x-0 bottom-0 z-[502] lg:hidden rounded-t-[28px] bg-paper px-4 pb-4 pt-1.5 shadow-[0_-14px_44px_rgba(35,61,50,0.35)]">
             <div className="mx-auto mb-2.5 h-1.5 w-12 rounded-full bg-ink/15" />
             <div className="flex items-center gap-3">
               <img src={selected.image} alt={selected.imageAlt} onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} className="h-[74px] w-[74px] shrink-0 rounded-2xl object-cover" />
@@ -263,6 +306,7 @@ export default function MapScreen() {
           </div>
         )}
         <WalkCompanion />
+      </div>
     </div>
   );
 }

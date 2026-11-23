@@ -1,27 +1,27 @@
+import Mascot from './Mascot';
 import { useApp } from '../state/AppContext';
 import { TABS } from './BottomNav';
-import { isFirebaseConfigured } from '../lib/firebase';
 import type { Tab } from '../state/AppContext';
 
-/** Desktop/tablet navigation rail — appears ≥768px, replaces the bottom bar. */
+/** Desktop navigation rail — Aspen frame anatomy: wordmark + tagline, pill nav,
+ *  spark "Ask Lexo" row, sage companion promo, honesty microcopy, user chip. */
 export default function Sidebar() {
   const { tab, goTab, openChat, profile, authUser, signOut, toast } = useApp();
+  const firstName = profile.name.trim().split(/\s+/)[0] || 'Explorer';
+
   return (
     <aside
       aria-label="Primary"
-      className="relative z-30 hidden h-full w-[236px] shrink-0 flex-col border-r border-ink/8 bg-paper md:flex xl:w-[268px]"
+      className="relative z-30 hidden h-full w-[248px] shrink-0 flex-col border-r border-ink/8 bg-paper px-4 py-6 md:flex xl:w-[264px]"
     >
-      {/* Brand */}
-      <div className="flex items-center gap-2 px-5 pb-5 pt-6">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-ink font-display text-[22px] font-extrabold lowercase leading-none text-honey">l</div>
-        <div className="min-w-0">
-          <p className="font-display text-[26px] font-extrabold lowercase leading-none tracking-[-0.03em] text-ink">lexo</p>
-          <p className="mt-0.5 text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">A more human way to explore</p>
-        </div>
+      {/* Brand — frame: wordmark + “A COMPANION FOR THE CURIOUS” */}
+      <div className="px-2">
+        <p className="font-display text-[30px] font-extrabold lowercase leading-none tracking-[-0.035em] text-ink">lexo</p>
+        <p className="mt-1.5 text-[7.5px] font-bold uppercase tracking-[0.28em] text-ink-soft">A companion for the curious</p>
       </div>
 
-      {/* Nav */}
-      <nav className="flex flex-col gap-1 px-3">
+      {/* Nav — ink pill when active, like the Aspen desktop frames */}
+      <nav className="mt-7 flex flex-col gap-1" aria-label="Sections">
         {TABS.map((t) => {
           const active = tab === t.id;
           return (
@@ -29,49 +29,65 @@ export default function Sidebar() {
               key={t.id}
               onClick={() => goTab(t.id as Tab)}
               aria-current={active ? 'page' : undefined}
-              className={`tap flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-[13px] font-extrabold transition-colors ${
-                active ? 'bg-ink text-honey' : 'text-ink-soft hover:bg-figma-sage hover:text-ink'
+              className={`tap flex h-11 items-center gap-3 rounded-2xl px-3.5 text-left text-[13.5px] transition-colors ${
+                active ? 'bg-ink font-semibold text-paper' : 'font-medium text-ink hover:bg-figma-sage'
               }`}
             >
-              <span className={active ? 'text-apricot-soft' : 'text-ink/70'}>{t.icon(active)}</span>
+              <span className={active ? 'text-paper' : 'text-ink'}>{t.icon(active)}</span>
               {t.label}
             </button>
           );
         })}
       </nav>
 
-      {/* Talk to Lexo */}
-      <div className="mt-6 px-5">
-        <button
-          onClick={() => openChat(null)}
-          className="tap flex w-full items-center gap-2.5 rounded-2xl bg-tangerine px-4 py-3 text-[13px] font-extrabold text-honey shadow-[0_10px_24px_-10px_rgba(35,61,50,0.7)] transition-colors hover:bg-tangerine-deep"
-        >
-          <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 6 8.38 8.38 0 0 1-3.8-.9L3 21l1.6-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 6-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-          </svg>
-          Ask Lexo anything
-        </button>
-        <p className="mt-2 px-1 text-[9px] font-bold leading-relaxed text-ink-soft/80">Always one tap away — places, stories and your next move.</p>
-      </div>
+      <div className="mx-2 my-4 h-px bg-ink/10" />
 
-      {/* Footer */}
-      <div className="mt-auto border-t border-ink/10 px-5 py-4">
-        <p className="truncate text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft/70">
-          {authUser?.email ? authUser.email : profile.name ? `Exploring as ${profile.name.split(' ')[0]}` : 'Curious Explorer'}
-        </p>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          <p className="text-[9px] font-semibold text-ink-soft/60">{isFirebaseConfigured ? 'Synced across your devices' : 'Demo mode · works offline'}</p>
-          {authUser && (
-            <button
-              onClick={() => { void signOut().then(() => toast('Signed out — your world stays on this device', '👋')); }}
-              aria-label="Sign out"
-              className="tap flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] text-ink-soft transition-colors hover:border-tangerine-deep hover:text-tangerine-deep"
-            >
-              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></svg>
-              Sign out
-            </button>
-          )}
+      {/* Ask Lexo — spark row, like the frame */}
+      <button onClick={() => openChat(null)} className="tap flex h-11 items-center gap-3 rounded-2xl px-3.5 text-left text-[13.5px] font-semibold text-ink transition-colors hover:bg-figma-sage">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--color-ink)" aria-hidden><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
+        Ask Lexo
+      </button>
+
+      {/* Companion promo — sage card */}
+      <div className="mt-auto px-1">
+        <div className="rounded-3xl bg-figma-sage p-4">
+          <Mascot mood="welcome" size={46} still />
+          <p className="mt-2 font-display text-[14px] font-bold leading-snug text-ink">A little curious?</p>
+          <p className="mt-0.5 text-[10.5px] font-medium leading-snug text-ink-soft">Tell me what you’re in the mood for. I’ll find a starting point.</p>
+          <button onClick={() => openChat(null)} className="tap mt-2 flex w-full items-center justify-between text-[11.5px] font-bold text-ink">
+            Let’s have a chat
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          </button>
         </div>
+
+        {/* Honesty microcopy */}
+        <p className="mt-3 flex items-center gap-1.5 px-2 text-[8.5px] font-semibold text-ink-soft/80">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3 5.5 6v5.5c0 4.4 2.8 7.6 6.5 9.5 3.7-1.9 6.5-5.1 6.5-9.5V6z" /><path d="m9.5 12 2 2 3.5-3.5" /></svg>
+          Your location. Your choice.
+        </p>
+
+        {/* User chip — frame: “Maya’s world ⌄” */}
+        <button onClick={() => goTab('profile')} className="tap mt-1 flex w-full items-center justify-between border-t border-ink/10 px-2 pb-0 pt-3 text-left" aria-label="Open your profile">
+          <span className="min-w-0">
+            <span className="block truncate text-[11px] font-bold text-ink">{firstName}’s world</span>
+            <span className="block text-[8px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">{authUser?.email ? 'Synced across devices' : 'On this device'}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {authUser && (
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => { e.stopPropagation(); void signOut().then(() => toast('Signed out — your world stays on this device', '👋')); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); void signOut(); } }}
+                aria-label="Sign out"
+                className="tap text-[8px] font-extrabold uppercase tracking-[0.16em] text-ink-soft underline underline-offset-2"
+              >
+                Sign out
+              </span>
+            )}
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-ink-soft"><path d="m6 9 6 6 6-6" /></svg>
+          </span>
+        </button>
       </div>
     </aside>
   );

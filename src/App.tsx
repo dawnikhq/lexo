@@ -12,6 +12,7 @@ import Notifications from './screens/Notifications';
 import ChatSheet from './screens/ChatSheet';
 import BottomNav from './components/BottomNav';
 import Sidebar from './components/Sidebar';
+import DesktopTopBar from './components/DesktopTopBar';
 import TripBanner from './components/TripBanner';
 import CoPilotSheet from './components/CoPilotSheet';
 import FieldNote from './screens/FieldNote';
@@ -78,6 +79,7 @@ function Shell() {
       <Sidebar />
 
       <div className="app-main">
+        <DesktopTopBar />
         {!online && isFirebaseConfigured && (
           <div className="z-20 flex shrink-0 items-center justify-center gap-2 bg-tangerine px-4 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-honey">
             You’re offline — Lexo still works 🔒
