@@ -13,7 +13,7 @@ import type { AiMode } from '../types';
 
 export default function Profile() {
   const app = useApp();
-  const { profile, setProfile, prefs, setPrefs, resetPersonalization, deleteAllData, toast, saved } = app;
+  const { profile, setProfile, prefs, setPrefs, resetPersonalization, deleteAllData, toast, saved, collections } = app;
   const [editingInterests, setEditingInterests] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -52,14 +52,85 @@ export default function Profile() {
     <div className="flex h-full flex-col bg-paper">
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-8">
         {/* Nav row — frame 09: “Your world” + sage sun (nudges) */}
-        <div className="flex items-center justify-between px-5 pt-5 md:mx-auto md:w-full md:max-w-3xl">
+        <div className="flex items-center justify-between px-5 pt-5 md:mx-auto md:w-full md:max-w-3xl lg:hidden">
           <h1 className="font-display text-[34px] font-bold leading-none tracking-[-0.03em] text-ink">Your world</h1>
           <button onClick={() => app.openOverlay({ kind: 'notifications' })} aria-label="Lexo’s nudges and quiet hours" title="Lexo’s nudges and quiet hours" className="tap grid h-11 w-11 place-items-center rounded-full bg-figma-sage text-ink">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" /></svg>
           </button>
         </div>
 
-        <div className="px-5 md:mx-auto md:w-full md:max-w-3xl">
+        <div className="px-5 md:mx-auto md:w-full md:max-w-3xl lg:max-w-6xl lg:px-8">
+          {/* ── Desktop frame — Your world, on the big screen ── */}
+          <div className="hidden lg:block lg:pt-2">
+            <h1 className="font-display text-[44px] font-bold leading-[1.0] tracking-[-0.03em] text-ink">Your world</h1>
+            <p className="mt-2 text-[13px] font-medium text-ink-soft">Here’s what I’ve learned about your world so far. Your interests are always yours.</p>
+
+            <div className="mt-5 grid grid-cols-[1.35fr_1fr] gap-5">
+              {/* Sage profile card */}
+              <div className="rounded-[28px] bg-figma-sage p-7">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="font-display text-[38px] font-bold leading-none tracking-[-0.02em] text-ink">{firstName}</p>
+                    <p className="mt-1.5 text-[13px] font-medium text-ink-soft">Curious by nature.</p>
+                  </div>
+                  <Mascot mood="welcome" size={96} className="shrink-0" />
+                </div>
+                <p className="mt-6 text-[9px] font-bold uppercase tracking-[0.24em] text-ink-soft">Your discovery interests</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {attentionLabels.length === 0 && <p className="text-[12px] font-semibold text-ink-soft">Nothing picked yet — edit below.</p>}
+                  {attentionLabels.slice(0, 6).map((label, i) => (
+                    <span key={i} className="rounded-full bg-cream px-4 py-2 text-[11px] font-semibold text-ink">{label}</span>
+                  ))}
+                </div>
+                <button onClick={() => setEditingInterests((v) => !v)} className="tap mt-5 h-13 w-full rounded-2xl bg-ink py-4 font-display text-[14px] font-bold text-paper">
+                  {editingInterests ? 'Done editing' : 'Edit my discovery profile'}
+                </button>
+                {editingInterests && (
+                  <div className="mt-3 border-t border-ink/10 pt-3">
+                    <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Add or remove</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {OPTIONS.attention.map((o) => {
+                        const active = profile.attention.includes(o.id);
+                        return (
+                          <button key={o.id} onClick={() => toggleInterest(o.id)} aria-pressed={active} className={`tap rounded-full px-3 py-1.5 text-[10.5px] font-bold ${active ? 'bg-ink text-paper' : 'border border-ink/15 bg-cream text-ink'}`}>
+                            {active ? '✓ ' : '+ '}{o.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Right rail — discoveries kept close + data rules */}
+              <div className="flex flex-col gap-5">
+                <div className="rounded-[28px] bg-cream p-7 card-shadow">
+                  <p className="font-display text-[21px] font-bold leading-snug text-ink">Your discoveries,<br />kept close.</p>
+                  <div className="mt-5 grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="font-display text-[40px] font-bold leading-none text-ink">{saved.length}</p>
+                      <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-ink-soft">Saved places</p>
+                    </div>
+                    <div>
+                      <p className="font-display text-[40px] font-bold leading-none text-ink">{collections.length}</p>
+                      <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-ink-soft">Collections</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="rounded-[28px] bg-apricot-soft p-6">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3 5.5 6v5.5c0 4.4 2.8 7.6 6.5 9.5 3.7-1.9 6.5-5.1 6.5-9.5V6z" /><path d="m9.5 12 2 2 3.5-3.5" stroke="var(--color-ember)" /></svg>
+                  <p className="mt-2 font-display text-[19px] font-bold leading-snug text-ink">Your data, your rules.</p>
+                  <p className="mt-1 text-[11px] font-medium leading-snug text-ink-soft">See, reset or delete what Lexo learns about the things you enjoy.</p>
+                  <button onClick={scrollToPrivacy} className="tap mt-3 flex w-full items-center justify-between text-[12px] font-bold text-ink">
+                    Manage my data
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:hidden">
           {/* Sage identity card — frame 09 */}
           <div className="mt-3 flex items-center gap-4 rounded-[28px] bg-figma-sage p-4">
             <div className="min-w-0 flex-1">
@@ -148,6 +219,7 @@ export default function Profile() {
             </button>
           </div>
           <p className="mt-3 text-center text-[10px] font-medium text-ink-soft">Location is yours. You’re always in control.</p>
+          </div>
 
           {/* Discovery history */}
           {history.length > 0 && (

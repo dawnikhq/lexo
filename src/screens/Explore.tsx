@@ -80,7 +80,7 @@ export default function Explore() {
 
   return (
     <div className="flex h-full flex-col bg-paper">
-      <header className="shrink-0 px-5 pb-1 pt-5 md:mx-auto md:w-full md:max-w-6xl md:px-6 md:pt-6">
+      <header className="shrink-0 px-5 pb-1 pt-5 md:mx-auto md:w-full md:max-w-6xl md:px-6 md:pt-6 lg:px-10 lg:pt-7">
         {/* Nav row — frame 04: azure dot + context left, “Ask Lexo” text right */}
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-ink-soft">
@@ -93,7 +93,8 @@ export default function Explore() {
           <button onClick={() => app.openChat(null)} className="tap shrink-0 text-[12px] font-bold text-ink">Ask Lexo</button>
         </div>
         <h1 className="mt-3 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.03em] text-ink md:text-5xl">Where shall<br />we wander?</h1>
-        <label className="mt-4 flex cursor-text items-center gap-2.5 rounded-full border border-ink/10 bg-cream px-4 py-3 shadow-sm focus-within:border-ink/25">
+        <div className="mt-4 flex items-center gap-2">
+        <label className="flex min-w-0 flex-1 cursor-text items-center gap-2.5 rounded-full border border-ink/10 bg-cream px-4 py-3 shadow-sm focus-within:border-ink/25">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
           <input
             ref={inputRef}
@@ -113,9 +114,11 @@ export default function Explore() {
             </button>
           )}
         </label>
+          <button onClick={() => { app.setChatSeed('Surprise me with a place I have not been — somewhere I will actually love.'); app.openChat(null); }} className="tap hidden h-13 shrink-0 rounded-full bg-ink px-6 py-3 font-display text-[13px] font-bold text-paper transition-transform hover:-translate-y-0.5 lg:block">Find my next discovery</button>
+        </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-6xl md:px-6">
+      <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-6xl md:px-6 lg:px-10">
         {!isLaunchCity && (
           <div className="mt-3 rounded-3xl border border-apricot/45 bg-apricot-soft/25 px-4 py-3">
             <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">Global by design</p>
@@ -142,7 +145,7 @@ export default function Explore() {
             {!searching && (
               <section className="mt-4">
                 <h2 className="font-display text-[19px] font-bold tracking-[-0.01em] text-ink">Go by feeling</h2>
-                <div className="mt-2 grid grid-cols-2 gap-2.5">
+                <div className="mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
                   {FEELINGS.map((f) => {
                     const active = intent === f.id;
                     return (

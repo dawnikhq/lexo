@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP, CATEGORY_META } from '../data/places';
-import { haversineKm, estimateDrive } from '../lib/geo';
+import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
 import { loadHistory } from '../lib/storage';
 import Mascot from '../components/Mascot';
 import type { Place } from '../types';
@@ -13,15 +13,17 @@ export default function Saved() {
   const [newCollectionName, setNewCollectionName] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [activeCollection, setActiveCollection] = useState<string | 'all'>('all');
+  const [sort, setSort] = useState<'recent' | 'az'>('recent');
+  const [desktopTab, setDesktopTab] = useState<'places' | 'collections'>('places');
 
   const savedPlaces = useMemo(
     () => saved.map((s) => ({ s, place: PLACE_MAP[s.id] })).filter((x) => x.place),
     [saved],
   );
-  const visiblePlaces = useMemo(
-    () => (activeCollection === 'all' ? savedPlaces : savedPlaces.filter(({ s }) => s.collectionIds.includes(activeCollection))),
-    [savedPlaces, activeCollection],
-  );
+  const visiblePlaces = useMemo(() => {
+    const filtered = activeCollection === 'all' ? savedPlaces : savedPlaces.filter(({ s }) => s.collectionIds.includes(activeCollection));
+    return sort === 'az' ? [...filtered].sort((a, b) => a.place.name.localeCompare(b.place.name)) : filtered;
+  }, [savedPlaces, activeCollection, sort]);
   const explored = useMemo(
     () => loadHistory().slice(0, 10).map((h) => PLACE_MAP[h.id]).filter((p): p is Place => Boolean(p)),
     [],
@@ -37,7 +39,8 @@ export default function Saved() {
   );
 
   return (
-    <div className="flex h-full flex-col bg-paper">
+    <>
+      <div className="flex h-full flex-col bg-paper lg:hidden">
       {/* Nav row — frame 08: quiet label left, sage plus right */}
       <header className="shrink-0 px-5 pb-1 pt-4 md:mx-auto md:w-full md:max-w-5xl md:px-6 md:pt-6">
         <div className="flex items-center justify-between">
@@ -192,6 +195,162 @@ export default function Saved() {
         </div>
       </main>
 
+      </div>
+
+      {/* ── Desktop layout — Aspen desktop Saved frame ── */}
+      <div className="hidden h-full flex-col overflow-y-auto no-scrollbar bg-paper px-8 py-6 lg:flex">
+        <div className="flex items-end justify-between gap-6">
+          <div>
+            <h1 className="font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] text-ink">For another day.</h1>
+            <p className="mt-1.5 text-[12.5px] font-medium text-ink-soft">Good discoveries are worth keeping. Your little adventures, all in one place.</p>
+          </div>
+          <button onClick={() => { setShowCreate((v) => !v); setDesktopTab('collections'); }} className="tap h-13 shrink-0 rounded-2xl bg-ink px-6 py-3.5 font-display text-[13px] font-bold text-paper">Create a collection</button>
+        </div>
+
+        {/* Your collections — wide photo cards */}
+        <h2 className="mt-6 font-display text-[19px] font-bold tracking-[-0.01em] text-ink">Your collections</h2>
+        <div className="mt-2 grid grid-cols-2 gap-4">
+          {collectionCards.map(({ collection, count, cover }) => {
+            const active = activeCollection === collection.id;
+            return (
+              <button
+                key={collection.id}
+                onClick={() => setActiveCollection(active ? 'all' : collection.id)}
+                aria-pressed={active}
+                className={`tap overflow-hidden rounded-[24px] bg-cream text-left card-shadow transition-all ${active ? 'ring-2 ring-ink' : ''}`}
+              >
+                <span className="block h-44 w-full overflow-hidden bg-figma-sage">
+                  {cover ? (
+                    <img src={cover.image} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                  ) : (
+                    <span className="grid h-full w-full place-items-center text-4xl" aria-hidden>🗂️</span>
+                  )}
+                </span>
+                <span className="flex items-baseline justify-between gap-3 px-5 py-4">
+                  <span className="truncate font-display text-[19px] font-bold text-ink">{collection.name}</span>
+                  <span className="shrink-0 text-[11px] font-medium text-ink-soft">{count} place{count === 1 ? '' : 's'}</span>
+                </span>
+              </button>
+            );
+          })}
+          {collectionCards.length === 0 && (
+            <button onClick={() => setDesktopTab('collections')} className="tap flex h-56 flex-col items-center justify-center gap-2 rounded-[24px] border-2 border-dashed border-ink/15 text-ink-soft">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+              <span className="text-[12px] font-bold">Create your first collection</span>
+            </button>
+          )}
+        </div>
+
+        {/* Tabs: All saved places / Collections + sort */}
+        <div className="mt-6 flex items-end justify-between border-b border-ink/10 pb-0">
+          <div className="flex items-center gap-6" role="tablist" aria-label="Saved view">
+            {(['places', 'collections'] as const).map((t) => (
+              <button
+                key={t}
+                role="tab"
+                aria-selected={desktopTab === t}
+                onClick={() => setDesktopTab(t)}
+                className={`-mb-px flex items-center gap-2 border-b-2 pb-3 text-[13px] font-bold ${desktopTab === t ? 'border-ink text-ink' : 'border-transparent text-ink-soft hover:text-ink'}`}
+              >
+                {t === 'places' ? 'All saved places' : 'Collections'}
+                {t === 'places' && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-figma-sage px-1.5 text-[10px] font-bold text-ink">{savedPlaces.length}</span>}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => setSort((v) => (v === 'recent' ? 'az' : 'recent'))} className="pb-3 text-[11.5px] font-semibold text-ink-soft underline underline-offset-4">
+            {sort === 'recent' ? 'Recently saved' : 'Name A–Z'}
+          </button>
+        </div>
+
+        {desktopTab === 'places' ? (
+          visiblePlaces.length === 0 ? (
+            <div className="mt-12 flex flex-col items-center gap-4 text-center">
+              <Mascot mood="curious" size={110} />
+              <p className="font-display text-xl font-bold text-ink">Nothing saved yet.</p>
+              <p className="max-w-[40ch] text-[12.5px] font-semibold text-ink-soft">When you find somewhere worth going, tap the little bookmark. It’ll be right here waiting.</p>
+              <button onClick={() => app.goTab('explore')} className="tap mt-2 rounded-2xl bg-ink px-6 py-3.5 text-[12px] font-extrabold uppercase tracking-wider text-paper">Find somewhere first</button>
+            </div>
+          ) : (
+            <ul className="mt-4 grid grid-cols-2 gap-4 pb-6 xl:grid-cols-4">
+              {visiblePlaces.map(({ place, s }) => {
+                const km = haversineKm(refPoint, place);
+                const firstCollection = collections.find((c) => s.collectionIds.includes(c.id));
+                return (
+                  <li key={place.id} className="relative overflow-hidden rounded-[24px] bg-cream card-shadow">
+                    <button onClick={() => app.openOverlay({ kind: 'place', id: place.id })} className="block h-44 w-full" aria-label={`Open ${place.name}`}>
+                      <img src={place.image} alt={place.imageAlt} loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
+                    </button>
+                    <button onClick={() => toggleSave(place.id)} aria-label={`Remove ${place.name} from saved`} className="tap absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-paper text-ink shadow-md">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="var(--color-ink)" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
+                    </button>
+                    <div className="p-4">
+                      <button onClick={() => app.openOverlay({ kind: 'place', id: place.id })} className="block text-left">
+                        <span className="block font-display text-[17px] font-bold leading-snug text-ink">{place.name}</span>
+                        <span className="mt-0.5 block text-[10.5px] font-medium text-ink-soft">{place.area.split('·')[0].trim()}</span>
+                        <span className="mt-1 block text-[9.5px] font-semibold uppercase tracking-[0.1em] text-ink-soft">{formatDistance(km)} · {estimateDrive(km)} drive</span>
+                      </button>
+                      {firstCollection && (
+                        <button onClick={() => setActiveCollection(firstCollection.id)} className="tap mt-2 inline-flex rounded-full bg-figma-sage px-3 py-1.5 text-[9.5px] font-bold text-ink">{firstCollection.name}</button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        ) : (
+          <div className="mt-4 pb-6">
+            {showCreate && (
+              <form
+                className="flex max-w-xl items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = newCollectionName.trim();
+                  if (name.length < 2) return;
+                  createCollection(name);
+                  setNewCollectionName('');
+                  setShowCreate(false);
+                  toast(`“${name}” created — start adding places`, '🗂️');
+                }}
+              >
+                <input
+                  value={newCollectionName}
+                  onChange={(e) => setNewCollectionName(e.target.value)}
+                  placeholder="New collection… e.g. ‘Road trip stops’"
+                  aria-label="New collection name"
+                  autoFocus
+                  className="w-full rounded-2xl border border-ink/10 bg-cream px-4 py-3 text-[13px] font-semibold text-ink placeholder:text-ink/35 focus:border-ink/30"
+                />
+                <button type="submit" className="tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-paper" aria-label="Create collection">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                </button>
+              </form>
+            )}
+            <ul className="mt-3 grid max-w-3xl grid-cols-2 gap-3">
+              {collectionCards.map(({ collection, count }) => (
+                <li key={collection.id} className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-cream p-3">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-figma-sage text-xl">🗂️</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-bold text-ink">{collection.name}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-soft">{count} place{count === 1 ? '' : 's'}</span>
+                  </span>
+                  <button onClick={() => { deleteCollection(collection.id); if (activeCollection === collection.id) setActiveCollection('all'); toast('Collection deleted', '🗑️'); }} className="tap grid h-9 w-9 place-items-center rounded-xl text-ink-soft hover:text-ink" aria-label={`Delete ${collection.name}`}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1.2 13a2 2 0 0 0 2 1.8h5.6a2 2 0 0 0 2-1.8L18 7M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7" /></svg>
+                  </button>
+                </li>
+              ))}
+              {collectionCards.length === 0 && !showCreate && (
+                <li className="col-span-2 rounded-3xl border border-dashed border-ink/15 p-6 text-center">
+                  <p className="font-display text-lg font-bold text-ink">No collections yet.</p>
+                  <p className="mt-1 text-[12px] font-semibold text-ink-soft">Group saved places into trips, moods or occasions.</p>
+                  <button onClick={() => setShowCreate(true)} className="tap mt-3 rounded-2xl bg-ink px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-paper">Create a collection</button>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+      </div>
+
       {/* ── Add-to-collection sheet ── */}
       {sheetFor && (
         <div className="absolute inset-0 z-40 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Add to collection">
@@ -224,6 +383,6 @@ export default function Saved() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
