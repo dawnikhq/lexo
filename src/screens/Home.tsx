@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../state/AppContext';
-import { PLACE_MAP, PLACES } from '../data/places';
+import { CATEGORY_META } from '../data/places';
 import { nearestCuratedPlace } from '../lib/globalLocation';
-import { rankPlaces, experienceSections } from '../lib/discovery';
+import { rankPlaces } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
 import { getPlaceIntro } from '../lib/ai';
-import { recordVisit, dismissPlace, loadHistory } from '../lib/storage';
-import PlaceCard from '../components/PlaceCard';
+import { recordVisit } from '../lib/storage';
 import LocationSheet from '../components/LocationSheet';
-import Mascot from '../components/Mascot';
 import { isFirebaseConfigured } from '../lib/firebase';
+import { optionLabel } from '../data/onboarding';
 import type { AiSource, Place } from '../types';
 
 function greeting(): string {
@@ -25,9 +24,8 @@ export default function Home() {
   const app = useApp();
   const { prefs, profile, refPoint, refLabel, usingDeviceLocation, isLaunchCity } = app;
   const [locationSheet, setLocationSheet] = useState(false);
-  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroIndex] = useState(0);
   const [intro, setIntro] = useState<{ text: string; source: AiSource } | null>(null);
-  const [introLoading, setIntroLoading] = useState(true);
 
   const ranked = useMemo(
     () => rankPlaces(profile, prefs, refPoint, { limit: 24 }).filter((p) => !prefs.dismissedIds.includes(p.id)),
@@ -39,27 +37,29 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
     if (!hero) return;
-    setIntroLoading(true);
     setIntro(null);
     getPlaceIntro(hero, profile, prefs.aiMode).then((a) => {
       if (!alive) return;
       setIntro({ text: a.text, source: a.source });
-      setIntroLoading(false);
     });
     return () => { alive = false; };
   }, [hero?.id, hero, profile, prefs.aiMode]);
 
-  const sections = useMemo(() => experienceSections(profile, prefs, refPoint), [profile, prefs, refPoint]);
-  const adventures = useMemo(() => PLACES.filter((p) => p.adventure).map((p) => ({ place: p, km: haversineKm(refPoint, p) })), [refPoint]);
-  const recent = useMemo(() => loadHistory().slice(0, 8).map((h) => PLACE_MAP[h.id]).filter(Boolean), []);
+  const nearPick = useMemo(() => {
+    const pool = ranked.filter((p) => !p.adventure && p.id !== hero?.id);
+    if (pool.length === 0) return null;
+    return [...pool].sort((a, b) => haversineKm(refPoint, a) - haversineKm(refPoint, b))[0];
+  }, [ranked, hero?.id, refPoint]);
   const heroInterest = (() => {
-    const raw = (profile.attention?.[0] ?? 'curiosity').replace(/[-_]/g, ' ');
-    return raw.length > 22 ? 'curiosity' : raw;
+    const id = profile.attention?.[0];
+    if (!id) return 'curiosity';
+    const label = optionLabel(id).toLowerCase();
+    const word = label.replace(/^(a|an|the|beautiful|interesting|unusual|lovely)\s+/i, '').split(/[\s,]+/).slice(0, 2).join(' ');
+    return word || 'curiosity';
   })();
   const savedHero = hero ? app.isSaved(hero.id) : false;
   const { toggleSave } = app;
 
-  const initials = profile.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'L';
   const firstName = profile.name.trim().split(/\s+/)[0] || 'Explorer';
 
   const openPlace = (p: Place) => {
@@ -67,13 +67,6 @@ export default function Home() {
     app.openOverlay({ kind: 'place', id: p.id });
   };
 
-  const dismissHero = () => {
-    if (hero) {
-      const ids = dismissPlace(hero.id);
-      app.setPrefs({ ...prefs, dismissedIds: ids });
-      app.toast('Fair enough. Not everyone’s cup of tea — I’ll keep looking.', '🤝');
-    }
-  };
 
   return (
     <div className="flex h-full flex-col bg-paper">
@@ -93,13 +86,6 @@ export default function Home() {
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
                 {prefs.notifications.enabled && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-figma-sage bg-azure" />}
-              </button>
-              <button
-                onClick={() => app.goTab('profile')}
-                aria-label="Open your profile"
-                className="tap grid h-10 w-10 place-items-center rounded-full bg-ink font-display text-[15px] font-extrabold text-honey transition-transform hover:scale-105"
-              >
-                {initials}
               </button>
             </div>
           </div>
@@ -157,7 +143,7 @@ export default function Home() {
         {/* Hero — something caught my attention */}
         {isLaunchCity && hero && (
           <section className="mt-2 px-4 md:px-6">
-            <p className="px-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft">Something caught my attention</p>
+            <p className="px-1 text-[8.5px] font-bold uppercase tracking-[0.22em] text-ink-soft">Something caught my attention</p>
             {/* Figma frame 03 — white card, art on top, facts below */}
             <div className="relative mt-2 overflow-hidden rounded-[24px] bg-cream card-shadow-lg">
               <button onClick={() => openPlace(hero)} className="block w-full text-left" aria-label={`Open ${hero.name}`}>
@@ -165,7 +151,7 @@ export default function Home() {
                   <img src={hero.image} alt={hero.imageAlt} loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
                   <span className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-2 text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink shadow-sm backdrop-blur">
-                    Picked for your {heroInterest}
+                    Picked for your love of {heroInterest}
                   </span>
                 </div>
               </button>
@@ -173,7 +159,7 @@ export default function Home() {
                 onClick={() => toggleSave(hero.id)}
                 aria-pressed={savedHero}
                 aria-label={savedHero ? 'Saved — tap to unsave' : 'Save for later'}
-                className="tap absolute right-3 top-[10.5rem] z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper text-ink shadow-md transition-transform hover:scale-105 md:top-[13.5rem]"
+                className="tap absolute bottom-[6.4rem] right-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-paper text-ink shadow-md transition-transform hover:scale-105 md:bottom-[7.1rem]"
               >
                 <svg width="19" height="19" viewBox="0 0 24 24" fill={savedHero ? 'var(--color-ink)' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
               </button>
@@ -188,87 +174,38 @@ export default function Home() {
               </button>
             </div>
 
-            {/* Lexo's take + actions */}
-            <div className="mt-2.5 flex items-start gap-2.5 rounded-3xl border border-sage-200 bg-cream p-3.5 card-shadow">
-              <Mascot mood="happy" size={46} className="mt-0.5 shrink-0" />
-              <div className="min-w-0 flex-1">
-                {introLoading ? (
-                  <div className="space-y-2 py-1"><div className="skeleton h-3.5 w-11/12 rounded-full" /><div className="skeleton h-3.5 w-8/12 rounded-full" /></div>
-                ) : (
-                  <p className="text-[13px] font-semibold leading-snug text-sage-900">{intro?.text}</p>
-                )}
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <button onClick={() => openPlace(hero)} className="tap rounded-xl bg-sage-800 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-wider text-honey hover:bg-sage-700">Explore this place</button>
-                  <button onClick={() => setHeroIndex((i) => i + 1)} className="tap rounded-xl border border-sage-300 bg-paper px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-wider text-sage-800 hover:bg-sage-50">Show me another</button>
-                  <button onClick={dismissHero} className="tap px-2 py-2 text-[10px] font-extrabold uppercase tracking-wider text-ink-soft/70 hover:text-ink-soft">Not for me</button>
-                </div>
-              </div>
-            </div>
           </section>
         )}
 
-        {/* Around your world — interest-driven rails */}
-        {isLaunchCity && (
-        <div className="mt-6">
-          <div className="flex items-end justify-between px-5">
-            <h2 className="font-display text-[20px] font-extrabold tracking-[-0.02em] text-ink">Around your world</h2>
-            <button onClick={() => app.goTab('explore')} className="text-[11px] font-semibold text-ink-soft">See all</button>
+        {/* Around your world — one quiet row card, like frame 03 */}
+        {isLaunchCity && nearPick && (
+          <div className="mt-6 px-4 md:px-6">
+            <div className="flex items-end justify-between">
+              <h2 className="font-display text-[20px] font-bold tracking-[-0.02em] text-ink">Around your world</h2>
+              <button onClick={() => app.goTab('explore')} className="text-[11px] font-semibold text-ink-soft">See all</button>
+            </div>
+            <button onClick={() => openPlace(nearPick)} className="tap mt-2 flex w-full items-center gap-3 rounded-[26px] bg-figma-sage p-2.5 text-left transition-transform hover:scale-[1.01]">
+              <img src={nearPick.image} alt={nearPick.imageAlt} loading="lazy" className="h-20 w-20 shrink-0 rounded-[20px] object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[9px] font-semibold uppercase tracking-[0.18em] text-ink-soft">A little {CATEGORY_META[nearPick.categories[0]].label.toLowerCase()} nearby</span>
+                <span className="mt-0.5 block font-display text-[19px] font-bold leading-tight tracking-[-0.01em] text-ink">{nearPick.name}</span>
+                <span className="mt-0.5 block text-[11.5px] font-medium text-ink-soft">{nearPick.bestFor[0]} · {formatDistance(haversineKm(refPoint, nearPick))} away</span>
+              </span>
+            </button>
           </div>
-          {sections.map((section) => (
-            <section key={section.key} className="mt-3">
-              <p className="px-5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">{section.title}</p>
-              <div className="mt-2 flex gap-3 overflow-x-auto px-5 pb-1 no-scrollbar">
-                {section.placeIds.map((id) => {
-                  const p = PLACE_MAP[id];
-                  return <PlaceCard key={id} place={p} km={haversineKm(refPoint, p)} variant="rail" />;
-                })}
-              </div>
-            </section>
-          ))}
+        )}
+
+        {/* Have an afternoon in mind? — full-width ink pill, like frame 03 */}
+        <div className="mt-4 px-4 md:px-6">
+          <button
+            onClick={() => { app.setChatSeed('I have an afternoon in mind — somewhere lovely to go. What should we do?'); app.openChat(null); }}
+            className="tap grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl bg-ink px-5 py-4 font-display text-[14.5px] font-bold text-honey transition-transform hover:-translate-y-0.5"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
+            <span className="text-center">Have an afternoon in mind? Ask Lexo</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          </button>
         </div>
-        )}
-
-        {/* Your next adventure */}
-        {isLaunchCity && adventures.length > 0 && (
-          <section className="mt-6 px-4">
-            <h2 className="px-1 font-display text-[20px] font-extrabold tracking-[-0.02em] text-ink">Your next adventure</h2>
-            <p className="px-1 text-[11px] font-semibold text-ink-soft">Worth the drive. Pack water.</p>
-            <div className="mt-2 space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
-              {adventures.map(({ place, km }) => (
-                <button
-                  key={place.id}
-                  onClick={() => openPlace(place)}
-                  className="tap group relative block h-32 w-full overflow-hidden rounded-3xl text-left card-shadow"
-                >
-                  <img src={place.image} alt={place.imageAlt} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
-                  <div className="absolute inset-0 flex flex-col justify-center p-4">
-                    <span className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-apricot-soft">{formatDistance(km)} · A day trip</span>
-                    <span className="mt-1 font-display text-[17px] font-bold leading-tight text-honey">{place.name}</span>
-                    <span className="mt-0.5 max-w-[30ch] text-[10px] font-semibold text-honey/75 line-clamp-1">{place.bestFor[0]}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Continue exploring */}
-        {recent.length > 0 && (
-          <section className="mt-6 px-4">
-            <h2 className="px-1 font-display text-[17px] font-extrabold tracking-[-0.02em] text-ink">Continue exploring</h2>
-            <div className="mt-2 flex gap-3 overflow-x-auto px-1 pb-1 no-scrollbar">
-              {recent.map((p) =>
-                p ? (
-                  <button key={p.id} onClick={() => openPlace(p)} className="tap flex w-24 shrink-0 flex-col items-center gap-1.5">
-                    <img src={p.image} alt={p.imageAlt} loading="lazy" className="h-16 w-24 rounded-2xl object-cover card-shadow" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
-                    <span className="w-full truncate text-center text-[9.5px] font-bold text-sage-900">{p.name}</span>
-                  </button>
-                ) : null,
-              )}
-            </div>
-          </section>
-        )}
 
         <p className="mt-6 px-6 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
           {usingDeviceLocation ? 'Distances from your live position' : `Anchored around ${refLabel}`} · {isLaunchCity ? 'world guide distances' : 'anchored anywhere · stories travel with you'} · always on-device
