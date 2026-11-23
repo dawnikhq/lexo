@@ -347,7 +347,7 @@ export default function NavMode() {
           <div>
             <p className="font-display text-[19px] font-bold text-honey">Your browser won’t render the map (WebGL off).</p>
             <p className="mx-auto mt-2 max-w-[44ch] text-[12px] font-semibold text-honey/75">Lexo needs WebGL for the navigation view. Everything else still works — you can hand off to Google Maps instead.</p>
-            <a href={`https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}&travelmode=driving`} target="_blank" rel="noopener noreferrer" className="tap mt-4 inline-block rounded-2xl bg-tangerine px-6 py-3.5 font-display text-[14px] font-bold text-sage-950">Open in Google Maps →</a>
+            <a href={`https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}&travelmode=driving`} target="_blank" rel="noopener noreferrer" className="tap mt-4 inline-block rounded-2xl bg-tangerine px-6 py-3.5 font-display text-[14px] font-bold text-honey">Open in Google Maps →</a>
           </div>
         </div>
       )}
@@ -379,7 +379,7 @@ export default function NavMode() {
         <button onClick={closeNav} aria-label="Minimise map" title="Back to app" className="tap grid h-12 w-12 place-items-center rounded-full bg-cream/95 text-sage-900 shadow-lg backdrop-blur">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
         </button>
-        <button onClick={() => setVoiceOn(!voiceOn)} aria-pressed={voiceOn} aria-label={voiceOn ? 'Mute Lexo' : 'Unmute Lexo'} className={`tap grid h-12 w-12 place-items-center rounded-full shadow-lg backdrop-blur ${voiceOn ? 'bg-tangerine text-sage-950' : 'bg-cream/95 text-sage-900'}`}>
+        <button onClick={() => setVoiceOn(!voiceOn)} aria-pressed={voiceOn} aria-label={voiceOn ? 'Mute Lexo' : 'Unmute Lexo'} className={`tap grid h-12 w-12 place-items-center rounded-full shadow-lg backdrop-blur ${voiceOn ? 'bg-tangerine text-honey' : 'bg-cream/95 text-honey'}`}>
           {voiceOn
             ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></svg>
             : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="m22 9-6 6M16 9l6 6" /></svg>}
@@ -425,7 +425,7 @@ export default function NavMode() {
           <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
             <div className="h-full rounded-full bg-tangerine transition-[width] duration-500" style={{ width: `${Math.round((stats?.progress ?? 0) * 100)}%` }} />
           </div>
-          <button onClick={endTrip} className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-tangerine py-3.5 font-display text-[15px] font-bold text-sage-950">
+          <button onClick={endTrip} className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-tangerine py-3.5 font-display text-[15px] font-bold text-honey">
             <Mascot mood="happy" size={20} /> End trip
           </button>
         </div>

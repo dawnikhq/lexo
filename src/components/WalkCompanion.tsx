@@ -67,7 +67,7 @@ export default function WalkCompanion() {
               ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /></svg>
               : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" /><path d="m22 9-6 6M16 9l6 6" /></svg>}
           </button>
-          <button onClick={endWalk} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-sage-950">End</button>
+          <button onClick={endWalk} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-honey">End</button>
         </div>
       </div>
 

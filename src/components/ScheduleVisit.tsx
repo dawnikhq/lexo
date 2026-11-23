@@ -89,7 +89,7 @@ export default function ScheduleVisit({ placeId, compact = false }: { placeId: s
             <button
               onClick={() => { const t = new Date(custom).getTime(); if (!Number.isNaN(t)) pick(t); }}
               disabled={!custom}
-              className="tap shrink-0 rounded-xl bg-tangerine px-4 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-sage-950 disabled:opacity-40"
+              className="tap shrink-0 rounded-xl bg-tangerine px-4 py-2 text-[10.5px] font-extrabold uppercase tracking-wider text-honey disabled:opacity-40"
             >
               Set
             </button>

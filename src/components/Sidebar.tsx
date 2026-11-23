@@ -44,7 +44,7 @@ export default function Sidebar() {
       <div className="mt-6 px-5">
         <button
           onClick={() => openChat(null)}
-          className="tap flex w-full items-center gap-2.5 rounded-2xl bg-tangerine px-4 py-3 text-[13px] font-extrabold text-sage-950 shadow-[0_10px_24px_-10px_rgba(226,112,58,0.7)] transition-colors hover:bg-apricot"
+          className="tap flex w-full items-center gap-2.5 rounded-2xl bg-tangerine px-4 py-3 text-[13px] font-extrabold text-honey shadow-[0_10px_24px_-10px_rgba(35,61,50,0.7)] transition-colors hover:bg-tangerine-deep"
         >
           <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 6 8.38 8.38 0 0 1-3.8-.9L3 21l1.6-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 6-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />

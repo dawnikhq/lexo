@@ -228,7 +228,7 @@ export default function Onboarding() {
                 <input type="email" value={account.email} onChange={(e) => setAccount({ ...account, email: e.target.value })} placeholder="Email" autoComplete="email" aria-label="Email" required className="h-12 w-full rounded-2xl border-2 border-ink/10 bg-white px-4 text-[13px] font-semibold outline-none focus:border-sage-600" />
                 <input type="password" value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} placeholder={account.mode === 'signup' ? '6+ character password' : 'Password'} autoComplete={account.mode === 'signup' ? 'new-password' : 'current-password'} aria-label="Password" required className="h-12 w-full rounded-2xl border-2 border-ink/10 bg-white px-4 text-[13px] font-semibold outline-none focus:border-sage-600" />
                 {error && <p role="alert" className="rounded-2xl bg-tangerine/15 px-4 py-2.5 text-[11.5px] font-bold leading-snug text-tangerine-deep">{error}</p>}
-                <button type="submit" disabled={!ready} className="tap h-12 w-full rounded-2xl bg-tangerine text-[12px] font-extrabold uppercase tracking-[0.16em] text-sage-950 transition-opacity enabled:hover:bg-apricot disabled:opacity-40">{account.mode === 'signup' ? 'Create my account' : 'Sign in'}</button>
+                <button type="submit" disabled={!ready} className="tap h-12 w-full rounded-2xl bg-tangerine text-[12px] font-extrabold uppercase tracking-[0.16em] text-honey transition-opacity enabled:hover:bg-tangerine-deep disabled:opacity-40">{account.mode === 'signup' ? 'Create my account' : 'Sign in'}</button>
                 <p className="text-center text-[10px] font-semibold text-ink-soft/80">{authConfigured ? 'Secured with your Lexo account.' : 'Preview build: the account lives only in this browser — nothing is transmitted.'}</p>
               </form>
             )}
@@ -379,7 +379,7 @@ export default function Onboarding() {
               {draft.company.length > 0 && <RevealRow label="Usually exploring">{draft.company.map(companyLabel).join(' · ')}</RevealRow>}
               {draft.note.trim() && <RevealRow label="In your own words">“{draft.note.trim()}”</RevealRow>}
             </div>
-            <button onClick={() => go('entering')} className="tap mt-6 inline-flex items-center gap-3 rounded-full bg-tangerine py-4 pl-8 pr-5 font-display text-lg font-black text-sage-950 shadow-[0_16px_40px_-14px_rgba(226,112,58,.75)] hover:bg-apricot">That sounds about right<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-950/15"><Arrow dark /></span></button>
+            <button onClick={() => go('entering')} className="tap mt-6 inline-flex items-center gap-3 rounded-full bg-tangerine py-4 pl-8 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(35,61,50,.75)] hover:bg-tangerine-deep">That sounds about right<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-950/15"><Arrow dark /></span></button>
           </div>
         </div>
       </Screen>

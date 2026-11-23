@@ -184,7 +184,7 @@ export default function Profile() {
                         </p>
                       </div>
                       {past ? (
-                        <button onClick={() => app.openOverlay({ kind: 'fieldnote', placeId: place.id })} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9px] font-extrabold uppercase tracking-wider text-sage-950">Leave a note?</button>
+                        <button onClick={() => app.openOverlay({ kind: 'fieldnote', placeId: place.id })} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9px] font-extrabold uppercase tracking-wider text-honey">Leave a note?</button>
                       ) : (
                         <button onClick={() => setScheduledVisits(removeScheduled(v.id))} aria-label={`Cancel visit to ${place.name}`} className="tap shrink-0 rounded-xl border border-ink/15 px-3 py-2 text-[9px] font-extrabold uppercase tracking-wider text-ink-soft">Cancel</button>
                       )}
@@ -255,7 +255,7 @@ export default function Profile() {
                     <input type="email" value={authForm.email} onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })} placeholder="Email" autoComplete="email" required className="w-full rounded-xl border-2 border-ink/10 bg-paper px-3.5 py-2.5 text-[13px] font-semibold focus:border-sage-600" />
                     <input type="password" value={authForm.password} onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })} placeholder={authView === 'signup' ? '6+ character password' : 'Password'} autoComplete={authView === 'signup' ? 'new-password' : 'current-password'} required className="w-full rounded-xl border-2 border-ink/10 bg-paper px-3.5 py-2.5 text-[13px] font-semibold focus:border-sage-600" />
                     {authError && <p className="rounded-xl bg-tangerine/15 px-3 py-2 text-[10.5px] font-bold text-tangerine-deep">{authError}</p>}
-                    <button type="submit" disabled={authBusy} className="tap w-full rounded-xl bg-tangerine py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] text-sage-950 disabled:opacity-50">{authBusy ? 'One moment…' : authView === 'signup' ? 'Create account' : 'Sign in'}</button>
+                    <button type="submit" disabled={authBusy} className="tap w-full rounded-xl bg-tangerine py-3 text-[12px] font-extrabold uppercase tracking-[0.16em] text-honey disabled:opacity-50">{authBusy ? 'One moment…' : authView === 'signup' ? 'Create account' : 'Sign in'}</button>
                     <button type="button" onClick={async () => {
                       setAuthError(null);
                       if (!authConfigured) { setAuthError('This build hasn’t connected an account service yet — email above works locally for now.'); return; }
@@ -312,7 +312,7 @@ export default function Profile() {
               {confirmReset ? (
                 <div className="flex items-center gap-2">
                   <p className="flex-1 text-[11px] font-bold text-tangerine-deep">Forget everything I’ve learned and start onboarding again?</p>
-                  <button onClick={() => { resetPersonalization(); setConfirmReset(false); toast('Fresh start — ask me anything again', '🌱'); }} className="tap rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-950">Yes</button>
+                  <button onClick={() => { resetPersonalization(); setConfirmReset(false); toast('Fresh start — ask me anything again', '🌱'); }} className="tap rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-honey">Yes</button>
                   <button onClick={() => setConfirmReset(false)} className="tap rounded-xl border border-ink/15 px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-ink-soft">No</button>
                 </div>
               ) : (

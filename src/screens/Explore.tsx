@@ -140,7 +140,7 @@ export default function Explore() {
             </button>
           ))}
           {activeIntent && (
-            <button onClick={() => setIntent(null)} className="tap shrink-0 whitespace-nowrap rounded-full bg-tangerine px-3.5 py-2 text-[11px] font-extrabold text-sage-950">
+            <button onClick={() => setIntent(null)} className="tap shrink-0 whitespace-nowrap rounded-full bg-tangerine px-3.5 py-2 text-[11px] font-extrabold text-honey">
               {activeIntent.icon} {activeIntent.label} ✕
             </button>
           )}

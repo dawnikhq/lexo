@@ -56,7 +56,7 @@ export default function MiniRouteMap({ from, to, destName, stopIds }: { from: La
     <div className="relative mt-3 overflow-hidden rounded-2xl border border-ink/12 card-shadow">
       <div ref={containerRef} className="h-[150px] w-full bg-[#E8EDDF]" aria-label={`Route preview to ${destName}`} role="img" />
       <div className="pointer-events-none absolute bottom-1.5 left-2 rounded-full bg-sage-950/70 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-honey/90 backdrop-blur">Route preview · © OpenStreetMap</div>
-      {failed && <div className="pointer-events-none absolute bottom-1.5 right-2 rounded-full bg-tangerine px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-sage-950">Offline route</div>}
+      {failed && <div className="pointer-events-none absolute bottom-1.5 right-2 rounded-full bg-tangerine px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-honey">Offline route</div>}
     </div>
   );
 }

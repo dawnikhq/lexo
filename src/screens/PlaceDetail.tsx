@@ -214,7 +214,7 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button onClick={() => app.openOverlay({ kind: 'journey', destId: place.id })} className="tap rounded-2xl bg-tangerine px-3 py-3.5 font-display text-[13px] font-bold text-sage-950">Let’s go</button>
+              <button onClick={() => app.openOverlay({ kind: 'journey', destId: place.id })} className="tap rounded-2xl bg-tangerine px-3 py-3.5 font-display text-[13px] font-bold text-honey">Let’s go</button>
               <ScheduleVisit placeId={place.id} compact />
               <button onClick={() => app.openChat(place.id)} className="tap rounded-2xl border-2 border-sage-800 px-3 py-3.5 font-display text-[12px] font-bold text-sage-900">Tell me more</button>
               <button onClick={share} className="tap rounded-2xl border-2 border-ink/15 px-3 py-3.5 font-display text-[12px] font-bold text-ink-soft">Share</button>

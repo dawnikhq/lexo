@@ -256,7 +256,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                     </div>
                   ))}
                 </div>
-                <div className="mt-auto rounded-xl bg-tangerine px-2 py-1.5 text-center text-[6.5px] font-extrabold uppercase tracking-[0.16em] text-sage-950">Ask Lexo anything</div>
+                <div className="mt-auto rounded-xl bg-tangerine px-2 py-1.5 text-center text-[6.5px] font-extrabold uppercase tracking-[0.16em] text-honey">Ask Lexo anything</div>
               </div>
               {/* Workspace — frame 03 on a desk */}
               <div className="overflow-hidden p-3 sm:p-4">
@@ -354,7 +354,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
                 <li key={line.slice(0, 24)} className="flex gap-2"><span aria-hidden className="mt-0.5 text-tangerine-deep">◆</span><span>{line.replace(/^✓\s*/, '')}</span></li>
               ))}
             </ul>
-            <button onClick={() => go('signup')} className="tap mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-tangerine px-7 text-[12px] font-extrabold uppercase tracking-[0.16em] text-sage-950 shadow-[0_12px_28px_-10px_rgba(226,112,58,0.8)] transition-transform hover:-translate-y-0.5">
+            <button onClick={() => go('signup')} className="tap mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-tangerine px-7 text-[12px] font-extrabold uppercase tracking-[0.16em] text-honey shadow-[0_12px_28px_-10px_rgba(35,61,50,0.8)] transition-transform hover:-translate-y-0.5">
               Start exploring
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
             </button>

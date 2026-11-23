@@ -219,7 +219,7 @@ export default function MapScreen() {
             onClick={() => setSavedOnly((v) => !v)}
             aria-pressed={savedOnly}
             className={`tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold ${
-              savedOnly ? 'bg-tangerine text-sage-950' : 'border border-ink/10 bg-cream text-sage-900'
+              savedOnly ? 'bg-tangerine text-honey' : 'border border-ink/10 bg-cream text-honey'
             }`}
           >
             🔖 Saved only
@@ -248,7 +248,7 @@ export default function MapScreen() {
           <div className="absolute left-4 top-14 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
             <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">The world guide, one tap away</p>
             <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked pins are ten places on seven continents.</p>
-            <button onClick={() => setShowGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-950">Show all hand-checked pins</button>
+            <button onClick={() => setShowGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-honey">Show all hand-checked pins</button>
           </div>
         )}
         {activeTrip && tripDest && (
@@ -264,7 +264,7 @@ export default function MapScreen() {
             onClick={walkMode ? endWalk : startWalk}
             aria-pressed={walkMode}
             aria-label={walkMode ? 'End walking mode' : 'Start walking mode'}
-            className={`tap absolute bottom-24 right-3 z-[550] flex flex-col items-center gap-1 rounded-2xl border px-3 py-2.5 shadow-xl backdrop-blur ${walkMode ? 'border-tangerine/70 bg-tangerine text-sage-950' : 'border-ink/12 bg-cream/95 text-sage-900'}`}
+            className={`tap absolute bottom-24 right-3 z-[550] flex flex-col items-center gap-1 rounded-2xl border px-3 py-2.5 shadow-xl backdrop-blur ${walkMode ? 'border-tangerine/70 bg-tangerine text-honey' : 'border-ink/12 bg-cream/95 text-honey'}`}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="13" cy="4.5" r="1.5" fill="currentColor" stroke="none" /><path d="M13.5 8 10 20M10 11l-3 3M13.5 8l3 2.5 2.5.5M10 11l4.5-.5L17 14" /></svg>
             <span className="text-[8px] font-extrabold uppercase tracking-[0.18em]">{walkMode ? 'End walk' : 'Walk'}</span>

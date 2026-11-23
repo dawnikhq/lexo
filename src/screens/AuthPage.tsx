@@ -210,7 +210,7 @@ export default function AuthPage({ view, onViewChange, onClose, onSuccess }: {
             <button
               type="submit"
               disabled={busy}
-              className="tap h-12 w-full rounded-2xl bg-tangerine text-[13px] font-extrabold uppercase tracking-[0.16em] text-sage-950 shadow-[0_12px_26px_-10px_rgba(226,112,58,0.8)] transition-all hover:bg-apricot disabled:opacity-60"
+              className="tap h-12 w-full rounded-2xl bg-tangerine text-[13px] font-extrabold uppercase tracking-[0.16em] text-honey shadow-[0_12px_26px_-10px_rgba(35,61,50,0.8)] transition-all hover:bg-tangerine-deep disabled:opacity-60"
             >
               {busy ? 'One moment…' : view === 'signup' ? 'Create account' : 'Sign in'}
             </button>

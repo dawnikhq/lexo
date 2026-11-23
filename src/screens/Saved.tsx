@@ -116,7 +116,7 @@ export default function Saved() {
                 aria-label="New collection name"
                 className="w-full rounded-2xl border-2 border-ink/10 bg-cream px-4 py-3 text-[13px] font-semibold text-sage-900 placeholder:text-ink/35 focus:border-sage-600"
               />
-              <button type="submit" className="tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tangerine text-sage-950" aria-label="Create collection">
+              <button type="submit" className="tap grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-tangerine text-honey" aria-label="Create collection">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
               </button>
             </form>

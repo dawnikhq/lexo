@@ -5,10 +5,9 @@ import { nearestCuratedPlace } from '../lib/globalLocation';
 import { rankPlaces, experienceSections } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
 import { getPlaceIntro } from '../lib/ai';
-import { recordVisit, dismissPlace, loadHistory, loadNotes } from '../lib/storage';
+import { recordVisit, dismissPlace, loadHistory } from '../lib/storage';
 import PlaceCard from '../components/PlaceCard';
 import LocationSheet from '../components/LocationSheet';
-import InferenceTag from '../components/InferenceTag';
 import Mascot from '../components/Mascot';
 import { isFirebaseConfigured } from '../lib/firebase';
 import type { AiSource, Place } from '../types';
@@ -53,12 +52,13 @@ export default function Home() {
   const sections = useMemo(() => experienceSections(profile, prefs, refPoint), [profile, prefs, refPoint]);
   const adventures = useMemo(() => PLACES.filter((p) => p.adventure).map((p) => ({ place: p, km: haversineKm(refPoint, p) })), [refPoint]);
   const recent = useMemo(() => loadHistory().slice(0, 8).map((h) => PLACE_MAP[h.id]).filter(Boolean), []);
-  const stats = useMemo(
-    () => ({ journeys: new Set(loadHistory().map((h) => h.id)).size, saved: app.saved.length, notes: loadNotes().length }),
-    // Stats are a mount-time snapshot — good enough and honest.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const heroInterest = (() => {
+    const raw = (profile.attention?.[0] ?? 'curiosity').replace(/[-_]/g, ' ');
+    return raw.length > 22 ? 'curiosity' : raw;
+  })();
+  const savedHero = hero ? app.isSaved(hero.id) : false;
+  const { toggleSave } = app;
+
   const initials = profile.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || 'L';
   const firstName = profile.name.trim().split(/\s+/)[0] || 'Explorer';
 
@@ -122,56 +122,11 @@ export default function Home() {
             A little outside.<br />A little unexpected.
           </h1>
 
-          {/* Uber-style search bar */}
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              onClick={() => app.goTab('explore')}
-              className="tap flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border border-ink/10 bg-cream px-4 text-left card-shadow transition-colors hover:border-tangerine/50"
-              aria-label="Search curated places"
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink-soft"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
-              <span className="truncate text-[12.5px] font-bold text-ink-soft/80">Search gems, stories, places…</span>
-            </button>
-          </div>
         </div>
       </header>
 
       {/* ── Scrollable content ── */}
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6 md:mx-auto md:w-full md:max-w-6xl">
-
-        {/* ── Your world so far — black stats card + the tangerine “book a ride” CTA ── */}
-        <section className="mt-3 px-4 md:px-6">
-          <div className="grid grid-cols-3 rounded-[28px] bg-ink px-2 py-4 text-center text-honey card-shadow-lg">
-            {[
-              { n: stats.journeys, label: 'Places explored', hot: false },
-              { n: stats.saved, label: 'Saved for later', hot: false },
-              { n: stats.notes, label: 'Field notes kept', hot: true },
-            ].map((s, i) => (
-              <div key={s.label} className={`px-2 ${i > 0 ? 'border-l border-honey/15' : ''}`}>
-                <p className={`font-display text-[30px] font-black leading-none sm:text-4xl ${s.hot ? 'text-apricot-soft' : 'text-honey'}`}>{s.n}</p>
-                <p className="mt-1.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-honey/55">{s.label}</p>
-              </div>
-            ))}
-          </div>
-          <button
-            onClick={() => {
-              app.setChatSeed('Help me plan my next outing anywhere on Earth — pick somewhere that fits my taste.');
-              app.openChat(null);
-            }}
-            className="tap mt-2 flex w-full items-center justify-between gap-3 rounded-2xl bg-tangerine px-4 py-3 text-left shadow-[0_14px_30px_-12px_rgba(226,112,58,0.85)] transition-transform hover:-translate-y-0.5"
-          >
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-950 text-[19px]" aria-hidden>🧭</span>
-              <span className="min-w-0">
-                <span className="block text-[13px] font-black leading-tight text-sage-950">Plan my next outing</span>
-                <span className="block truncate text-[8.5px] font-extrabold uppercase tracking-[0.18em] text-sage-950/70">Tell me the vibe — I’ll pick the place</span>
-              </span>
-            </span>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sage-950 text-honey" aria-hidden>
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
-            </span>
-          </button>
-        </section>
 
         {/* ── Global anchor — honest “not curated here yet” state ── */}
         {!isLaunchCity && (
@@ -190,7 +145,7 @@ export default function Home() {
                   You’ve anchored Lexo around <span className="text-apricot-soft">{refLabel}</span>. The hand-checked guide is ten places on seven continents — so rather than invent “local secrets” I haven’t stood in front of, the map, weather, voice and planning all work right here, and the world guide is one tap away.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button onClick={() => { const n = nearestCuratedPlace(refPoint); app.setPrefs({ ...prefs, locationUsed: 'search', location: { id: n.place.id, label: `${n.place.name} (hand-checked)`, country: n.place.area, lat: n.place.lat, lng: n.place.lng, source: 'search' } }); }} className="tap rounded-2xl bg-tangerine px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-sage-950 hover:bg-apricot">Anchor to the nearest hand-checked place</button>
+                  <button onClick={() => { const n = nearestCuratedPlace(refPoint); app.setPrefs({ ...prefs, locationUsed: 'search', location: { id: n.place.id, label: `${n.place.name} (hand-checked)`, country: n.place.area, lat: n.place.lat, lng: n.place.lng, source: 'search' } }); }} className="tap rounded-2xl bg-tangerine px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey hover:bg-tangerine-deep">Anchor to the nearest hand-checked place</button>
                   <button onClick={() => { app.setChatSeed(`I'm anchored around ${refLabel}. Tell me honestly what you can help with there, and what the world guide covers.`); app.openChat(null); }} className="tap rounded-2xl border border-honey/25 bg-sage-800 px-4 py-3 text-[11px] font-extrabold uppercase tracking-[0.14em] text-honey hover:bg-sage-700">Ask Lexo what works here</button>
                 </div>
                 <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-honey/45">No invented coverage · the world guide is always real</p>
@@ -203,24 +158,34 @@ export default function Home() {
         {isLaunchCity && hero && (
           <section className="mt-2 px-4 md:px-6">
             <p className="px-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft">Something caught my attention</p>
-            {/* Figma “Today’s discovery” card — white, 24px radius, art on top, facts below */}
-            <div className="relative mt-2 overflow-hidden rounded-[24px] bg-cream text-left card-shadow-lg">
+            {/* Figma frame 03 — white card, art on top, facts below */}
+            <div className="relative mt-2 overflow-hidden rounded-[24px] bg-cream card-shadow-lg">
               <button onClick={() => openPlace(hero)} className="block w-full text-left" aria-label={`Open ${hero.name}`}>
-                <div className="relative h-48 w-full md:h-64">
+                <div className="relative h-52 w-full md:h-64">
                   <img src={hero.image} alt={hero.imageAlt} loading="lazy" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+                  <span className="absolute left-3 top-3 rounded-full bg-paper/95 px-3.5 py-2 text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink shadow-sm backdrop-blur">
+                    Picked for your {heroInterest}
+                  </span>
                 </div>
               </button>
-              <div className="p-4">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-figma-sage px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-ink">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" stroke="var(--color-azure)" strokeWidth="2.1" strokeLinejoin="round" /><circle cx="12" cy="10" r="2.2" fill="var(--color-azure)" /></svg>
-                    {formatDistance(hero.km)} away
-                  </span>
-                  {intro && <InferenceTag source={intro.source} />}
+              <button
+                onClick={() => toggleSave(hero.id)}
+                aria-pressed={savedHero}
+                aria-label={savedHero ? 'Saved — tap to unsave' : 'Save for later'}
+                className="tap absolute right-3 top-[10.5rem] z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper text-ink shadow-md transition-transform hover:scale-105 md:top-[13.5rem]"
+              >
+                <svg width="19" height="19" viewBox="0 0 24 24" fill={savedHero ? 'var(--color-ink)' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
+              </button>
+              <button onClick={() => openPlace(hero)} className="block w-full p-4 text-left">
+                <h1 className="font-display text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">{hero.name}</h1>
+                <p className="mt-0.5 text-[12px] font-medium text-ink-soft">{hero.area}</p>
+                <p className="mt-2 line-clamp-2 text-[12.5px] font-semibold leading-snug text-sage-900">{intro?.text ?? hero.shortIntro}</p>
+                <div className="mt-2.5 flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-soft">{formatDistance(hero.km)} away</span>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="text-ink" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
                 </div>
-                <h1 className="mt-2 font-display text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink">{hero.name}</h1>
-              </div>
+              </button>
             </div>
 
             {/* Lexo's take + actions */}
@@ -247,7 +212,7 @@ export default function Home() {
         <div className="mt-6">
           <div className="flex items-end justify-between px-5">
             <h2 className="font-display text-[20px] font-extrabold tracking-[-0.02em] text-ink">Around your world</h2>
-            <button onClick={() => app.goTab('explore')} className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-tangerine-deep">See all →</button>
+            <button onClick={() => app.goTab('explore')} className="text-[11px] font-semibold text-ink-soft">See all</button>
           </div>
           {sections.map((section) => (
             <section key={section.key} className="mt-3">

@@ -67,7 +67,7 @@ export default function TripBanner() {
 
   if (arrived) {
     return (
-      <div className="relative z-20 flex shrink-0 items-center gap-3 border-b border-apricot/40 bg-tangerine px-4 py-2.5 text-sage-950">
+      <div className="relative z-20 flex shrink-0 items-center gap-3 border-b border-apricot/40 bg-tangerine px-4 py-2.5 text-honey">
         <span aria-hidden className="text-xl">📍</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[12px] font-extrabold leading-tight">You’ve arrived — {dest.name}</p>
@@ -96,10 +96,10 @@ export default function TripBanner() {
         </button>
         <button onClick={openCopilot} aria-label="Open Lexo co-pilot" className="tap relative shrink-0 rounded-xl border border-apricot-soft/50 bg-sage-800 px-2.5 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-apricot-soft">
           Co-pilot
-          {unreadCopilot > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-tangerine text-[9px] font-black text-sage-950">{unreadCopilot}</span>}
+          {unreadCopilot > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-tangerine text-[9px] font-black text-honey">{unreadCopilot}</span>}
         </button>
         <button onClick={() => openChat(null)} aria-label="Ask Lexo while driving" className="tap shrink-0 rounded-xl border border-honey/25 px-2.5 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-honey">Ask</button>
-        <button onClick={() => { endTrip(); toast('Trip ended — safe travels.', '👋'); }} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-sage-950">End</button>
+        <button onClick={() => { endTrip(); toast('Trip ended — safe travels.', '👋'); }} className="tap shrink-0 rounded-xl bg-tangerine px-3 py-2 text-[9.5px] font-extrabold uppercase tracking-wider text-honey">End</button>
       </div>
       {/* Progress */}
       <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-honey/15" role="progressbar" aria-valuenow={progress != null ? Math.round(progress * 100) : undefined} aria-valuemin={0} aria-valuemax={100} aria-label="Trip progress">

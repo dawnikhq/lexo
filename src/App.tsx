@@ -79,7 +79,7 @@ function Shell() {
 
       <div className="app-main">
         {!online && isFirebaseConfigured && (
-          <div className="z-20 flex shrink-0 items-center justify-center gap-2 bg-tangerine px-4 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-sage-950">
+          <div className="z-20 flex shrink-0 items-center justify-center gap-2 bg-tangerine px-4 py-1 text-[9px] font-extrabold uppercase tracking-[0.18em] text-honey">
             You’re offline — Lexo still works 🔒
           </div>
         )}
@@ -142,7 +142,7 @@ function Shell() {
           <button
             onClick={() => openChat(null)}
             aria-label="Talk to Lexo"
-            className="tap absolute bottom-[86px] right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-tangerine text-sage-950 shadow-[0_14px_32px_-8px_rgba(226,112,58,0.7)] md:bottom-7 md:right-7"
+            className="tap absolute bottom-[86px] right-4 z-30 grid h-14 w-14 place-items-center rounded-full bg-tangerine text-honey shadow-[0_14px_32px_-8px_rgba(35,61,50,0.7)] md:bottom-7 md:right-7"
           >
           <span aria-hidden className="ping-ring absolute inline-flex h-full w-full rounded-full bg-tangerine/60" />
           <svg aria-hidden viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="relative">

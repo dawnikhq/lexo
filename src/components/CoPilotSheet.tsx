@@ -144,7 +144,7 @@ export default function CoPilotSheet() {
           {QUICK_ASKS.map((q) => (
             <button key={q} onClick={() => { setChatSeed(q); openChat(activeTrip.destId); }} className="tap shrink-0 whitespace-nowrap rounded-full border border-sage-300 bg-paper px-3 py-2 text-[10.5px] font-bold text-sage-800">{q}</button>
           ))}
-          <button onClick={() => { endTrip(); }} className="tap shrink-0 rounded-full bg-tangerine px-3 py-2 text-[10.5px] font-extrabold text-sage-950">End trip</button>
+          <button onClick={() => { endTrip(); }} className="tap shrink-0 rounded-full bg-tangerine px-3 py-2 text-[10.5px] font-extrabold text-honey">End trip</button>
         </div>
       </div>
     </div>
