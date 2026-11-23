@@ -14,7 +14,6 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
-const kindRank: Record<string, number> = { attraction: 0, museum: 1, viewpoint: 2, historic: 3, natural: 4, park: 5, artwork: 6 };
 const haversine = (lat1: number, lng1: number, lat2: number, lng2: number) => {
   const R = 6371, rad = (d: number) => (d * Math.PI) / 180;
   const dLat = rad(lat2 - lat1), dLng = rad(lng2 - lng1);
