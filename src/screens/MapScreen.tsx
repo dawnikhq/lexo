@@ -6,7 +6,8 @@ import { CATEGORY_META, PLACE_MAP } from '../data/places';
 import { nearestCuratedPlace } from '../lib/globalLocation';
 import { getOsrmRoute } from '../lib/route';
 import { rankPlaces } from '../lib/discovery';
-import { haversineKm, formatDistance } from '../lib/geo';
+import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
+import { EXPERIENCE_META } from '../data/places';
 import WalkCompanion from '../components/WalkCompanion';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import type { PlaceCategory } from '../types';
@@ -24,6 +25,8 @@ export default function MapScreen() {
   const [liveState, setLiveState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showMoreCats, setShowMoreCats] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const launchRef = useMemo(() => { const n = nearestCuratedPlace(refPoint); return { lat: n.place.lat, lng: n.place.lng }; }, [refPoint]);
   const guideRef = isLaunchCity || showGuide ? (isLaunchCity ? refPoint : launchRef) : refPoint;
@@ -82,45 +85,19 @@ export default function MapScreen() {
     const layer = markersLayer.current;
     if (!map || !layer) return;
     layer.clearLayers();
-    visible.forEach((p) => {
-      const saved = isSaved(p.id);
+    visible.forEach((p, i) => {
+      const rank = i + 1;
       const icon = L.divIcon({
-        className: `lexo-marker ${saved ? 'lexo-marker-saved' : ''}`,
-        html: `<div class="lexo-marker-pin"><span>${CATEGORY_META[p.categories[0]].icon}</span></div>`,
-        iconSize: [38, 38],
-        iconAnchor: [10, 34],
-        popupAnchor: [6, -30],
+        className: 'lexo-rank-marker',
+        html: `<div class="lexo-rank-pin${rank === 1 ? ' lexo-rank-pin-first' : ''}">${rank}</div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
       });
-      const km = haversineKm(guideRef, p);
-      L.marker([p.lat, p.lng], { icon, title: p.name })
+      L.marker([p.lat, p.lng], { icon, title: p.name, riseOnHover: true })
         .addTo(layer)
-        .bindPopup(
-          `<div style="min-width:180px">
-             <p style="font-weight:800;font-size:13px;margin:0">${p.name}</p>
-             <p style="font-size:10px;opacity:.65;margin:2px 0 6px;text-transform:uppercase;letter-spacing:.12em;font-weight:700">${formatDistance(km)} away · ${p.area}</p>
-             <div style="display:flex;gap:6px">
-               <button data-place="${p.id}" class="lexo-open-place" style="background:#233D32;color:#F9F9F2;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">OPEN →</button>
-               <button data-place="${p.id}" class="lexo-open-route" style="background:#1A73E8;color:#FFFDF6;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">ROUTE →</button>
-             </div>
-           </div>`,
-          { className: 'lexo-popup' },
-        );
+        .on('click', () => setSelectedId(p.id));
     });
   }, [visible, guideRef, isSaved]);
-
-  // Delegate clicks on popup "OPEN →" buttons
-  useEffect(() => {
-    const el = mapRef.current;
-    if (!el) return;
-    const handler = (e: MouseEvent) => {
-      const routeBtn = (e.target as HTMLElement).closest<HTMLElement>('.lexo-open-route');
-      if (routeBtn?.dataset.place) app.openOverlay({ kind: 'journey', destId: routeBtn.dataset.place });
-      const btn = (e.target as HTMLElement).closest<HTMLElement>('.lexo-open-place');
-      if (btn?.dataset.place) app.openOverlay({ kind: 'place', id: btn.dataset.place });
-    };
-    el.addEventListener('click', handler);
-    return () => el.removeEventListener('click', handler);
-  }, [app]);
 
   useEffect(() => {
     leafletMap.current?.flyTo([refPoint.lat, refPoint.lng], leafletMap.current.getZoom(), { duration: 0.8 });
@@ -196,82 +173,96 @@ export default function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLive, refPoint.lat, refPoint.lng]);
 
-  const cats: Array<PlaceCategory | 'all'> = ['all', 'nature', 'beaches', 'culture', 'history', 'scenic', 'recreation'];
+  const MORE_CATS: PlaceCategory[] = ['beaches', 'culture', 'history', 'scenic', 'recreation'];
+  const selected = (selectedId && PLACE_MAP[selectedId] && visible.some((p) => p.id === selectedId) ? PLACE_MAP[selectedId] : visible[0]) ?? null;
+  const selectedKm = selected ? haversineKm(guideRef, selected) : 0;
+  const cityShort = refLabel.split(',')[0];
 
   return (
-    <div className="flex h-full flex-col bg-paper">
-      <header className="shrink-0 px-5 pb-2 pt-5">
-        <h1 className="font-display text-[28px] font-bold leading-none text-sage-900">The lay of the land</h1>
-        <p className="mt-1 text-[11.5px] font-semibold text-ink-soft">{isLaunchCity ? 'Every pin is pinned for a reason. Tap one.' : `Anchored around ${refLabel} — hand-checked pins, always real.`}</p>
-        <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
-          {cats.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCategory(c)}
-              className={`tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold ${
-                category === c ? 'bg-sage-800 text-honey' : 'border border-ink/10 bg-cream text-sage-900'
-              }`}
-            >
-              {c === 'all' ? 'All' : `${CATEGORY_META[c].icon} ${CATEGORY_META[c].label}`}
-            </button>
-          ))}
-          <button
-            onClick={() => setSavedOnly((v) => !v)}
-            aria-pressed={savedOnly}
-            className={`tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[11px] font-bold ${
-              savedOnly ? 'bg-tangerine text-honey' : 'border border-ink/10 bg-cream text-honey'
-            }`}
-          >
-            🔖 Saved only
+    <div className="relative h-full w-full overflow-hidden bg-parchment">
+      <div ref={mapRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
+
+      {/* Floating search pill — like frame 07 */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] bg-gradient-to-b from-paper/95 via-paper/55 to-transparent px-4 pb-8 pt-4">
+        <div className="mx-auto flex max-w-lg items-center gap-2.5 rounded-2xl border border-ink/8 bg-cream px-4 py-3.5 shadow-md pointer-events-auto">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" aria-hidden className="shrink-0"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
+          <button onClick={() => app.goTab('explore')} className="min-w-0 flex-1 truncate text-left text-[14px] font-medium text-ink" aria-label="Search places — opens Explore">
+            Around {cityShort}
+          </button>
+          <button onClick={() => setShowMoreCats((v) => !v)} aria-label="Filter pins" aria-expanded={showMoreCats} className="tap grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8" /><circle cx="16" cy="8" r="2" /><circle cx="10" cy="16" r="2" /></svg>
           </button>
         </div>
-      </header>
-      <div className="relative min-h-0 flex-1">
-        <div ref={mapRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
-        <div className="pointer-events-none absolute left-4 top-3 z-[500] flex flex-col items-start gap-2">
-          <div className="rounded-2xl border border-white/50 bg-cream/90 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sage-900 shadow backdrop-blur">
-            {showPins ? `${visible.length} pin${visible.length === 1 ? '' : 's'}` : 'Global map'}
+        {/* Filter chips — ink active, surface idle */}
+        <div className="mx-auto mt-2 flex max-w-lg gap-2 overflow-x-auto no-scrollbar pointer-events-auto">
+          <button onClick={() => { setCategory('all'); setSavedOnly(false); }} className={`tap shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${category === 'all' && !savedOnly ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>For you</button>
+          <button onClick={() => setCategory(category === 'nature' ? 'all' : 'nature')} aria-pressed={category === 'nature'} className={`tap shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${category === 'nature' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>Nature</button>
+          <button onClick={() => setSavedOnly((v) => !v)} aria-pressed={savedOnly} className={`tap shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${savedOnly ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>Saved</button>
+          <button onClick={() => setShowLive((v) => !v)} aria-pressed={showLive} className={`tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${showLive ? 'bg-azure text-white' : 'bg-cream/95 text-azure'}`}>
+            {liveState === 'loading' ? <span className="h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" aria-hidden /> : <span aria-hidden>📡</span>}Live radar
+          </button>
+        </div>
+        {showMoreCats && (
+          <div className="mx-auto mt-1.5 flex max-w-lg gap-2 overflow-x-auto no-scrollbar pointer-events-auto">
+            {MORE_CATS.map((c) => (
+              <button key={c} onClick={() => setCategory(category === c ? 'all' : c)} aria-pressed={category === c} className={`tap shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[10.5px] font-semibold shadow-sm ${category === c ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>{CATEGORY_META[c].label}</button>
+            ))}
           </div>
-          <button
-            onClick={() => setShowLive((v) => !v)}
-            aria-pressed={showLive}
-            className={`tap pointer-events-auto flex items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] shadow backdrop-blur transition-colors ${showLive ? 'border-[#1A73E8]/50 bg-[#1A73E8] text-white' : 'border-white/50 bg-cream/90 text-[#1A73E8]'}`}
-          >
-            {liveState === 'loading' ? <span className="h-2.5 w-2.5 animate-spin rounded-full border border-current border-t-transparent" aria-hidden /> : <span aria-hidden>📡</span>}
-            {showLive ? 'Live · on' : 'Live radar'}
-          </button>
-          {showLive && liveState !== 'loading' && (
-            <p className="rounded-xl border border-[#1A73E8]/25 bg-white/90 px-2.5 py-1 text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8] shadow">Live · OpenStreetMap · not hand-checked{liveState === 'empty' ? ' · none tagged nearby' : ''}{liveState === 'error' ? ' · unreachable' : ''}</p>
-          )}
-        </div>
-        {!showPins && (
-          <div className="absolute left-4 top-14 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
+        )}
+        {showLive && liveState !== 'loading' && (
+          <p className="mx-auto mt-1.5 w-fit rounded-xl border border-azure/25 bg-white/90 px-2.5 py-1 text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-azure shadow">Live · OpenStreetMap · not hand-checked{liveState === 'empty' ? ' · none tagged nearby' : ''}{liveState === 'error' ? ' · unreachable' : ''}</p>
+        )}
+      </div>
+
+      {!showPins && (
+          <div className="absolute left-4 top-24 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
             <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">The world guide, one tap away</p>
             <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked pins are ten places on seven continents.</p>
             <button onClick={() => setShowGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-honey">Show all hand-checked pins</button>
           </div>
         )}
         {activeTrip && tripDest && (
-          <button onClick={openNav} className="tap absolute right-4 top-3 z-[500] flex items-center gap-2 rounded-2xl border border-blue-400/60 bg-[#1A73E8] px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#FFFDF6] shadow backdrop-blur">
+          <button onClick={openNav} className="tap absolute right-4 top-24 z-[500] flex items-center gap-2 rounded-2xl border border-blue-400/60 bg-azure px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white shadow backdrop-blur">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none" /></svg>
             Trip to {tripDest.name.split(' ')[0]} →
           </button>
         )}
 
-        {/* Walking companion toggle — foot travel, on the Map tab */}
+        {/* Walking companion toggle — floats above the bottom sheet */}
         {!activeTrip && (
           <button
             onClick={walkMode ? endWalk : startWalk}
             aria-pressed={walkMode}
             aria-label={walkMode ? 'End walking mode' : 'Start walking mode'}
-            className={`tap absolute bottom-24 right-3 z-[550] flex flex-col items-center gap-1 rounded-2xl border px-3 py-2.5 shadow-xl backdrop-blur ${walkMode ? 'border-tangerine/70 bg-tangerine text-honey' : 'border-ink/12 bg-cream/95 text-honey'}`}
+            className={`tap absolute bottom-[16rem] right-3 z-[505] flex flex-col items-center gap-1 rounded-2xl border px-3 py-2.5 shadow-xl backdrop-blur ${walkMode ? 'border-ink/20 bg-ink text-paper' : 'border-ink/12 bg-cream/95 text-ink'}`}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="13" cy="4.5" r="1.5" fill="currentColor" stroke="none" /><path d="M13.5 8 10 20M10 11l-3 3M13.5 8l3 2.5 2.5.5M10 11l4.5-.5L17 14" /></svg>
             <span className="text-[8px] font-extrabold uppercase tracking-[0.18em]">{walkMode ? 'End walk' : 'Walk'}</span>
           </button>
         )}
+
+        {/* Bottom sheet — picked place + handoff, like frame 07 */}
+        {showPins && selected && (
+          <div className="absolute inset-x-0 bottom-0 z-[502] rounded-t-[28px] bg-paper px-4 pb-4 pt-1.5 shadow-[0_-14px_44px_rgba(35,61,50,0.35)]">
+            <div className="mx-auto mb-2.5 h-1.5 w-12 rounded-full bg-ink/15" />
+            <div className="flex items-center gap-3">
+              <img src={selected.image} alt={selected.imageAlt} onError={(e) => { (e.target as HTMLImageElement).src = '/icon.svg'; }} className="h-[74px] w-[74px] shrink-0 rounded-2xl object-cover" />
+              <div className="min-w-0 flex-1">
+                <button onClick={() => app.openOverlay({ kind: 'place', id: selected.id })} className="block text-left font-display text-[17px] font-bold leading-tight tracking-[-0.01em] text-ink">{selected.name}</button>
+                <p className="mt-0.5 text-[12px] font-medium text-ink-soft">{EXPERIENCE_META[selected.experiences[0]].label}</p>
+                <p className="text-[10.5px] font-medium text-ink-soft">{formatDistance(selectedKm)} · {estimateDrive(selectedKm)} drive</p>
+              </div>
+            </div>
+            <div className="my-3 h-px bg-ink/10" />
+            <h2 className="font-display text-[21px] font-bold leading-none tracking-[-0.01em] text-ink">Your journey, your way.</h2>
+            <p className="mt-1 text-[12px] font-medium text-ink-soft">Open your preferred maps app for directions.</p>
+            <button onClick={() => app.openOverlay({ kind: 'journey', destId: selected.id })} className="tap mt-2.5 flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-ink font-display text-[15.5px] font-bold text-paper">
+              Open in Maps
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+            </button>
+          </div>
+        )}
         <WalkCompanion />
-      </div>
     </div>
   );
 }

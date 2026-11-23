@@ -272,3 +272,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   font-size: 14px;
   line-height: 1;
 }
+
+/* ── Aspen rank pins (map) — numbered, ink first, ember after, paper ring ── */
+.lexo-rank-marker { background: transparent; border: none; }
+.lexo-rank-pin {
+  width: 34px; height: 34px; border-radius: 9999px;
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 14px; color: #F9F9F2;
+  background: #EE874C; border: 2.5px solid #F9F9F2;
+  box-shadow: 0 6px 14px -4px rgba(35, 61, 50, 0.5);
+}
+.lexo-rank-pin-first { background: #233D32; }
