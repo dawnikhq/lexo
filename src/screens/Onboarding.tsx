@@ -8,8 +8,6 @@ import type { DiscoveryProfile } from '../types';
 
 type Step =
   | 'welcome'
-  | 'intro'
-  | 'companion'
   | 'account'
   | 'arrived'
   | 'location'
@@ -25,11 +23,10 @@ type Step =
   | 'entering';
 
 const ORDER: Step[] = [
-  'welcome', 'intro', 'companion', 'account', 'arrived', 'location',
+  'welcome', 'account', 'arrived', 'location',
   'attention', 'experiencesWanted', 'placeTypes', 'adventurousness', 'distancePref', 'company', 'needs', 'note', 'reveal', 'entering',
 ];
 
-const QUESTION_STEPS: Step[] = ['attention', 'experiencesWanted', 'placeTypes', 'adventurousness', 'distancePref', 'company', 'needs', 'note', 'reveal'];
 
 const IMG = {
   day: '/onboarding/lexi-day.jpg',
@@ -85,67 +82,56 @@ export default function Onboarding() {
 
   if (step === 'welcome') {
     return (
-      <Screen background={IMG.dayRight} position="62% 18%" overlay="linear-gradient(90deg, rgba(251,247,239,.94) 0%, rgba(251,247,239,.78) 34%, rgba(251,247,239,.12) 62%, rgba(251,247,239,0) 100%)" tone="light">
-        <TopBar right={<button onClick={() => { setAccount((a) => ({ ...a, mode: 'signin' })); setEmailOpen(false); go('account'); }} className="tap rounded-full border border-sage-900/15 bg-paper/80 px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sage-900 backdrop-blur hover:border-tangerine">I already have an account</button>} />
-        <div className="flex min-h-0 flex-1 items-center px-6 py-8 sm:px-10 lg:px-16">
-          <div className="max-w-2xl">
-            <h1 className="font-display text-[44px] font-black leading-[0.98] tracking-tight text-sage-950 sm:text-6xl lg:text-7xl">
-              A more <span className="relative inline-block italic text-tangerine-deep">human<svg aria-hidden viewBox="0 0 160 18" className="absolute -bottom-2 left-0 h-3 w-full text-tangerine"><path d="M4 12c36-8 116-8 152 0" stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none"/></svg></span> way<br />
-              to experience<br />the world.
+      <div className="relative h-full w-full overflow-y-auto no-scrollbar bg-paper">
+        {/* Nav row — frame 01: wordmark left · tagline right */}
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-4 md:px-8">
+          <span className="font-display text-[28px] font-extrabold lowercase leading-none tracking-[-0.035em] text-ink">lexo</span>
+          <span className="text-[7px] font-bold uppercase tracking-[0.3em] text-ink-soft">A companion for the curious</span>
+        </div>
+
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-6 px-5 pb-12 pt-5 md:px-8 lg:grid-cols-2 lg:gap-14 lg:pt-12">
+          {/* Photo — Table Mountain, like the frame */}
+          <div className="relative order-1 lg:order-2">
+            <div className="overflow-hidden rounded-[28px]">
+              <img src="/aspen-table-mountain.jpg" alt="Table Mountain rising above Cape Town at golden hour" className="h-60 w-full object-cover object-[62%_38%] sm:h-72 lg:h-[500px]" />
+            </div>
+            <span className="absolute left-4 top-4 rounded-full bg-paper px-4 py-2 text-[8px] font-bold uppercase tracking-[0.18em] text-ink shadow-sm">A little wonder, everywhere.</span>
+            <div className="absolute -bottom-6 right-4 grid h-24 w-24 place-items-center rounded-full border-4 border-paper bg-apricot-soft lg:h-32 lg:w-32">
+              <Mascot mood="welcome" size={96} className="h-[72px] w-[72px] lg:h-[104px] lg:w-[104px]" />
+            </div>
+          </div>
+
+          {/* Copy — the frame-01 lines, verbatim */}
+          <div className="order-2 lg:order-1">
+            <p className="text-[8.5px] font-bold uppercase tracking-[0.3em] text-ink-soft">The world is closer than you think</p>
+            <h1 className="mt-3 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.03em] text-ink sm:text-6xl lg:text-[64px]">
+              You don’t always<br />need a destination.
             </h1>
-            <div className="mt-7 grid max-w-2xl gap-3 border-t border-sage-900/15 pt-5 text-[12px] font-semibold leading-snug text-sage-900 sm:grid-cols-3 sm:text-[12.5px]">
-              <p>There’s probably something interesting around you that you’ve never noticed.</p>
-              <p>A beautiful place, an unusual landmark, a little piece of history, or somewhere lovely you’d enjoy.</p>
-              <p>Lexo helps you find these things, understand the places around you, and discover experiences worth having.</p>
-            </div>
-            <button onClick={() => { setAccount((a) => ({ ...a, mode: 'signup' })); setEmailOpen(false); next(); }} className="tap mt-8 inline-flex items-center gap-3 rounded-full bg-sage-950 py-4 pl-10 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(26,43,32,.6)] transition-transform hover:-translate-y-0.5">
-              Let’s explore
-              <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-800"><Arrow /></span>
+            <p className="mt-4 max-w-md text-[15px] font-medium leading-snug text-ink-soft">Sometimes, you just need a good reason to go somewhere.</p>
+            <span aria-hidden className="mt-4 block h-1 w-12 rounded-full bg-ember" />
+            <p className="mt-4 text-[12.5px] font-semibold leading-relaxed text-ink">Find lovely places. Hear their stories.<br />Let a little curiosity lead the way.</p>
+            <button
+              onClick={() => { setAccount((a) => ({ ...a, mode: 'signup' })); setEmailOpen(false); next(); }}
+              className="tap mt-6 grid h-14 w-full max-w-xs grid-cols-[1fr_auto_1fr] items-center rounded-2xl bg-ink px-5 font-display text-[16px] font-bold text-paper transition-transform hover:-translate-y-0.5"
+            >
+              <span />
+              <span>Let’s explore</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="justify-self-end"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
             </button>
-            <div className="mt-4 flex items-center gap-3 text-[10.5px] font-extrabold uppercase tracking-[0.18em] text-sage-800/70"><span>Pick anywhere on Earth</span><span aria-hidden>·</span><span>Private by default</span></div>
+            <button onClick={() => { setAccount((a) => ({ ...a, mode: 'signin' })); setEmailOpen(false); go('account'); }} className="tap mt-3 block text-[11px] font-medium text-ink-soft underline underline-offset-4 decoration-ink/20 hover:text-ink">
+              I already have an account
+            </button>
+            <ul className="mt-7 hidden space-y-2.5 text-[12px] font-semibold text-ink-soft lg:block">
+              {['Places worth finding', 'Stories worth hearing', 'A little unexpected'].map((line) => (
+                <li key={line} className="flex items-center gap-2">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--color-ember)" aria-hidden><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
+                  {line}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
-      </Screen>
-    );
-  }
-
-  if (step === 'intro') {
-    return (
-      <Screen background={IMG.dayRight} position="60% 22%" overlay="linear-gradient(90deg, rgba(251,247,239,.94) 0%, rgba(251,247,239,.82) 36%, rgba(251,247,239,.18) 66%, rgba(251,247,239,0) 100%)" tone="light">
-        <TopBar right={<SkipButton onClick={() => go('account')} />} />
-        <div className="flex min-h-0 flex-1 items-center px-6 py-8 sm:px-10 lg:px-16">
-          <div className="max-w-2xl">
-            <h1 className="font-display text-[44px] font-black leading-[0.98] tracking-tight text-sage-950 sm:text-6xl">You don’t always need a <span className="relative inline-block italic text-tangerine-deep">destination.<svg aria-hidden viewBox="0 0 220 18" className="absolute -bottom-2 left-0 h-3 w-full text-tangerine"><path d="M4 13c52-9 160-9 212 0" stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none"/></svg></span></h1>
-            <p className="mt-5 max-w-[44ch] text-[20px] font-bold leading-snug text-sage-900">Sometimes, you just need a good reason to go somewhere.</p>
-            <div className="mt-6 max-w-[46ch] space-y-3 text-[14px] font-medium leading-relaxed text-sage-900/90">
-              <p>Lexo finds interesting places around you, introduces you to experiences you might enjoy and shares the stories behind the places you encounter.</p>
-              <p>And occasionally — it might just tell you about somewhere lovely you really ought to visit.</p>
-            </div>
-            <button onClick={next} className="tap mt-8 inline-flex items-center gap-3 rounded-full bg-sage-950 py-4 pl-8 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(26,43,32,.6)] transition-transform hover:-translate-y-0.5">Sounds good<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-800"><Arrow /></span></button>
-            <Dots active={1} />
-          </div>
-        </div>
-      </Screen>
-    );
-  }
-
-  if (step === 'companion') {
-    return (
-      <Screen background={IMG.dayRight} position="65% 30%" overlay="linear-gradient(90deg, rgba(251,247,239,.96) 0%, rgba(251,247,239,.88) 38%, rgba(251,247,239,.25) 68%, rgba(251,247,239,0) 100%)" tone="light">
-        <TopBar right={<SkipButton onClick={() => go('account')} />} />
-        <div className="flex min-h-0 flex-1 items-center px-6 py-8 sm:px-10 lg:px-16">
-          <div className="max-w-2xl">
-            <h1 className="font-display text-5xl font-black leading-[1.0] tracking-tight text-sage-950 sm:text-7xl">Oh, hello there.<br />I’m <span className="relative inline-block text-sage-950">Lexo.<svg aria-hidden viewBox="0 0 130 16" className="absolute -bottom-2 left-0 h-3 w-full text-tangerine"><path d="M4 11c30-7 92-7 122 0" stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none"/></svg></span></h1>
-            <div className="mt-7 max-w-[48ch] space-y-4 text-[14.5px] font-medium leading-relaxed text-sage-900/90">
-              <p>I’ll help you find interesting places, discover things you might have missed and occasionally tell you something fascinating about wherever we happen to be.</p>
-              <p>I promise not to make every little thing a geography lesson.</p>
-              <p className="font-black text-sage-800">Well — unless you’re into that, haha.</p>
-            </div>
-            <button onClick={next} className="tap mt-8 inline-flex items-center gap-3 rounded-full bg-sage-950 py-4 pl-8 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(26,43,32,.6)] transition-transform hover:-translate-y-0.5">Nice to meet you, Lexo<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-800"><Arrow /></span></button>
-            <Dots active={2} />
-          </div>
-        </div>
-      </Screen>
+      </div>
     );
   }
 
@@ -285,7 +271,7 @@ export default function Onboarding() {
   if (step === 'attention') {
     const selected = selectedFor('attention');
     return (
-      <QuestionShell index={1} kicker="Question 1 of 9" title="Let’s start with something simple." sub="When you’re somewhere new, what are the things you’re most likely to notice?" hint="Select everything that portrays you.." cta="That’s me" canContinue={selected.length > 0} onBack={back} onSkip={next} onCta={next} onRight={<Spark />}>
+      <QuestionShell index={1} title="What catches your attention?" sub="Pick a few things that feel like you. I’ll take it from there." note="A starting point, not a personality test. Your curiosity can always change." footnote="" cta="That’s me" canContinue={selected.length > 0} onBack={back} onSkip={next} onCta={next} onRight={<Spark />}>
         {OPTIONS.attention.map((o) => <OptionRow key={o.id} icon={o.icon} label={o.label} active={selected.includes(o.id)} onClick={() => toggleMulti('attention', o.id)} />)}
       </QuestionShell>
     );
@@ -294,7 +280,7 @@ export default function Onboarding() {
   if (step === 'experiencesWanted') {
     const selected = selectedFor('experiencesWanted');
     return (
-      <QuestionShell index={2} kicker="Question 2 of 9" title="Now let’s talk about experiences." sub="Imagine you have a completely free afternoon and nowhere in particular to be. What sounds most appealing?" cta="Let’s keep going" canContinue={selected.length > 0} onBack={back} onSkip={next} onCta={next}>
+      <QuestionShell index={2} title="Now let’s talk about experiences." sub="Imagine you have a completely free afternoon and nowhere in particular to be. What sounds most appealing?" cta="Let’s keep going" canContinue={selected.length > 0} onBack={back} onSkip={next} onCta={next}>
         {OPTIONS.experiencesWanted.map((o) => <OptionRow key={o.id} icon={o.icon} label={o.label} active={selected.includes(o.id)} onClick={() => toggleMulti('experiencesWanted', o.id)} />)}
       </QuestionShell>
     );
@@ -303,7 +289,7 @@ export default function Onboarding() {
   if (step === 'placeTypes') {
     const selected = selectedFor('placeTypes');
     return (
-      <QuestionShell index={3} kicker="Question 3 of 9" title="What kind of places attract you?" sub="Some people love the outdoors, others enjoy discovering interesting places within cities, and some are happy to explore just about anything." footnote="Where would you naturally gravitate towards?" cta="These look lovely" canContinue={selected.length > 0} onBack={back} onSkip={next} onCta={next}>
+      <QuestionShell index={3} title="What kind of places attract you?" sub="Some people love the outdoors, others enjoy discovering interesting places within cities, and some are happy to explore just about anything." footnote="Where would you naturally gravitate towards?" cta="These look lovely" canContinue={selected.length > 0} onBack={back} onSkip={next} onCta={next}>
         {OPTIONS.placeTypes.map((o) => <OptionRow key={o.id} icon={o.icon} label={o.label} active={selected.includes(o.id)} onClick={() => toggleMulti('placeTypes', o.id)} compact />)}
       </QuestionShell>
     );
@@ -312,7 +298,7 @@ export default function Onboarding() {
   if (step === 'adventurousness') {
     const selected = draft.adventurousness;
     return (
-      <QuestionShell index={4} kicker="Question 4 of 9" title="How adventurous are you?" sub="Let’s see how much of an explorer we’re dealing with. How do you feel about discovering somewhere you haven’t been before?" cta="That makes sense" canContinue={!!selected} onBack={back} onSkip={next} onCta={next}>
+      <QuestionShell index={4} title="How adventurous are you?" sub="Let’s see how much of an explorer we’re dealing with. How do you feel about discovering somewhere you haven’t been before?" cta="That makes sense" canContinue={!!selected} onBack={back} onSkip={next} onCta={next}>
         {OPTIONS.adventurousness.map((o) => <OptionRow key={o.id} icon={o.icon} label={o.label} active={selected === o.id} onClick={() => patchProfile({ adventurousness: o.id })} single />)}
       </QuestionShell>
     );
@@ -321,7 +307,7 @@ export default function Onboarding() {
   if (step === 'distancePref') {
     const selected = draft.distancePref;
     return (
-      <QuestionShell index={5} kicker="Question 5 of 9" title="How far would you go?" sub="A lovely discovery doesn’t always have to be miles away. How far would you normally be comfortable travelling?" cta="That works" canContinue={!!selected} onBack={back} onSkip={next} onCta={next}>
+      <QuestionShell index={5} title="How far would you go?" sub="A lovely discovery doesn’t always have to be miles away. How far would you normally be comfortable travelling?" cta="That works" canContinue={!!selected} onBack={back} onSkip={next} onCta={next}>
         {OPTIONS.distancePref.map((o) => <OptionRow key={o.id} icon={o.icon} label={o.label} active={selected === o.id} onClick={() => patchProfile({ distancePref: o.id })} single />)}
       </QuestionShell>
     );
@@ -330,7 +316,7 @@ export default function Onboarding() {
   if (step === 'company') {
     const selected = draft.company;
     return (
-      <QuestionShell index={6} kicker="Question 6 of 9" title="Who do you usually explore with?" sub="Are you usually out discovering places on your own or do you have company?" cta="Let’s keep going" canContinue onBack={back} onSkip={next} onCta={next}>
+      <QuestionShell index={6} title="Who do you usually explore with?" sub="Are you usually out discovering places on your own or do you have company?" cta="Let’s keep going" canContinue onBack={back} onSkip={next} onCta={next}>
         {OPTIONS.company.map((o) => <OptionRow key={o.id} icon={o.icon} label={o.label} active={selected.includes(o.id)} onClick={() => patchProfile({ company: [o.id] })} single />)}
       </QuestionShell>
     );
@@ -339,7 +325,7 @@ export default function Onboarding() {
   if (step === 'needs') {
     const selected = selectedFor('needs');
     return (
-      <QuestionShell index={7} kicker="Question 7 of 9" title="The little things that matter." sub="Anything I should always consider when suggesting places? Pick all that apply — skip if nothing comes to mind." cta="Almost done" canContinue onBack={back} onSkip={next} onCta={next}>
+      <QuestionShell index={7} title="The little things that matter." sub="Anything I should always consider when suggesting places? Pick all that apply — skip if nothing comes to mind." cta="Almost done" canContinue onBack={back} onSkip={next} onCta={next}>
         {OPTIONS.needs.map((o) => <OptionRow key={o.id} icon={o.icon} label={o.label} active={selected.includes(o.id)} onClick={() => toggleMulti('needs', o.id)} compact />)}
       </QuestionShell>
     );
@@ -347,7 +333,7 @@ export default function Onboarding() {
 
   if (step === 'note') {
     return (
-      <QuestionShell index={8} kicker="Question 8 of 9" title="I think I’m getting a picture of where you’d like to go…" sub="Before we go exploring — is there anything else you’d like me to know? Perhaps you love quiet places, enjoy learning about wildlife, prefer beautiful landscapes, or simply like finding somewhere most people haven’t heard about." cta="Let’s discover something" canContinue onBack={back} onSkip={() => go('reveal')} onCta={() => go('reveal')}>
+      <QuestionShell index={8} title="I think I’m getting a picture of where you’d like to go…" sub="Before we go exploring — is there anything else you’d like me to know? Perhaps you love quiet places, enjoy learning about wildlife, prefer beautiful landscapes, or simply like finding somewhere most people haven’t heard about." cta="Let’s discover something" canContinue onBack={back} onSkip={() => go('reveal')} onCta={() => go('reveal')}>
         <textarea
           value={draft.note}
           onChange={(e) => patchProfile({ note: e.target.value })}
@@ -424,14 +410,6 @@ function Spark() {
   return <span aria-hidden className="absolute right-6 top-24 hidden text-5xl text-tangerine md:block">✦</span>;
 }
 
-function Dots({ active }: { active: number }) {
-  return (
-    <div className="mt-8 flex gap-2" aria-hidden>
-      {[0, 1, 2].map((i) => <span key={i} className={`h-2 w-2 rounded-full ${i === active ? 'w-5 bg-sage-950' : 'bg-sage-900/25'} transition-all`} />)}
-    </div>
-  );
-}
-
 function ArrivalScreen({ subtitle, cta, onCta, final = false }: { subtitle: string; cta: string; onCta: () => void; final?: boolean }) {
   return (
     <Screen background={IMG.night} position="68% 30%" overlay="linear-gradient(90deg, rgba(6,12,22,.18) 0%, rgba(6,12,22,.28) 45%, rgba(6,12,22,.78) 100%), linear-gradient(0deg, rgba(6,12,22,.55) 0%, rgba(6,12,22,0) 48%)" tone="dark">
@@ -454,13 +432,16 @@ function ArrivalScreen({ subtitle, cta, onCta, final = false }: { subtitle: stri
   );
 }
 
-function QuestionShell({ index, kicker, title, sub, footnote, hint, cta, canContinue, onBack, onSkip, onCta, onRight, children }: {
+const QUESTION_TOTAL = 9;
+
+function QuestionShell({ index, title, sub, footnote, hint, note, cta, canContinue, onBack, onSkip, onCta, onRight, children }: {
   index: number;
-  kicker: string;
   title: string;
   sub: string;
   footnote?: string;
   hint?: string;
+  /** Peach reassurance strip shown below the options, e.g. “A starting point…” */
+  note?: string;
   cta: string;
   canContinue: boolean;
   onBack: () => void;
@@ -469,37 +450,45 @@ function QuestionShell({ index, kicker, title, sub, footnote, hint, cta, canCont
   onRight?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const total = QUESTION_STEPS.length;
+
   return (
-    <div className="relative h-full w-full overflow-hidden bg-paper" style={{ backgroundImage: 'linear-gradient(100deg, rgba(251,247,239,.97) 0%, rgba(251,247,239,.92) 46%, rgba(251,247,239,.55) 100%), url(/onboarding/lexi-day-right.jpg)', backgroundSize: 'cover', backgroundPosition: '72% 22%' }}>
+    <div className="relative h-full w-full overflow-hidden bg-paper">
       {onRight}
-      <div className="relative z-10 flex h-full flex-col px-4 pt-4 sm:px-6">
-        <div className="flex shrink-0 items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button onClick={onBack} aria-label="Go back" className="tap grid h-10 w-10 place-items-center rounded-full border border-ink/10 bg-cream text-sage-900 shadow-sm"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg></button>
-            <img src="/icon.svg" alt="" aria-hidden className="h-8 w-8" />
-            <span className="hidden font-display text-[20px] font-extrabold lowercase tracking-[-0.03em] text-ink sm:inline">lexo</span>
-          </div>
-          <div className="absolute left-1/2 top-5 hidden -translate-x-1/2 flex-col items-center sm:flex">
-            <span className="text-[10px] font-extrabold tracking-[0.18em] text-sage-800">{kicker.match(/\d+/)?.[0] ?? index} / {total}</span>
-            <div className="mt-1 h-1.5 w-44 overflow-hidden rounded-full bg-sage-200"><div className="h-full rounded-full bg-[#34c759] transition-all" style={{ width: `${(index / total) * 100}%` }} /></div>
-          </div>
-          <button onClick={onSkip} className="tap text-[10px] font-extrabold uppercase tracking-[0.2em] text-sage-800 underline underline-offset-4 decoration-sage-800/30">Skip</button>
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-md flex-col px-5 pb-5 pt-4">
+        {/* Top bar — back chevron · “Skip for now”, like the frame */}
+        <div className="flex shrink-0 items-center justify-between">
+          <button onClick={onBack} aria-label="Go back" className="tap grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-figma-sage">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button onClick={onSkip} className="tap px-2 text-[12px] font-medium text-ink-soft underline-offset-4 hover:underline">Skip for now</button>
+        </div>
+        {/* Progress dashes — ember trail */}
+        <div className="mt-2 flex gap-1.5" aria-hidden>
+          {Array.from({ length: QUESTION_TOTAL }).map((_, i) => (
+            <span key={i} className={`h-1 w-9 rounded-full ${i < index ? 'bg-ember' : 'bg-ink/10'}`} />
+          ))}
         </div>
 
-        <div className="grid min-h-0 flex-1 items-center gap-4 overflow-y-auto no-scrollbar py-4 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10">
-          <div className="max-w-md">
-            <h1 className="font-display text-[34px] font-black leading-[1.0] tracking-tight text-sage-950 sm:text-5xl">{title}</h1>
-            <p className="mt-3 max-w-[42ch] text-[14px] font-semibold leading-relaxed text-ink-soft">{sub}</p>
-            {footnote && <p className="mt-4 text-[12px] font-extrabold text-sage-900">{footnote}</p>}
-            {hint && <p className="mt-1 text-[12px] font-semibold text-ink-soft">{hint}</p>}
-          </div>
-          <div className="grid max-h-[58vh] gap-2 overflow-y-auto no-scrollbar pr-1 sm:grid-cols-2 lg:max-h-none lg:grid-cols-2">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
+          <h1 className="mt-5 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.02em] text-ink">{title}</h1>
+          <p className="mt-2 text-[13px] font-medium leading-snug text-ink-soft">{sub}</p>
+          {hint && <p className="mt-1 text-[12px] font-medium text-ink-soft/80">{hint}</p>}
+          <div className="mt-5 grid grid-cols-2 gap-2.5">{children}</div>
+          {note && (
+            <div className="mt-4 flex items-center gap-3 rounded-3xl bg-apricot-soft p-4">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--color-ink)" aria-hidden className="shrink-0"><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
+              <p className="text-[11px] font-medium leading-snug text-ink">{note}</p>
+            </div>
+          )}
+          {footnote && <p className="mt-3 text-center text-[11px] font-medium text-ink-soft">{footnote}</p>}
         </div>
 
-        <div className="shrink-0 border-t border-ink/10 bg-paper/70 px-0 pb-6 pt-3 backdrop-blur sm:pb-8">
-          <button onClick={onCta} disabled={!canContinue} className="tap mx-auto flex w-full max-w-md items-center justify-center gap-3 rounded-full bg-sage-950 py-4 font-display text-lg font-black text-honey transition-all enabled:hover:-translate-y-0.5 disabled:opacity-35">{cta}<Arrow /></button>
-          <p className="mt-2 text-center text-[9px] font-bold text-ink-soft/65">You can always change these later.</p>
+        <div className="shrink-0 pt-3">
+          <button onClick={onCta} disabled={!canContinue} className="tap flex h-14 w-full items-center justify-center gap-4 rounded-2xl bg-ink font-display text-[16px] font-bold text-paper transition-all enabled:hover:-translate-y-0.5 disabled:opacity-35">
+            {cta}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+          </button>
+          <p className="mt-2 text-center text-[10px] font-medium text-ink-soft/80">You can change these anytime.</p>
         </div>
       </div>
     </div>
@@ -512,13 +501,15 @@ function OptionRow({ icon, label, active, onClick, single = false, compact = fal
       onClick={onClick}
       role={single ? 'radio' : 'checkbox'}
       aria-checked={active}
-      className={`tap flex items-center gap-3 rounded-2xl border-2 bg-white/82 text-left shadow-sm backdrop-blur transition-all ${compact ? 'p-2.5' : 'p-3'} ${active ? 'border-sage-700 ring-2 ring-sage-700/10' : 'border-ink/8 hover:border-sage-400'}`}
+      className={`tap flex min-h-[108px] flex-col items-start justify-between rounded-3xl border p-3.5 text-left transition-all ${active ? 'border-sage-300 bg-figma-sage' : 'border-ink/8 bg-cream hover:border-ink/20'} ${compact ? 'min-h-[96px]' : ''}`}
     >
-      <span aria-hidden className={`${compact ? 'h-12 w-12 text-2xl' : 'h-14 w-14 text-3xl'} grid shrink-0 place-items-center overflow-hidden rounded-xl bg-sage-50`}>{icon}</span>
-      <span className="min-w-0 flex-1 text-[11.5px] font-extrabold leading-snug text-sage-900">{label}</span>
-      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 transition-colors ${active ? 'border-sage-700 bg-sage-700 text-honey' : 'border-ink/18 text-transparent'}`}>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12.5 9.5 18 20 6" /></svg>
+      <span className="flex w-full items-start justify-between">
+        <span aria-hidden className="text-[26px] leading-none">{icon}</span>
+        <span className={`grid h-6 w-6 place-items-center rounded-full transition-colors ${active ? 'bg-ink text-paper' : 'border border-ink/15 text-transparent'}`}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12.5 9.5 18 20 6" /></svg>
+        </span>
       </span>
+      <span className="mt-3 text-[12px] font-bold leading-snug text-ink">{label}</span>
     </button>
   );
 }
