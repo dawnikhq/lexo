@@ -63,6 +63,9 @@ export default function MapScreen() {
     markersLayer.current = L.layerGroup().addTo(map);
     liveLayer.current = L.layerGroup().addTo(map);
     window.setTimeout(() => map.invalidateSize(), 120);
+    // Keep Leaflet honest across breakpoint changes (mobile ⇄ desktop panes)
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
 
     // Reference-point marker (you)
     youRef.current = L.circleMarker([refPoint.lat, refPoint.lng], {
@@ -71,6 +74,7 @@ export default function MapScreen() {
     youRef.current.bindTooltip(usingDeviceLocation ? 'You are here' : `Near ${refLabel}`, { direction: 'top' });
 
     return () => {
+      window.removeEventListener('resize', onResize);
       map.remove();
       leafletMap.current = null;
       markersLayer.current = null;
