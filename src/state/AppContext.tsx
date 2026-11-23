@@ -44,6 +44,7 @@ import { haversineKm } from '../lib/geo';
 import { onAuthUser, signOutUser as firebaseSignOut, type AuthUser } from '../lib/auth';
 import { syncOnSignIn, pushAll, pushAllNotes } from '../lib/sync';
 import { scanCoPilot, scanWalkCallouts, walkOfflineLine, milestoneLine, isVoiceWorthy, coPilotOfflineLine, type CoPilotCandidate } from '../lib/tripCompanion';
+import { peekCachedLiveSpots, fetchLiveSpots, liveOfflineLine, type LiveSpot } from '../lib/live';
 import { getCoPilotLine } from '../lib/ai';
 import { PLACE_MAP } from '../data/places';
 import { speak, stopSpeaking } from '../lib/voice';
@@ -175,6 +176,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const walkScanRef = useRef<{ lat: number; lng: number } | null>(null);
   const [scheduled, setScheduled] = useState<ScheduledVisit[]>(() => loadScheduled());
   const announcedRef = useRef<Set<string>>(new Set());
+  const announcedLiveRef = useRef<Set<string>>(new Set());
+  const livePrefetchedRef = useRef(false);
   const milestoneRef = useRef<{ halfway: boolean; almost: boolean }>({ halfway: false, almost: false });
   const lastScanRef = useRef<{ lat: number; lng: number } | null>(null);
   const arrivalAnnouncedRef = useRef(false);
@@ -345,6 +348,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [pushAnnouncement]);
 
 
+  /** Live callout — a real OSM find on the road. Never speaks while driving; always tagged unverified. */
+  const announceLiveSpot = useCallback((spot: LiveSpot, allowVoice: boolean) => {
+    announcedLiveRef.current.add(spot.id);
+    const safeToSpeak = allowVoice && !loadPrefs().notifications.drivingMode;
+    pushAnnouncement({
+      kind: 'live',
+      text: liveOfflineLine(spot),
+      source: 'offline',
+      speak: safeToSpeak,
+      live: { name: spot.name, kind: spot.kind, lat: spot.lat, lng: spot.lng, wikipedia: spot.wikipedia },
+    });
+  }, [pushAnnouncement]);
+
   /** Walking callout: card for every curated place nearby; voice only for high-rated ones. */
   const announceWalkCallout = useCallback((candidate: CoPilotCandidate) => {
     announcedWalkRef.current.add(candidate.place.id);
@@ -376,6 +392,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       (pos) => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
+        if (!livePrefetchedRef.current) {
+          livePrefetchedRef.current = true;
+          void fetchLiveSpots({ lat, lng }).catch(() => { /* radar is optional */ });
+        }
         let speedKmh = 0;
         if (pos.coords.speed != null && !Number.isNaN(pos.coords.speed)) {
           speedKmh = pos.coords.speed * 3.6;
@@ -406,6 +426,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 announcedRef.current,
               );
               for (const candidate of scan.near) announcePassingPlace(candidate, dest);
+              const liveNear = peekCachedLiveSpots({ lat, lng }, 1.6).filter((spot) => !announcedLiveRef.current.has(spot.id));
+              if (liveNear.length > 0) announceLiveSpot(liveNear[0], true);
               if (scan.almostThere && !milestoneRef.current.almost) {
                 milestoneRef.current.almost = true;
                 const remaining = haversineKm({ lat, lng }, dest);
@@ -454,6 +476,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
           for (const candidate of scanWalkCallouts({ lat: fix.lat, lng: fix.lng }, 1.5, announcedWalkRef.current)) {
             announceWalkCallout(candidate);
           }
+          if (!livePrefetchedRef.current) {
+            livePrefetchedRef.current = true;
+            void fetchLiveSpots({ lat: fix.lat, lng: fix.lng }).catch(() => {});
+          }
+          const liveNear = peekCachedLiveSpots({ lat: fix.lat, lng: fix.lng }, 1.5).filter((spot) => !announcedLiveRef.current.has(spot.id));
+          if (liveNear.length > 0) announceLiveSpot(liveNear[0], true);
         }
       },
       () => { /* location denied — the near-me list falls back to the area anchor */ },

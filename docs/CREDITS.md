@@ -18,3 +18,17 @@ open an issue and we will replace it same-day.
 | `public/places/global/angkor-wat.jpg` | Angkor Wat, Cambodia | pexels.com/photo/cloud-over-angkor-wat-silhouette-19142368/ (photo 11844578) |
 | `public/places/global/fushimi-inari.jpg` | Fushimi Inari Taisha, Kyoto | pexels.com/photo/fushimi-inari-shrine-torii-gates-in-kyoto-30408208 |
 | `public/places/global/banff-moraine-lake.jpg` | Moraine Lake, Banff National Park | pexels.com/photo/stunning-view-of-moraine-lake-in-banff-national-park-29115013/ (photo 5226950) |
+| `public/places/global/taj-mahal.jpg` | Taj Mahal, India | pexels.com/photo/taj-mahal-under-blue-sky-3881104/ |
+| `public/places/global/colosseum.jpg` | Colosseum, Rome | pexels.com/photo/colosseum-rome-italy-2064827/ |
+| `public/places/global/giza-pyramids.jpg` | Pyramids of Giza, Egypt | pexels.com/photo/aerial-view-of-giza-pyramids-and-urban-scene-31582714/ |
+| `public/places/global/chichen-itza.jpg` | Chichén Itzá, Mexico | pexels.com/photo/chichen-itza-in-mexico-17429064/ |
+| `public/places/global/sagrada-familia.jpg` | Sagrada Família, Barcelona | pexels.com/photo/sagrada-familia-998736/ |
+| `public/places/global/sydney-opera-house.jpg` | Sydney Opera House | pexels.com/photo/sydney-opera-house-22498654/ |
+| `public/places/global/whitehaven-beach.jpg` | Whitehaven Beach, Whitsundays | pexels.com/photo/aerial-view-of-whitehaven-beach-whitsundays-39842267/ |
+| `public/places/global/tegallalang.jpg` | Tegallalang Rice Terraces, Bali | pexels.com/photo/scenic-aerial-view-of-tegallalang-rice-terraces-in-bali-36965361/ |
+| `public/places/global/victoria-falls.jpg` | Victoria Falls, Zambia/Zimbabwe | pexels.com/photo/an-aerial-view-of-the-victoria-falls-in-zimbabwe-27878405/ |
+| `public/places/global/christ-the-redeemer.jpg` | Christ the Redeemer, Rio | pexels.com/photo/christ-the-redeemer-statue-in-rio-de-janeiro-brazil-18101631/ |
+| `public/places/global/arthurs-seat.jpg` | Arthur’s Seat, Edinburgh | pexels.com/photo/panoramic-view-of-edinburgh-from-arthurs-seat-holyrood-edinburgh-scotland-19930792/ |
+| `public/places/global/galapagos.jpg` | Galápagos giant tortoise | pexels.com/photo/photograph-of-a-galapagos-giant-tortoise-on-brown-sand-6790704/ |
+
+Live radar results are © OpenStreetMap contributors, made available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright

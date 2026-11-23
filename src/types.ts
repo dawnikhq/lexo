@@ -172,7 +172,7 @@ export interface TripFix {
 
 /* ── Trip co-pilot (proactive narration while driving) ─────────────────── */
 
-export type TripAnnouncementKind = 'passing' | 'milestone' | 'arrival' | 'tip';
+export type TripAnnouncementKind = 'passing' | 'milestone' | 'arrival' | 'tip' | 'live';
 
 export interface TripAnnouncement {
   id: string;
@@ -183,6 +183,8 @@ export interface TripAnnouncement {
   source: AiSource;
   ts: number;
   read: boolean;
+  /** Set for 'live' announcements — an OpenStreetMap find, never hand-checked. */
+  live?: { name: string; kind: string; lat: number; lng: number; wikipedia?: string };
 }
 
 export interface WalkCard {

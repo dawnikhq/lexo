@@ -52,3 +52,5 @@ VO: "Lexo. The world is more interesting than the destination."
 - Use Chrome with Gemini Nano enabled for the on-device shots; record cloud fallback by toggling Profile → Cloud only.
 - Pre-warm the AI caches (open the demo places once before recording) so the video never stalls on generation.
 - The world guide works from anywhere — try anchoring near any hand-checked place (or “Use my current location”) to see nearby picks ranked for you.
+
+- **The live radar moment**: anchor somewhere outside the world guide — the Explore screen shows real named places from OpenStreetMap with “Live · unverified” tags, or toggle 📡 Live radar on the Map. Everything is tagged unverified; the world guide stays clearly separate above it.

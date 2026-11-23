@@ -465,7 +465,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
             </div>
           </div>
           <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-honey/10 pt-6 text-[9.5px] font-semibold text-honey/50 sm:flex-row sm:items-center">
-            <p>© 2026 Lexo · Built for the BuildHybrid AI Hackathon · Imagery © respective owners (see docs/CREDITS.md)</p>
+            <p>© 2026 Lexo · Built for the BuildHybrid AI Hackathon · Imagery © respective owners · Map data © OpenStreetMap contributors (ODbL)</p>
             <p className="uppercase tracking-[0.22em]">Done beats deployed</p>
           </div>
         </div>

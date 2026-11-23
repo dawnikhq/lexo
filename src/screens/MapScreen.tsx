@@ -8,6 +8,7 @@ import { getOsrmRoute } from '../lib/route';
 import { rankPlaces } from '../lib/discovery';
 import { haversineKm, formatDistance } from '../lib/geo';
 import WalkCompanion from '../components/WalkCompanion';
+import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import type { PlaceCategory } from '../types';
 
 export default function MapScreen() {
@@ -16,7 +17,11 @@ export default function MapScreen() {
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
   const markersLayer = useRef<L.LayerGroup | null>(null);
+  const liveLayer = useRef<L.LayerGroup | null>(null);
   const youRef = useRef<L.CircleMarker | null>(null);
+  const [showLive, setShowLive] = useState(false);
+  const [liveSpots, setLiveSpots] = useState<LiveSpot[]>([]);
+  const [liveState, setLiveState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
   const [savedOnly, setSavedOnly] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
@@ -53,6 +58,7 @@ export default function MapScreen() {
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     leafletMap.current = map;
     markersLayer.current = L.layerGroup().addTo(map);
+    liveLayer.current = L.layerGroup().addTo(map);
     window.setTimeout(() => map.invalidateSize(), 120);
 
     // Reference-point marker (you)
@@ -151,6 +157,45 @@ export default function MapScreen() {
     return () => { cancelled = true; };
   }, [activeTrip?.destId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* ── Live radar layer: real OSM picks near the anchor, always optional ── */
+  useEffect(() => {
+    const layer = liveLayer.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!showLive) { setLiveState(liveSpots.length ? 'ready' : 'idle'); return; }
+    const ctl = new AbortController();
+    setLiveState('loading');
+    fetchLiveSpots(refPoint, { radiusKm: 25, signal: ctl.signal })
+      .then((spots) => {
+        setLiveSpots(spots);
+        setLiveState(spots.length ? 'ready' : 'empty');
+        for (const spot of spots.slice(0, 30)) {
+          const icon = L.divIcon({
+            className: 'lexo-live-marker',
+            html: `<div class="lexo-live-pin" aria-hidden>${liveKindIcon(spot.kind)}</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+          });
+          L.marker([spot.lat, spot.lng], { icon, title: `${spot.name} (live · unverified)` })
+            .addTo(layer)
+            .bindPopup(
+              `<div style="min-width:180px;max-width:240px">
+                 <p style="font-weight:800;font-size:13px;margin:0">${spot.name}</p>
+                 <p style="font-size:9px;margin:2px 0 2px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#1A73E8">Live · OSM · unverified · ${liveKindLabel(spot.kind)}</p>
+                 <p style="font-size:10px;opacity:.75;margin:0 0 6px;font-weight:600">Not hand-checked — verify before you go.</p>
+                 <div style="display:flex;gap:6px">
+                   <a href="https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}" target="_blank" rel="noreferrer" style="font-size:10px;font-weight:800;text-decoration:none;color:#1A73E8">Google Maps ↗</a>
+                   ${spot.wikipedia ? `<a href="https://en.wikipedia.org/wiki/${spot.wikipedia.trim().replace(/ /g, '_')}" target="_blank" rel="noreferrer" style="font-size:10px;font-weight:800;text-decoration:none;color:#1A73E8">Wikipedia ↗</a>` : ''}
+                 </div>
+               </div>`,
+            );
+        }
+      })
+      .catch(() => setLiveState('error'));
+    return () => ctl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showLive, refPoint.lat, refPoint.lng]);
+
   const cats: Array<PlaceCategory | 'all'> = ['all', 'nature', 'beaches', 'culture', 'history', 'scenic', 'recreation'];
 
   return (
@@ -183,8 +228,21 @@ export default function MapScreen() {
       </header>
       <div className="relative min-h-0 flex-1">
         <div ref={mapRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
-        <div className="pointer-events-none absolute left-4 top-3 z-[500] rounded-2xl border border-white/50 bg-cream/90 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sage-900 shadow backdrop-blur">
-          {showPins ? `${visible.length} pin${visible.length === 1 ? '' : 's'}` : 'Global map'}
+        <div className="pointer-events-none absolute left-4 top-3 z-[500] flex flex-col items-start gap-2">
+          <div className="rounded-2xl border border-white/50 bg-cream/90 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-sage-900 shadow backdrop-blur">
+            {showPins ? `${visible.length} pin${visible.length === 1 ? '' : 's'}` : 'Global map'}
+          </div>
+          <button
+            onClick={() => setShowLive((v) => !v)}
+            aria-pressed={showLive}
+            className={`tap pointer-events-auto flex items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] shadow backdrop-blur transition-colors ${showLive ? 'border-[#1A73E8]/50 bg-[#1A73E8] text-white' : 'border-white/50 bg-cream/90 text-[#1A73E8]'}`}
+          >
+            {liveState === 'loading' ? <span className="h-2.5 w-2.5 animate-spin rounded-full border border-current border-t-transparent" aria-hidden /> : <span aria-hidden>📡</span>}
+            {showLive ? 'Live · on' : 'Live radar'}
+          </button>
+          {showLive && liveState !== 'loading' && (
+            <p className="rounded-xl border border-[#1A73E8]/25 bg-white/90 px-2.5 py-1 text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8] shadow">Live · OpenStreetMap · not hand-checked{liveState === 'empty' ? ' · none tagged nearby' : ''}{liveState === 'error' ? ' · unreachable' : ''}</p>
+          )}
         </div>
         {!showPins && (
           <div className="absolute left-4 top-14 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">

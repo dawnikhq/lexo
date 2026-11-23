@@ -5,6 +5,7 @@ import { haversineKm } from '../lib/geo';
 import { placeTally, placeRating } from '../lib/storage';
 import { communityGrade } from '../lib/ai';
 import Mascot from './Mascot';
+import { liveKindLabel, type LiveKind } from '../lib/live';
 import ScheduleVisit from './ScheduleVisit';
 import InferenceTag from './InferenceTag';
 
@@ -98,6 +99,23 @@ export default function CoPilotSheet() {
                   <div className="flex items-center gap-2 border-t border-ink/8 px-3 py-2">
                     <button onClick={() => openOverlay({ kind: 'place', id: place.id })} className="tap flex-1 rounded-xl bg-sage-800 py-2 text-[10px] font-extrabold uppercase tracking-wider text-honey">View place</button>
                     <div className="flex-1"><ScheduleVisit placeId={place.id} compact /></div>
+                  </div>
+                </article>
+              );
+            }
+            if (a.kind === 'live' && a.live) {
+              return (
+                <article key={a.id} className="anim-fade-up rounded-2xl border border-[#1A73E8]/35 bg-[#1A73E8]/5 p-3">
+                  <p className="text-[8px] font-extrabold uppercase tracking-[0.22em] text-[#1A73E8]">📡 Live radar · not hand-checked</p>
+                  <p className="mt-1 font-display text-[13.5px] font-bold leading-tight text-ink">{a.live.name}</p>
+                  <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.14em] text-ink-soft">{liveKindLabel((a.live.kind as LiveKind) ?? 'attraction')}{a.live.wikipedia ? ' · ✦ on Wikipedia' : ''}</p>
+                  <p className="mt-1.5 text-[11.5px] font-medium leading-snug text-ink">{a.text}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${a.live.lat},${a.live.lng}`} target="_blank" rel="noreferrer" className="tap rounded-lg bg-[#1A73E8] px-2.5 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-white">Maps ↗</a>
+                    {a.live.wikipedia && (
+                      <a href={`https://en.wikipedia.org/wiki/${a.live.wikipedia.trim().replace(/ /g, '_')}`} target="_blank" rel="noreferrer" className="tap rounded-lg border border-[#1A73E8]/30 bg-white px-2.5 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">Wikipedia ↗</a>
+                    )}
+                    <InferenceTag source={a.source} />
                   </div>
                 </article>
               );

@@ -5,6 +5,7 @@ import { nearestCuratedPlace } from '../lib/globalLocation';
 import { rankPlaces, EXPLORE_INTENTS } from '../lib/discovery';
 import { haversineKm } from '../lib/geo';
 import PlaceCard from '../components/PlaceCard';
+import LiveRadar from '../components/LiveRadar';
 import type { Place, PlaceCategory } from '../types';
 
 const SUGGESTIONS = ['Somewhere peaceful', 'Beautiful places nearby', 'Interesting places to photograph', 'Somewhere to take the family', 'Places with fascinating histories', 'Somewhere I’ve never been'];
@@ -101,6 +102,7 @@ export default function Explore() {
             <p className="max-w-[42ch] text-[12.5px] font-semibold leading-relaxed text-ink-soft">Maps, weather, voice and planning work from your chosen anchor right now. The hand-checked guide roams with you — ten places, seven continents, no invented “hidden gems.”</p>
             <button onClick={() => { const n = nearestCuratedPlace(refPoint); app.setPrefs({ ...prefs, locationUsed: 'search', location: { id: n.place.id, label: `${n.place.name} (hand-checked)`, country: n.place.area, lat: n.place.lat, lng: n.place.lng, source: 'search' } }); }} className="tap mt-1 rounded-2xl bg-sage-800 px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-honey">Anchor to the nearest hand-checked place</button>
             <button onClick={() => app.openChat(null)} className="tap text-[11px] font-bold text-tangerine-deep underline underline-offset-4">Ask Lexo what it can do here →</button>
+            <LiveRadar />
           </div>
         ) : (
           <>
@@ -158,6 +160,8 @@ export default function Explore() {
             <PlaceCard key={p.id} place={p} km={haversineKm(guideRef, p)} variant="tile" />
           ))}
         </div>
+
+        {!searching && <LiveRadar />}
 
         {results.length === 0 && (
           <div className="mt-10 flex flex-col items-center gap-3 text-center">
