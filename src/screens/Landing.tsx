@@ -202,7 +202,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
 
           {/* The app itself — a live, tappable recreation of the Figma frames */}
           <div className="relative flex items-center justify-center lg:col-span-6">
-            <div aria-hidden className="absolute h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,#F2A65A33_0%,transparent_65%)]" />
+            <div aria-hidden className="absolute h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,#FCE9D966_0%,transparent_65%)]" />
             <div className="anim-fade-up relative">
               <PhoneApp />
               {/* Floating co-pilot chip */}

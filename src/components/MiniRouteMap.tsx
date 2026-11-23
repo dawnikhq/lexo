@@ -32,7 +32,7 @@ export default function MiniRouteMap({ from, to, destName, stopIds }: { from: La
     const destIcon = L.divIcon({ className: 'lexo-marker', html: '<div class="lexo-mini-dest">◉</div>', iconSize: [22, 22], iconAnchor: [11, 11] });
     L.marker([from.lat, from.lng], { icon: hereIcon, interactive: false }).addTo(map);
     L.marker([to.lat, to.lng], { icon: destIcon, interactive: false }).addTo(map);
-    stopIds.forEach((s) => L.circleMarker([s.lat, s.lng], { radius: 6, color: '#E2703A', weight: 2.5, fillColor: '#FBF3E4', fillOpacity: 1 }).addTo(map));
+    stopIds.forEach((s) => L.circleMarker([s.lat, s.lng], { radius: 6, color: '#233D32', weight: 2.5, fillColor: '#F9F9F2', fillOpacity: 1 }).addTo(map));
 
     void getOsrmRoute(from, to, destName).then((route) => {
       if (cancelled || !mapRef.current) return;

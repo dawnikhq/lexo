@@ -209,7 +209,7 @@ export default function ChatSheet() {
                                 aria-label={isSaved(p.id) ? 'Unsave' : 'Save'}
                                 className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/45 text-honey backdrop-blur"
                               >
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill={isSaved(p.id) ? '#F2A65A' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill={isSaved(p.id) ? '#233D32' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
                               </button>
                             </div>
                             <div className="p-2">

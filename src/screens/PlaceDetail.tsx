@@ -86,7 +86,7 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         <button onClick={() => toggleSave(place.id)} aria-pressed={saved} aria-label={saved ? 'Remove from saved' : 'Save this place'} className="tap absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-black/40 text-honey backdrop-blur-md">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill={saved ? '#F2A65A' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill={saved ? '#233D32' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6.5 4h11a.8.8 0 0 1 .8.8V21l-6.3-4.1L5.7 21V4.8a.8.8 0 0 1 .8-.8z" /></svg>
         </button>
         <div className="absolute inset-x-0 bottom-0 p-4">
           <h1 className="font-display text-[26px] font-bold leading-[1.12] text-honey">{place.name}</h1>

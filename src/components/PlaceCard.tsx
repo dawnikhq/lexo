@@ -20,7 +20,7 @@ function SaveButton({ id }: { id: string }) {
       aria-pressed={saved}
       className="tap grid h-9 w-9 place-items-center rounded-full border border-white/40 bg-black/35 text-honey backdrop-blur-md transition-colors hover:bg-black/50"
     >
-      <svg width="17" height="17" viewBox="0 0 24 24" fill={saved ? '#F2A65A' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill={saved ? '#233D32' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" />
       </svg>
     </button>

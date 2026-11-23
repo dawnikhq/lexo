@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="116" fill="#2E4030"/>
   <!-- body -->
-  <path d="M256 132c-96 0-148 66-148 156 0 82 58 128 148 128s148-46 148-128c0-90-52-156-148-156z" fill="#FBF3E4"/>
+  <path d="M256 132c-96 0-148 66-148 156 0 82 58 128 148 128s148-46 148-128c0-90-52-156-148-156z" fill="#F9F9F2"/>
   <!-- belly patch -->
   <ellipse cx="256" cy="372" rx="86" ry="58" fill="#EFE3CB"/>
   <!-- bucket hat -->
-  <path d="M152 176c8-52 48-84 104-84s96 32 104 84c-68 16-140 16-208 0z" fill="#E2703A"/>
-  <path d="M132 178c36 12 212 12 248 0 10 24-2 40-24 48-68 16-132 16-200 0-22-8-34-24-24-48z" fill="#C4552A"/>
-  <rect x="238" y="98" width="36" height="26" rx="13" fill="#E2703A"/>
+  <path d="M152 176c8-52 48-84 104-84s96 32 104 84c-68 16-140 16-208 0z" fill="#233D32"/>
+  <path d="M132 178c36 12 212 12 248 0 10 24-2 40-24 48-68 16-132 16-200 0-22-8-34-24-24-48z" fill="#1B2A21"/>
+  <rect x="238" y="98" width="36" height="26" rx="13" fill="#233D32"/>
   <!-- eyes -->
   <ellipse cx="206" cy="262" rx="15" ry="17" fill="#21301F"/>
   <ellipse cx="306" cy="262" rx="15" ry="17" fill="#21301F"/>
@@ -15,5 +15,5 @@
   <circle cx="311" cy="256" r="5" fill="#FFFDF6"/>
   <!-- beak / smile -->
   <path d="M236 320q20 16 40 0" stroke="#21301F" stroke-width="9" stroke-linecap="round" fill="none"/>
-  <path d="M246 300l10 9 10-9z" fill="#E2703A"/>
+  <path d="M246 300l10 9 10-9z" fill="#233D32"/>
 </svg>

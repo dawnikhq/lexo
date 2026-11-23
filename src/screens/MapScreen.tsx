@@ -63,7 +63,7 @@ export default function MapScreen() {
 
     // Reference-point marker (you)
     youRef.current = L.circleMarker([refPoint.lat, refPoint.lng], {
-      radius: 9, color: '#FFFDF6', weight: 3, fillColor: '#2E4030', fillOpacity: 1,
+      radius: 9, color: '#FFFDF6', weight: 3, fillColor: '#233D32', fillOpacity: 1,
     }).addTo(map);
     youRef.current.bindTooltip(usingDeviceLocation ? 'You are here' : `Near ${refLabel}`, { direction: 'top' });
 
@@ -99,7 +99,7 @@ export default function MapScreen() {
              <p style="font-weight:800;font-size:13px;margin:0">${p.name}</p>
              <p style="font-size:10px;opacity:.65;margin:2px 0 6px;text-transform:uppercase;letter-spacing:.12em;font-weight:700">${formatDistance(km)} away · ${p.area}</p>
              <div style="display:flex;gap:6px">
-               <button data-place="${p.id}" class="lexo-open-place" style="background:#2E4030;color:#FBF3E4;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">OPEN →</button>
+               <button data-place="${p.id}" class="lexo-open-place" style="background:#233D32;color:#F9F9F2;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">OPEN →</button>
                <button data-place="${p.id}" class="lexo-open-route" style="background:#1A73E8;color:#FFFDF6;border:none;border-radius:10px;padding:6px 12px;font-weight:800;font-size:11px;cursor:pointer">ROUTE →</button>
              </div>
            </div>`,

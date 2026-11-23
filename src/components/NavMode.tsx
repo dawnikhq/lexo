@@ -189,7 +189,7 @@ export default function NavMode() {
       paintRoute(map, route);
       if (!destRef.current) {
         const el = document.createElement('div');
-        el.innerHTML = `<div class="lexo-nav-dest-pin"><svg width="36" height="36" viewBox="0 0 24 24" fill="#E2703A" stroke="#2E4030" stroke-width="1.4" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" fill="#FBF3E4"/></svg></div>`;
+        el.innerHTML = `<div class="lexo-nav-dest-pin"><svg width="36" height="36" viewBox="0 0 24 24" fill="#233D32" stroke="#233D32" stroke-width="1.4" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" fill="#F9F9F2"/></svg></div>`;
         destRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([dest.lng, dest.lat]).addTo(map);
       }
       if (!cameraInitiatedRef.current) {
@@ -293,7 +293,7 @@ export default function NavMode() {
           <p style="font-weight:800;font-size:12.5px;margin:6px 0 0;line-height:1.25">${place.name}</p>
           <p style="font-size:9px;opacity:.65;margin:2px 0 4px;text-transform:uppercase;letter-spacing:.12em;font-weight:700">${place.area}</p>
           ${stars ? `<p style="margin:0 0 8px;font-size:10.5px;font-weight:800">${stars}</p>` : ''}
-          <button data-place="${place.id}" class="lexo-open-place" style="background:#2E4030;color:#FBF3E4;border:none;border-radius:9px;padding:6px 12px;font-weight:800;font-size:10.5px;cursor:pointer;letter-spacing:.06em">VIEW PLACE →</button>
+          <button data-place="${place.id}" class="lexo-open-place" style="background:#233D32;color:#F9F9F2;border:none;border-radius:9px;padding:6px 12px;font-weight:800;font-size:10.5px;cursor:pointer;letter-spacing:.06em">VIEW PLACE →</button>
         </div>`;
       new maplibregl.Popup({ offset: 30, closeButton: true, maxWidth: '250px', className: 'lexo-popup lexo-nav-popup' })
         .setLngLat([place.lng, place.lat])

@@ -88,7 +88,7 @@ export default function Mascot({ mood = 'welcome', size = 160, className = '', s
       <defs>
         <radialGradient id="lexo-body" cx="42%" cy="34%" r="78%">
           <stop offset="0%" stopColor="#FFFDF6" />
-          <stop offset="55%" stopColor="#FBF3E4" />
+          <stop offset="55%" stopColor="#F9F9F2" />
           <stop offset="100%" stopColor="#EDE0C8" />
         </radialGradient>
         <linearGradient id="lexo-hat" x1="0" y1="0" x2="0" y2="1">
@@ -96,7 +96,7 @@ export default function Mascot({ mood = 'welcome', size = 160, className = '', s
           <stop offset="100%" stopColor="#D65F2C" />
         </linearGradient>
         <linearGradient id="lexo-brim" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#C4552A" />
+          <stop offset="0%" stopColor="#1B2A21" />
           <stop offset="100%" stopColor="#A8461F" />
         </linearGradient>
       </defs>
@@ -120,14 +120,14 @@ export default function Mascot({ mood = 'welcome', size = 160, className = '', s
       <path d="M62 112 Q120 128 178 112 L178 104 Q120 120 62 104 Z" fill="#2E4030" opacity="0.85" />
 
       {/* cheeks */}
-      <circle cx="80" cy="166" r="6.5" fill="#F2A65A" opacity="0.55" />
-      <circle cx="160" cy="166" r="6.5" fill="#F2A65A" opacity="0.55" />
+      <circle cx="80" cy="166" r="6.5" fill="#F0D4BE" opacity="0.55" />
+      <circle cx="160" cy="166" r="6.5" fill="#F0D4BE" opacity="0.55" />
 
       {eyes}
       {mouth}
 
       {/* tiny beak */}
-      <path d="M113 163l7 7 7 -7z" fill="#E2703A" />
+      <path d="M113 163l7 7 7 -7z" fill="#233D32" />
     </svg>
   );
 }

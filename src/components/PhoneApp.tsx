@@ -172,9 +172,9 @@ function Screen({ tab, go }: { tab: MiniTab; go: (t: MiniTab) => void }) {
           <path d="M60 30 Q75 35 78 52 Q60 60 48 45 Q48 30 60 30z" fill="#DCE5CF" />
           <path d="M25 125 Q55 118 62 132 Q45 143 25 136z" fill="#DCE5CF" />
           <path d="M30 135 C55 120 60 95 78 75 S120 40 150 28" stroke="#233D32" strokeWidth="2.2" strokeDasharray="1 5" strokeLinecap="round" fill="none" />
-          <circle cx="30" cy="135" r="7" fill="#E2703A" /><text x="30" y="138" textAnchor="middle" fontSize="8" fill="#FBF3E4" fontWeight="800">1</text>
-          <circle cx="78" cy="75" r="7" fill="#E2703A" /><text x="78" y="78" textAnchor="middle" fontSize="8" fill="#FBF3E4" fontWeight="800">2</text>
-          <circle cx="150" cy="28" r="7" fill="#233D32" /><text x="150" y="31" textAnchor="middle" fontSize="8" fill="#FBF3E4" fontWeight="800">3</text>
+          <circle cx="30" cy="135" r="7" fill="#233D32" /><text x="30" y="138" textAnchor="middle" fontSize="8" fill="#F9F9F2" fontWeight="800">1</text>
+          <circle cx="78" cy="75" r="7" fill="#233D32" /><text x="78" y="78" textAnchor="middle" fontSize="8" fill="#F9F9F2" fontWeight="800">2</text>
+          <circle cx="150" cy="28" r="7" fill="#233D32" /><text x="150" y="31" textAnchor="middle" fontSize="8" fill="#F9F9F2" fontWeight="800">3</text>
         </svg>
         <div className="m-2 mt-1.5 rounded-2xl bg-cream p-2 shadow-md">
           <p className="font-display text-[8.5px] font-extrabold text-ink">Machu Picchu</p>
