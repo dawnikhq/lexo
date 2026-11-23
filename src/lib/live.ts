@@ -5,8 +5,10 @@
 //   · Live spots are NEVER presented as verified or hand-checked.
 //   · Every live spot carries a "Live · OpenStreetMap — unverified" tag.
 //   · Lexo's verified/curated world guide always ranks above live picks.
-//   · Results are cached on-device (6h, ~11km cells) and rounded before
-//     any request leaves the phone — never a precise location trace.
+//   · Results are cached on-device (6h, ~11km cells). Requests truncate
+//     the anchor to ~1km (2 decimals) — never a precise location trace.
+//   · If VITE_WORLD_POI_URL is set (self-hosted Supabase service), it is
+//     tried first; any failure falls back to public Overpass, then cache.
 
 import { haversineKm } from './geo';
 
@@ -84,12 +86,13 @@ export function peekCachedLiveSpots(from: { lat: number; lng: number }, withinKm
 
 /** Builds the Overpass QL query — one round trip, no key, no account. */
 function buildQuery(radiusM: number, lat: number, lng: number): string {
+  const qLat = Number(lat.toFixed(2)), qLng = Number(lng.toFixed(2)); // ~1km — never the precise anchor
   return `[out:json][timeout:25];
 (
-  nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"](around:${radiusM},${lat},${lng});
-  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace)$"]["name"](around:${radiusM},${lat},${lng});
-  nwr["natural"~"^(peak|waterfall|cave_entrance|glacier|volcano|geyser)$"]["name"](around:${radiusM},${lat},${lng});
-  nwr["leisure"~"^(park|garden|nature_reserve)$"]["name"](around:${radiusM},${lat},${lng});
+  nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"](around:${radiusM},${qLat},${qLng});
+  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace)$"]["name"](around:${radiusM},${qLat},${qLng});
+  nwr["natural"~"^(peak|waterfall|cave_entrance|glacier|volcano|geyser)$"]["name"](around:${radiusM},${qLat},${qLng});
+  nwr["leisure"~"^(park|garden|nature_reserve)$"]["name"](around:${radiusM},${qLat},${qLng});
 );
 out center 80;`;
 }
@@ -118,6 +121,37 @@ function kindOf(tags: Record<string, string>): LiveKind {
   return 'attraction';
 }
 
+const WORLD_POI_URL = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_WORLD_POI_URL ?? '').trim();
+const VALID_KINDS: ReadonlySet<string> = new Set(['attraction', 'museum', 'viewpoint', 'historic', 'natural', 'park', 'artwork']);
+
+/** Try the self-hosted Supabase world_poi service first. Returns null on any failure. */
+async function fetchFromWorldPoiService(
+  anchor: { lat: number; lng: number },
+  radiusKm: number,
+  signal?: AbortSignal,
+): Promise<Omit<LiveSpot, 'km'>[] | null> {
+  const qLat = anchor.lat.toFixed(2), qLng = anchor.lng.toFixed(2);
+  const res = await fetch(`${WORLD_POI_URL}?lat=${qLat}&lng=${qLng}&radius=${radiusKm}`, {
+    signal: signal ?? null,
+    headers: { accept: 'application/json' },
+  });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { spots?: Array<Partial<LiveSpot>> };
+  if (!Array.isArray(json?.spots)) return null;
+  return (json.spots ?? [])
+    .filter((s) => s && typeof s.id === 'string' && typeof s.name === 'string' && Number.isFinite(s.lat) && Number.isFinite(s.lng))
+    .slice(0, MAX_RESULTS)
+    .map((s) => ({
+      id: s.id as string,
+      name: s.name as string,
+      kind: (VALID_KINDS.has(s.kind as string) ? s.kind : 'attraction') as LiveKind,
+      lat: s.lat as number,
+      lng: s.lng as number,
+      notable: Boolean(s.notable),
+      wikipedia: typeof s.wikipedia === 'string' ? s.wikipedia : undefined,
+    }));
+}
+
 export async function fetchLiveSpots(
   anchor: { lat: number; lng: number },
   opts: { radiusKm?: number; signal?: AbortSignal } = {},
@@ -131,6 +165,15 @@ export async function fetchLiveSpots(
     return withDistance(hit.spots, anchor);
   }
   try {
+    if (WORLD_POI_URL) {
+      const fromService = await fetchFromWorldPoiService(anchor, radiusKm, opts.signal).catch(() => null);
+      if (fromService && fromService.length) {
+        cache[cell] = { ts: Date.now(), radiusM, spots: fromService };
+        writeCache(cache);
+        return withDistance(fromService, anchor);
+      }
+      // empty or unreachable service → fall through to public Overpass
+    }
     const body = 'data=' + encodeURIComponent(buildQuery(radiusM, anchor.lat, anchor.lng));
     const res = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',

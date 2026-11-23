@@ -107,6 +107,8 @@ src/
 ## Honest limits (V1)
 
 - Place coordinates are approximate; hours/prices are flagged **≈ Estimated** by design. Lexo tells you to double-check instead of inventing confidence.
+- **Stories nearby** — live from Wikipedia's GeoSearch: article links with coordinates near your anchor, tagged “unverified”. Lexo never vouches for them; open and read.
+- **World POI data layers** — see [docs/world-poi.md](docs/world-poi.md): (2) a reproducible static pack builder (`scripts/build-world-poi.mjs`) and (3) a self-hosted Supabase POI service (`supabase/functions/world-poi/`) that caches OSM finds server-side and gets smarter with use. OpenStreetMap attribution ships in the footer either way.
 - **Live radar — OpenStreetMap, anywhere on Earth**: in addition to the hand-checked world guide (22 places across 7 continents), Explore shows real, notable named places near any anchor via the key-less Overpass API — ranked by distance + notability (Wikipedia/Wikidata tags), cached on-device, never presented as verified: labeled “Live · OpenStreetMap · not hand-checked” everywhere it appears, in the map layer, in the co-pilot, and in nudge previews.
 - **Global coverage is staged honestly**: every country/city can be selected as Lexo’s anchor (map, weather context, chat, planning) via device GPS or key-less OpenStreetMap search; the curated, fact-checked place cards cover ten places worldwide. Elsewhere Lexo says so instead of inventing “hidden gems.”
 - No backend yet: accounts, saved places and chats are device-local. Firebase Auth + Firestore are the next milestone, not this one.

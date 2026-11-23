@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
+import { fetchNearbyStories, type NearbyStory } from '../lib/stories';
 
 /**
  * Live radar — notable places near the anchor anywhere on Earth, straight
@@ -13,6 +14,7 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
   const { refPoint, openChat, setChatSeed, prefs } = app;
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [spots, setSpots] = useState<LiveSpot[]>([]);
+  const [stories, setStories] = useState<NearbyStory[] | null>(null);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -20,6 +22,9 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
     fetchLiveSpots(refPoint, { radiusKm, signal: ctl.signal })
       .then((list) => { setSpots(list); setState(list.length ? 'ready' : 'empty'); })
       .catch(() => setState('error'));
+    fetchNearbyStories(refPoint, { radiusKm: 10, count: 6, signal: ctl.signal })
+      .then(setStories)
+      .catch(() => setStories([]));
     return () => ctl.abort();
   }, [refPoint.lat, refPoint.lng, radiusKm]);
 
@@ -79,6 +84,20 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {stories && stories.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-ink/8 bg-cream p-3">
+          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Stories nearby · live from Wikipedia · unverified</p>
+          <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            {stories.map((story) => (
+              <a key={story.pageId} href={story.url} target="_blank" rel="noreferrer" className="tap shrink-0 rounded-xl border border-ink/8 bg-white px-2.5 py-2 text-left">
+                <span className="block text-[10.5px] font-bold leading-snug text-ink">{story.title}</span>
+                <span className="mt-0.5 block text-[7px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">{story.km < 1 ? '<1 km' : `${story.km.toFixed(1)} km`} · Wikipedia ↗</span>
+              </a>
+            ))}
+          </div>
+          <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">Articles with coordinates near your anchor — open them yourself; Lexo never vouches for them.</p>
         </div>
       )}
       <p className="mt-2 text-[7.5px] font-semibold uppercase tracking-[0.18em] text-ink-soft/70">Map data © OpenStreetMap contributors (ODbL) · live at openstreetmap.org</p>
