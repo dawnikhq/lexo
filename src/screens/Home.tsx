@@ -8,6 +8,8 @@ import { getPlaceIntro } from '../lib/ai';
 import { recordVisit } from '../lib/storage';
 import LocationSheet from '../components/LocationSheet';
 import LiveForYou from '../components/LiveForYou';
+import WeatherStrip from '../components/WeatherStrip';
+import LiveEvents from '../components/LiveEvents';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { optionLabel } from '../data/onboarding';
 import type { AiSource, Place } from '../types';
@@ -125,6 +127,7 @@ export default function Home() {
 
       {/* ── Scrollable content ── */}
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6 md:mx-auto md:w-full md:max-w-6xl lg:hidden">
+        <WeatherStrip />
 
         {/* ── Global anchor — honest “not curated here yet” state ── */}
         {!isLaunchCity && (
@@ -154,6 +157,7 @@ export default function Home() {
 
         {/* For you, live — anywhere on Earth */}
         {!isLaunchCity && <LiveForYou limit={8} compact />}
+        <LiveEvents />
 
         {/* Hero — something caught my attention */}
         {isLaunchCity && hero && (
@@ -231,6 +235,7 @@ export default function Home() {
       <div className="hidden min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar px-8 pb-6 pt-5 lg:flex">
         <p className="text-[13px] font-medium text-ink-soft">{greeting()}, {firstName}.</p>
         <h1 className="mt-1 font-display text-[42px] font-bold leading-[1.02] tracking-[-0.03em] text-ink">A little outside. A little unexpected.</h1>
+        <div className="mt-2 -ml-4"><WeatherStrip /></div>
 
         {!isLaunchCity && (
           <section className="mt-5 max-w-2xl rounded-3xl border border-apricot/40 bg-apricot-soft/15 p-5">
@@ -242,6 +247,7 @@ export default function Home() {
         )}
 
         {!isLaunchCity && <LiveForYou limit={8} compact />}
+        <LiveEvents />
 
         {isLaunchCity && hero && (
           <>
