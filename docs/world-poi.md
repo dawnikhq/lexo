@@ -25,7 +25,7 @@ The app can consume the pack (fetch `/data/world-poi.json`, cache, query client-
 Deploy (once a project is chosen): apply `supabase/migrations/20261123120000_world_poi.sql`, create the edge function (slug `world-poi`), then set in Vercel/`.env.local`:
 
 ```
-VITE_WORLD_POI_URL=https://<project-ref>.supabase.co/functions/v1/world-poi
+VITE_WORLD_POI_URL=https://bmkxotymmgkaevdguroy.supabase.co/functions/v1/world-poi
 ```
 
 The client (`src/lib/live.ts`) calls it via `VITE_WORLD_POI_URL`; any failure falls back transparently to direct Overpass. Nightly refresh = run the builder with `--supabase` in a scheduled GitHub Action (see below) — inserts only, no deletes.
