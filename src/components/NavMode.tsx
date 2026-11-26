@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
-import { getOsrmRoute, straightRoute, maneuverRotation, type NavRoute } from '../lib/route';
+import { getOsrmRoute, straightRoute, maneuverRotation, type NavRoute } from '../lib/routing';
 import { haversineKm, formatDistance, destinationPoint, type LatLng } from '../lib/geo';
 import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';

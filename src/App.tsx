@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AppProvider, useApp } from './state/AppContext';
 import Onboarding from './screens/Onboarding';
 import Home from './screens/Home';
@@ -17,6 +17,9 @@ import TripBanner from './components/TripBanner';
 import CoPilotSheet from './components/CoPilotSheet';
 import FieldNote from './screens/FieldNote';
 import Landing from './screens/Landing';
+import Privacy from './screens/Privacy';
+import Terms from './screens/Terms';
+import { useRoute, navigate } from './lib/router';
 import { isFirebaseConfigured } from './lib/firebase';
 
 function useOnline(): boolean {
@@ -36,34 +39,27 @@ function useOnline(): boolean {
 
 const NavMode = lazy(() => import('./components/NavMode'));
 
-function readEntered(): boolean {
-  try { return window.sessionStorage.getItem('lexo:entered') === '1'; } catch { return false; }
-}
-
 function Shell() {
   const { onboarded, tab, overlays, chatOpen, openChat, activeTrip, authUser } = useApp();
-  // The landing IS the front door (uber.com-style): every fresh visit shows the
-  // website; one tap on "Open Lexo / Get started" enters the app for the rest of
-  // the session (sessionStorage), so a reload mid-onboarding doesn't bounce you.
-  const [entered, setEntered] = useState<boolean>(readEntered);
-  // Signing out hands you back the website — like signing out of uber.com.
+  // The route IS the state: / is the website, /app is the app (uber.com-style).
+  const route = useRoute();
+  // Signing out of the app hands you back the website.
   const wasSignedIn = useRef(Boolean(authUser));
   useEffect(() => {
     const signedIn = Boolean(authUser);
-    if (wasSignedIn.current && !signedIn) {
-      try { window.sessionStorage.removeItem('lexo:entered'); } catch { /* private mode */ }
-      setEntered(false);
-    }
+    if (route === '/app' && wasSignedIn.current && !signedIn) navigate('/');
     wasSignedIn.current = signedIn;
-  }, [authUser]);
-  const enter = useCallback(() => {
-    setEntered(true);
-    try { window.sessionStorage.setItem('lexo:entered', '1'); } catch { /* private mode */ }
-  }, []);
+  }, [authUser, route]);
   const online = useOnline();
 
-  if (!entered) {
-    return <Landing onGetStarted={enter} />;
+  if (route === '/') {
+    return <Landing />;
+  }
+  if (route === '/privacy') {
+    return <Privacy />;
+  }
+  if (route === '/terms') {
+    return <Terms />;
   }
 
   if (!onboarded) {

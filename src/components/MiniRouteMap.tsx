@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { getOsrmRoute } from '../lib/route';
+import { getOsrmRoute } from '../lib/routing';
 import type { LatLng } from '../lib/geo';
 
 /** Small live route preview shown on the Journey screen — same road line the trip uses. */

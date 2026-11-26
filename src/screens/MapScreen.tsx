@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { useApp } from '../state/AppContext';
 import { CATEGORY_META, PLACE_MAP } from '../data/places';
 import { nearestCuratedPlace } from '../lib/globalLocation';
-import { getOsrmRoute } from '../lib/route';
+import { getOsrmRoute } from '../lib/routing';
 import { rankPlaces } from '../lib/discovery';
 import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
 import { EXPERIENCE_META } from '../data/places';
