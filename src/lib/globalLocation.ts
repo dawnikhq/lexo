@@ -17,6 +17,14 @@ export const GLOBAL_SUGGESTIONS: GlobalLocation[] = [
   { id: 'sydney-au', label: 'Sydney, Australia', country: 'Australia', lat: -33.8688, lng: 151.2093, source: 'search' },
   { id: 'toronto-ca', label: 'Toronto, Canada', country: 'Canada', lat: 43.6532, lng: -79.3832, source: 'search' },
   { id: 'cape-town-za', label: 'Cape Town, South Africa', country: 'South Africa', lat: -33.9249, lng: 18.4241, source: 'search' },
+  { id: 'lagos-ng', label: 'Lagos, Nigeria', country: 'Nigeria', lat: 6.5244, lng: 3.3792, source: 'search' },
+  { id: 'abuja-ng', label: 'Abuja, Nigeria', country: 'Nigeria', lat: 9.0765, lng: 7.3986, source: 'search' },
+  { id: 'port-harcourt-ng', label: 'Port Harcourt, Nigeria', country: 'Nigeria', lat: 4.8156, lng: 7.0498, source: 'search' },
+  { id: 'accra-gh', label: 'Accra, Ghana', country: 'Ghana', lat: 5.6037, lng: -0.187, source: 'search' },
+  { id: 'mumbai-in', label: 'Mumbai, India', country: 'India', lat: 19.076, lng: 72.8777, source: 'search' },
+  { id: 'berlin-de', label: 'Berlin, Germany', country: 'Germany', lat: 52.52, lng: 13.405, source: 'search' },
+  { id: 'istanbul-tr', label: 'Istanbul, Türkiye', country: 'Türkiye', lat: 41.0082, lng: 28.9784, source: 'search' },
+  { id: 'buenos-aires-ar', label: 'Buenos Aires, Argentina', country: 'Argentina', lat: -34.6037, lng: -58.3816, source: 'search' },
   { id: 'sao-paulo-br', label: 'São Paulo, Brazil', country: 'Brazil', lat: -23.5505, lng: -46.6333, source: 'search' },
 ];
 

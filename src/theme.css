@@ -49,6 +49,12 @@ html, body, #root {
 }
 
 body {
+  /* Small phones: never allow sideways document scroll; screens clip their own bleed */
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
   background: #161F19;
   font-family: var(--font-sans);
   color: var(--color-ink);

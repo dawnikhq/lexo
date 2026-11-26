@@ -262,7 +262,7 @@ export default function MapScreen() {
       </div>
 
       {!showPins && (
-          <div className="absolute left-4 top-24 z-[520] max-w-[320px] rounded-3xl border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
+          <div className="absolute left-4 right-4 top-24 z-[520] rounded-3xl sm:right-auto sm:max-w-[320px] border border-apricot/50 bg-sage-950/95 p-4 text-honey shadow-xl backdrop-blur">
             <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-apricot-soft">The world guide, one tap away</p>
             <p className="mt-1 text-[13px] font-extrabold leading-snug">The map still works around {refLabel}; the hand-checked pins are ten places on seven continents.</p>
             <button onClick={() => setShowGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-honey">Show all hand-checked pins</button>

@@ -7,6 +7,7 @@ import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
 import { getPlaceIntro } from '../lib/ai';
 import { recordVisit } from '../lib/storage';
 import LocationSheet from '../components/LocationSheet';
+import LiveForYou from '../components/LiveForYou';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { optionLabel } from '../data/onboarding';
 import type { AiSource, Place } from '../types';
@@ -151,6 +152,9 @@ export default function Home() {
           </section>
         )}
 
+        {/* For you, live — anywhere on Earth */}
+        {!isLaunchCity && <LiveForYou limit={8} compact />}
+
         {/* Hero — something caught my attention */}
         {isLaunchCity && hero && (
           <section className="mt-2 px-4 md:px-6">
@@ -236,6 +240,8 @@ export default function Home() {
             <button onClick={() => { const n = nearestCuratedPlace(refPoint); app.setPrefs({ ...prefs, locationUsed: 'search', location: { id: n.place.id, label: `${n.place.name} (hand-checked)`, country: n.place.area, lat: n.place.lat, lng: n.place.lng, source: 'search' } }); }} className="tap mt-3 rounded-2xl bg-ink px-4 py-2.5 text-[11px] font-bold text-paper">Anchor to the nearest hand-checked place</button>
           </section>
         )}
+
+        {!isLaunchCity && <LiveForYou limit={8} compact />}
 
         {isLaunchCity && hero && (
           <>

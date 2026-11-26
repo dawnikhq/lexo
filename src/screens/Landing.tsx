@@ -54,7 +54,7 @@ export default function Landing({ onGetStarted }: { onGetStarted: () => void }) 
         {/* Copy */}
         <div className="order-2 lg:order-1">
           <p className="text-[8.5px] font-bold uppercase tracking-[0.3em] text-ink-soft">The world is closer than you think</p>
-          <h1 className="mt-4 font-display text-[42px] font-bold leading-[1.02] tracking-[-0.03em] text-ink sm:text-6xl xl:text-[72px]">
+          <h1 className="mt-4 font-display text-[clamp(2rem,9.8vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.03em] text-ink [text-wrap:balance]">
             You don’t always<br />need a destination.
           </h1>
           <p className="mt-5 max-w-md text-[16px] font-medium leading-snug text-ink-soft">Sometimes, you just need a good reason to go somewhere.</p>

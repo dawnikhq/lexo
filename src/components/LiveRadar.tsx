@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
+import { rankLiveSpots } from '../lib/personalize';
 import { fetchNearbyStories, type NearbyStory } from '../lib/stories';
 
 /**
@@ -11,7 +12,7 @@ import { fetchNearbyStories, type NearbyStory } from '../lib/stories';
  */
 export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
   const app = useApp();
-  const { refPoint, openChat, setChatSeed, prefs } = app;
+  const { refPoint, openChat, setChatSeed, prefs, profile } = app;
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [spots, setSpots] = useState<LiveSpot[]>([]);
   const [stories, setStories] = useState<NearbyStory[] | null>(null);
@@ -20,7 +21,7 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
     const ctl = new AbortController();
     setState('loading');
     fetchLiveSpots(refPoint, { radiusKm, signal: ctl.signal })
-      .then((list) => { setSpots(list); setState(list.length ? 'ready' : 'empty'); })
+      .then((list) => { const ranked = rankLiveSpots(list, profile).slice(0, 8); setSpots(ranked); setState(ranked.length ? 'ready' : 'empty'); })
       .catch(() => setState('error'));
     fetchNearbyStories(refPoint, { radiusKm: 10, count: 6, signal: ctl.signal })
       .then(setStories)
@@ -38,7 +39,7 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#1A73E8]">📡 Live radar</p>
-          <h2 className="mt-0.5 font-display text-[18px] font-extrabold leading-tight text-ink">Real places around you, right now.</h2>
+          <h2 className="mt-0.5 font-display text-[18px] font-extrabold leading-tight text-ink">Real places around you — picked for you, live.</h2>
         </div>
         <span className="rounded-full border border-[#1A73E8]/30 bg-[#1A73E8]/8 px-3 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.16em] text-[#1A73E8]">OpenStreetMap · unverified</span>
       </div>
@@ -74,6 +75,9 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
               <p className="mt-1.5 line-clamp-2 font-display text-[13px] font-bold leading-snug text-ink">{spot.name}</p>
               {spot.notable && (
                 <p className="mt-1 inline-flex w-max items-center gap-1 rounded-full bg-[#1A73E8]/10 px-2 py-0.5 text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">✦ Wikipedia</p>
+              )}
+              {'reason' in spot && (spot as unknown as { reason?: string | null }).reason && (
+                <p className="mt-1 text-[7.5px] font-bold uppercase tracking-[0.1em] text-[#1A73E8]/90">Because of {(spot as unknown as { reason?: string | null }).reason}</p>
               )}
               <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
                 <button onClick={() => askLexo(spot)} className="tap rounded-lg bg-[#1A73E8] px-2.5 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-white">Ask Lexo →</button>

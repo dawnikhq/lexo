@@ -104,7 +104,7 @@ export default function Onboarding() {
           {/* Copy — the frame-01 lines, verbatim */}
           <div className="order-2 lg:order-1">
             <p className="text-[8.5px] font-bold uppercase tracking-[0.3em] text-ink-soft">The world is closer than you think</p>
-            <h1 className="mt-3 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.03em] text-ink sm:text-6xl lg:text-[64px]">
+            <h1 className="mt-3 font-display text-[clamp(1.9rem,9.2vw,4rem)] font-bold leading-[1.02] tracking-[-0.03em] text-ink [text-wrap:balance]">
               You don’t always<br />need a destination.
             </h1>
             <p className="mt-4 max-w-md text-[15px] font-medium leading-snug text-ink-soft">Sometimes, you just need a good reason to go somewhere.</p>
