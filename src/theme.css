@@ -68,13 +68,11 @@ body {
 .app-shell {
   position: relative;
   height: 100dvh;
-  max-width: 430px;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: var(--color-paper);
-  box-shadow: 0 0 90px rgba(0, 0, 0, 0.55);
 }
 
 .app-main {
@@ -95,7 +93,6 @@ body {
   .app-shell.onboard-shell {
     max-width: 520px;
     flex-direction: column;
-    box-shadow: 0 0 90px rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -193,13 +190,13 @@ body {
 .card-shadow { box-shadow: 0 12px 32px -14px rgba(35, 61, 50, 0.28), 0 2px 6px rgba(35, 61, 50, 0.06); }
 .card-shadow-lg { box-shadow: 0 28px 56px -20px rgba(35, 61, 50, 0.42), 0 4px 12px rgba(35, 61, 50, 0.10); }
 
-/* ── Mapbox GL popups + reference dots ───────────────────────────────── */
-.mapboxgl-popup.lexo-popup .mapboxgl-popup-content {
+/* ── MapLibre GL popups + reference dots ─────────────────────────────── */
+.maplibregl-popup.lexo-popup .maplibregl-popup-content {
   border-radius: 16px; background: var(--color-cream);
   box-shadow: 0 14px 34px rgba(20, 30, 20, 0.35); border: 1px solid #E8E8DE;
   padding: 4px 2px; font-family: var(--font-sans);
 }
-.mapboxgl-popup.lexo-popup .mapboxgl-popup-tip { border-top-color: var(--color-cream); border-bottom-color: var(--color-cream); }
+.maplibregl-popup.lexo-popup .maplibregl-popup-tip { border-top-color: var(--color-cream); border-bottom-color: var(--color-cream); }
 .lexo-you-dot {
   width: 18px; height: 18px; border-radius: 9999px;
   background: #233D32; border: 3px solid #FFFDF6;
@@ -241,13 +238,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .lexo-nav-dest { background: transparent; border: none; }
 .lexo-nav-dest-pin { filter: drop-shadow(0 4px 6px rgba(20,30,20,0.4)); }
 /* ── Nav mode: MapLibre popup + marker overrides ─────────────────────── */
-.mapboxgl-popup.lexo-nav-popup .mapboxgl-popup-content {
+.maplibregl-popup.lexo-nav-popup .maplibregl-popup-content {
   border-radius: 14px; background: var(--color-cream); border: 1px solid #E8E8DE;
   box-shadow: 0 14px 34px rgba(20, 30, 20, 0.4); padding: 12px 14px;
 }
-.mapboxgl-popup.lexo-nav-popup .mapboxgl-popup-close-button { font-size: 18px; padding: 2px 6px; color: #6B6552; }
-.mapboxgl-popup.lexo-nav-popup .mapboxgl-popup-tip { border-top-color: var(--color-cream); }
-.mapboxgl-ctrl-attrib { font-size: 9px !important; }
+.maplibregl-popup.lexo-nav-popup .maplibregl-popup-close-button { font-size: 18px; padding: 2px 6px; color: #6B6552; }
+.maplibregl-popup.lexo-nav-popup .maplibregl-popup-tip { border-top-color: var(--color-cream); }
+.maplibregl-ctrl-attrib { font-size: 9px !important; }
 
 /* ── Mini route map markers ────────────────────────────────────────────── */
 .lexo-mini-here {
@@ -285,7 +282,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .lexo-rank-pin-first { background: #233D32; }
 
-/* Mapbox control placement — clear of the floating Lexo button and the bottom sheet */
-.lexo-mapbox .mapboxgl-ctrl-bottom-right { bottom: 152px; right: 10px; }
-@media (min-width: 1024px) { .lexo-mapbox .mapboxgl-ctrl-bottom-right { bottom: 108px; right: 14px; } }
+/* MapLibre control placement — clear of the floating Lexo button and the bottom sheet */
+.lexo-mapbox .maplibregl-ctrl-bottom-right { bottom: 152px; right: 10px; }
+@media (min-width: 1024px) { .lexo-mapbox .maplibregl-ctrl-bottom-right { bottom: 108px; right: 14px; } }
 .lexo-mapbox .lexo-you-anchor, .lexo-you-anchor { background: transparent; border: none; }

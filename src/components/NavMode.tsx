@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { getOsrmRoute, straightRoute, maneuverRotation, type NavRoute } from '../lib/routing';
@@ -9,42 +9,12 @@ import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
 
-import { MAPBOX_TOKEN, LEXO_MAP_STYLE } from '../lib/mapbox';
+import { LEXO_BASE_STYLE, OSM_FALLBACK_STYLE, ESRI_FALLBACK_STYLE } from '../lib/maps';
 
-mapboxgl.accessToken = MAPBOX_TOKEN;
-
-/* Base map: the dawnikhq Studio style ("Standard" — layered on Mapbox Standard
-   with 3D buildings, fog and pitch). WebGL-only: Standard imports can't be
-   served as raster tiles, which is why Lexo renders NavMode with mapbox-gl.
-   OSM then Esri raster remain as automatic fallbacks, both key-less. */
-const STYLE_MAPBOX = LEXO_MAP_STYLE;
-const STYLE_OSM: mapboxgl.StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      attribution: '© OpenStreetMap contributors',
-      maxzoom: 19,
-    },
-  },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-};
-const RASTER_FALLBACK: mapboxgl.StyleSpecification = {
-  version: 8,
-  sources: {
-    esri: {
-      type: 'raster',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
-      tileSize: 256,
-      attribution: 'Tiles © Esri, DeLorme, HERE — OSM contributors',
-      maxzoom: 19,
-    },
-  },
-  layers: [{ id: 'esri', type: 'raster', source: 'esri' }],
-};
-
+/* Base map: OpenFreeMap's Liberty style — key-less OSM vector tiles, 3D
+   buildings and fog included, rendered by MapLibre GL. No tokens, no card.
+   OSM then Esri raster remain as automatic fallbacks, also key-less. */
+const STYLE_GL = LEXO_BASE_STYLE;
 const NAV_ZOOM = 17;                       // navigation needs to feel close, not aerial
 const CLOSE_PADDING = { top: 0, bottom: 150, left: 0, right: 0 } as const; // puck rides lower-third, road ahead visible
 
@@ -68,12 +38,12 @@ export default function NavMode() {
   const dest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
 
   const mapContainer = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
   const styleReadyRef = useRef(false);
   const fallbackRef = useRef(false);
   const tileErrorRef = useRef(0);
-  const puckRef = useRef<mapboxgl.Marker | null>(null);
-  const destRef = useRef<mapboxgl.Marker | null>(null);
+  const puckRef = useRef<maplibregl.Marker | null>(null);
+  const destRef = useRef<maplibregl.Marker | null>(null);
   const routeRef = useRef<NavRoute | null>(null);
   const popupsRef = useRef<Set<string>>(new Set());
   const prevFixRef = useRef<{ lat: number; lng: number } | null>(null);
@@ -118,10 +88,10 @@ export default function NavMode() {
   }, [activeTrip, dest]);
 
   // ── Route layers + destination flag, safe to call on both styles ────────
-  const paintRoute = (map: mapboxgl.Map, r: NavRoute) => {
+  const paintRoute = (map: maplibregl.Map, r: NavRoute) => {
     const coords = r.geometry.map((p) => [p.lng, p.lat]);
     const data: GeoJSON.Feature<GeoJSON.LineString> = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } };
-    const existing = map.getSource('lexo-route') as mapboxgl.GeoJSONSource | undefined;
+    const existing = map.getSource('lexo-route') as maplibregl.GeoJSONSource | undefined;
     if (existing) { existing.setData(data); return; }
     map.addSource('lexo-route', { type: 'geojson', data });
     map.addLayer({ id: 'lexo-route-casing', type: 'line', source: 'lexo-route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFDF6', 'line-width': 11, 'line-opacity': 0.9 } });
@@ -131,16 +101,16 @@ export default function NavMode() {
   // ── Map bootstrap ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!navOpen || !mapContainer.current || mapRef.current || !pos) return;
-    let map: mapboxgl.Map;
+    let map: maplibregl.Map;
     try {
-      map = new mapboxgl.Map({
+      map = new maplibregl.Map({
         container: mapContainer.current,
-        style: STYLE_MAPBOX,
+        style: STYLE_GL,
         center: [pos.lng, pos.lat],
         zoom: NAV_ZOOM,
         pitch: 60,
         maxPitch: 60,
-        attributionControl: true,
+        attributionControl: { compact: true },
       });
     } catch {
       // WebGL unavailable — show the fatal state instead of a white void
@@ -158,7 +128,7 @@ export default function NavMode() {
       tileErrorRef.current += 1;
       if (tileErrorRef.current === 3) {
         try {
-          map.setStyle(STYLE_OSM); // Mapbox unreachable → key-less OSM
+          map.setStyle(OSM_FALLBACK_STYLE); // basemap unreachable → key-less OSM raster
           map.once('style.load', () => {
             styleReadyRef.current = true;
             if (routeRef.current) paintRoute(map, routeRef.current);
@@ -169,7 +139,7 @@ export default function NavMode() {
       if (fallbackRef.current || tileErrorRef.current < 6) return;
       fallbackRef.current = true;
       try {
-        map.setStyle(RASTER_FALLBACK);
+        map.setStyle(ESRI_FALLBACK_STYLE);
         map.once('style.load', () => {
           styleReadyRef.current = true;
           if (routeRef.current) paintRoute(map, routeRef.current);
@@ -207,7 +177,7 @@ export default function NavMode() {
       if (!destRef.current) {
         const el = document.createElement('div');
         el.innerHTML = `<div class="lexo-nav-dest-pin"><svg width="36" height="36" viewBox="0 0 24 24" fill="#233D32" stroke="#233D32" stroke-width="1.4" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6" fill="#F9F9F2"/></svg></div>`;
-        destRef.current = new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([dest.lng, dest.lat]).addTo(map);
+        destRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([dest.lng, dest.lat]).addTo(map);
       }
       if (!cameraInitiatedRef.current) {
         cameraInitiatedRef.current = true;
@@ -237,7 +207,7 @@ export default function NavMode() {
       return el;
     };
     if (!puckRef.current) {
-      puckRef.current = new mapboxgl.Marker({ element: makeEl(), anchor: 'center' }).setLngLat([pos.lng, pos.lat]).addTo(map);
+      puckRef.current = new maplibregl.Marker({ element: makeEl(), anchor: 'center' }).setLngLat([pos.lng, pos.lat]).addTo(map);
     } else {
       puckRef.current.setLngLat([pos.lng, pos.lat]);
       const el = puckRef.current.getElement();
@@ -312,7 +282,7 @@ export default function NavMode() {
           ${stars ? `<p style="margin:0 0 8px;font-size:10.5px;font-weight:800">${stars}</p>` : ''}
           <button data-place="${place.id}" class="lexo-open-place" style="background:#233D32;color:#F9F9F2;border:none;border-radius:9px;padding:6px 12px;font-weight:800;font-size:10.5px;cursor:pointer;letter-spacing:.06em">VIEW PLACE →</button>
         </div>`;
-      new mapboxgl.Popup({ offset: 30, closeButton: true, maxWidth: '250px', className: 'lexo-popup lexo-nav-popup' })
+      new maplibregl.Popup({ offset: 30, closeButton: true, maxWidth: '250px', className: 'lexo-popup lexo-nav-popup' })
         .setLngLat([place.lng, place.lat])
         .setHTML(html)
         .addTo(map);

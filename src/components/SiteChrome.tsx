@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 import { navigate, type Route } from '../lib/router';
 
-const OSM_NOTE = '© Mapbox · © OpenStreetMap contributors · Open Database License';
+const OSM_NOTE = '© OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors · Open Database License';
 
 export function SiteHeader() {
   const link = (label: string, href: string) => (
@@ -50,7 +50,8 @@ export function SiteFooter() {
           <p className="text-[8px] font-bold uppercase tracking-[0.24em] text-ink-soft">Open data</p>
           <ul className="mt-2 space-y-1.5 text-[11px] font-semibold text-ink">
             <li><a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer" className="hover:text-ink-soft">OpenStreetMap · live places</a></li>
-            <li><a href="https://www.mapbox.com" target="_blank" rel="noreferrer" className="hover:text-ink-soft">Mapbox · map tiles & routing</a></li>
+            <li><a href="https://openfreemap.org" target="_blank" rel="noreferrer" className="hover:text-ink-soft">OpenFreeMap · OpenStreetMap tiles</a></li>
+            <li><a href="https://www.google.com/maps" target="_blank" rel="noreferrer" className="hover:text-ink-soft">Google · embedded directions</a></li>
             <li><a href="https://en.wikipedia.org" target="_blank" rel="noreferrer" className="hover:text-ink-soft">Wikipedia · story links</a></li>
             <li><a href="https://open-meteo.com" target="_blank" rel="noreferrer" className="hover:text-ink-soft">Open-Meteo · live weather</a></li>
           </ul>

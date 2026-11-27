@@ -11,9 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@types/mapbox-gl": "^3.4.1",
     "firebase": "^13.4.0",
-    "mapbox-gl": "^3.36.0",
+    "maplibre-gl": "^6.20.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

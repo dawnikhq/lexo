@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { useApp } from '../state/AppContext';
 import { CATEGORY_META, PLACE_MAP } from '../data/places';
 import { nearestCuratedPlace } from '../lib/globalLocation';
@@ -11,9 +11,8 @@ import { EXPERIENCE_META } from '../data/places';
 import WalkCompanion from '../components/WalkCompanion';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import type { PlaceCategory } from '../types';
-import { LEXO_MAP_STYLE, MAPBOX_TOKEN, OSM_FALLBACK_STYLE, ESRI_FALLBACK_STYLE } from '../lib/mapbox';
-
-mapboxgl.accessToken = MAPBOX_TOKEN;
+import { LEXO_BASE_STYLE, OSM_FALLBACK_STYLE, ESRI_FALLBACK_STYLE, loadMapProvider, persistMapProvider, googleEmbedSearchUrl, googleEmbedDirectionsUrl, googleMapsUrl, googleDirectionsUrl, type MapProvider } from '../lib/maps';
+import GoogleMapEmbed, { type GoogleMapSpec } from '../components/GoogleMapEmbed';
 
 const el = (className: string, html = ''): HTMLDivElement => {
   const d = document.createElement('div');
@@ -26,11 +25,11 @@ export default function MapScreen() {
   const app = useApp();
   const { profile, prefs, refPoint, refLabel, usingDeviceLocation, isSaved, isLaunchCity, tripFix } = app;
   const mapDivRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<mapboxgl.Map | null>(null);
-  const rankMarkers = useRef<mapboxgl.Marker[]>([]);
-  const liveMarkers = useRef<mapboxgl.Marker[]>([]);
-  const tripMarkers = useRef<mapboxgl.Marker[]>([]);
-  const youRef = useRef<mapboxgl.Marker | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const rankMarkers = useRef<maplibregl.Marker[]>([]);
+  const liveMarkers = useRef<maplibregl.Marker[]>([]);
+  const tripMarkers = useRef<maplibregl.Marker[]>([]);
+  const youRef = useRef<maplibregl.Marker | null>(null);
   const tileErrorRef = useRef(0);
   const esriRef = useRef(false);
   const prevFixRef = useRef<LatLng | null>(null);
@@ -51,15 +50,19 @@ export default function MapScreen() {
   const [heading, setHeading] = useState<number | null>(null);
   const [liveUpdatedAt, setLiveUpdatedAt] = useState<number | null>(null);
   const [hudTick, setHudTick] = useState(0);
-  const retryStandardStyle = () => {
+  const retryStandardStyle = () => { // re-request the Liberty basemap after a failure
     const map = mapRef.current;
     if (!map) { window.location.reload(); return; }
     tileErrorRef.current = 0;
     esriRef.current = false;
     setMapDegraded(null);
     setMapReady(false);
-    try { map.setStyle(LEXO_MAP_STYLE); } catch { window.location.reload(); }
+    try { map.setStyle(LEXO_BASE_STYLE); } catch { window.location.reload(); }
   };
+
+  // Map provider: Google embed (default — key-less) ⇄ Lexo GL (MapLibre, key-less)
+  const [provider, setProviderState] = useState<MapProvider>(() => loadMapProvider());
+  const setProvider = (p: MapProvider) => { setProviderState(p); persistMapProvider(p); };
 
   const launchRef = useMemo(() => { const n = nearestCuratedPlace(refPoint); return { lat: n.place.lat, lng: n.place.lng }; }, [refPoint]);
   const guideRef = isLaunchCity || showGuide ? (isLaunchCity ? refPoint : launchRef) : refPoint;
@@ -69,6 +72,43 @@ export default function MapScreen() {
   const liveFix = walkFix ?? tripFix;
   const directional = Boolean(activeTrip || walkMode);
   const tripDest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
+
+  // If Google can't be reached from this browser/network, fall back to the Lexo map once per mount
+  useEffect(() => {
+    if (provider !== 'google') return;
+    const ctl = new AbortController();
+    const timer = window.setTimeout(() => ctl.abort(), 4500);
+    fetch('https://www.google.com/favicon.ico', { mode: 'no-cors', cache: 'no-store', signal: ctl.signal })
+      .catch(() => {
+        if (ctl.signal.aborted) return;
+        setProviderState('maplibre');
+        persistMapProvider('maplibre');
+        app.toast('Google Maps unreachable — switched to the Lexo map', '🗺️');
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => { ctl.abort(); window.clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [provider]);
+
+  // Google Embed spec — recompute only on route/walk transitions, never per GPS fix (the iframe would reload)
+  const googleSpec = useMemo<GoogleMapSpec>(() => {
+    if (activeTrip && tripDest) {
+      const start = { lat: activeTrip.startLat, lng: activeTrip.startLng };
+      return {
+        src: googleEmbedDirectionsUrl(start, tripDest, 'd'),
+        title: `Google Maps directions to ${tripDest.name}`,
+        openUrl: googleDirectionsUrl(start, tripDest, 'd'),
+        openLabel: 'Open in Google Maps',
+      };
+    }
+    return {
+      src: googleEmbedSearchUrl(refPoint.lat, refPoint.lng, 13),
+      title: `Google Maps around ${refLabel}`,
+      openUrl: googleMapsUrl(refPoint.lat, refPoint.lng, 13),
+      openLabel: 'Open Google Maps',
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTrip?.destId, activeTrip?.startLat, activeTrip?.startLng, tripDest?.lat, tripDest?.lng, refPoint.lat, refPoint.lng, refLabel]);
 
   const ranked = useMemo(
     () => rankPlaces(profile, prefs, guideRef, { limit: 60 }),
@@ -80,26 +120,26 @@ export default function MapScreen() {
   );
 
   useEffect(() => {
+    if (provider !== 'maplibre') return;
     if (!mapDivRef.current || mapRef.current) return;
-    // The dawnikhq Studio Standard style — needs WebGL (mapbox-gl); pitch lets the fog and 3D read.
-    // If Mapbox refuses the style or its tiles for this origin (e.g. token URL restrictions),
-    // degrade honestly: key-less OSM raster, then Esri — the map never silently stays blank.
-    let map: mapboxgl.Map;
+    // Key-less OpenFreeMap Liberty style (OSM vector tiles, 3D buildings + fog) — free,
+    // no token. If the vector tiles fail, degrade honestly: OSM raster, then Esri.
+    let map: maplibregl.Map;
     try {
-      map = new mapboxgl.Map({
+      map = new maplibregl.Map({
         container: mapDivRef.current,
-        style: LEXO_MAP_STYLE,
+        style: LEXO_BASE_STYLE,
         center: [refPoint.lng, refPoint.lat],
         zoom: 11.5,
         pitch: 30,
-        attributionControl: true,
+        attributionControl: { compact: true },
       });
     } catch {
       // WebGL missing/disabled — the fatal card is shown instead of a void.
       setMapFatal(true);
       return () => { /* nothing to clean up */ };
     }
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     mapRef.current = map;
     map.on('load', () => { setMapReady(true); map.resize(); });
     map.on('dragstart', () => setFollow(false));
@@ -129,7 +169,7 @@ export default function MapScreen() {
     youEl.setAttribute('role', 'img');
     youEl.setAttribute('aria-label', usingDeviceLocation ? 'You are here' : `Near ${refLabel}`);
     youEl.title = usingDeviceLocation ? 'You are here' : `Near ${refLabel}`;
-    youRef.current = new mapboxgl.Marker({ element: youEl }).setLngLat([refPoint.lng, refPoint.lat]).addTo(map);
+    youRef.current = new maplibregl.Marker({ element: youEl }).setLngLat([refPoint.lng, refPoint.lat]).addTo(map);
 
     return () => {
       window.removeEventListener('resize', onResize);
@@ -155,9 +195,9 @@ export default function MapScreen() {
       setFollow(true);
       setHeading(null);
     };
-    // map is created once per mount — refPoint changes are handled by the markers effect below
+    // map lives for as long as the Lexo-map tab of this screen is visible
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [provider]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -172,7 +212,7 @@ export default function MapScreen() {
       pin.title = p.name;
       pin.style.cursor = 'pointer';
       pin.addEventListener('click', () => setSelectedId(p.id));
-      rankMarkers.current.push(new mapboxgl.Marker({ element: pin }).setLngLat([p.lng, p.lat]).addTo(map));
+      rankMarkers.current.push(new maplibregl.Marker({ element: pin }).setLngLat([p.lng, p.lat]).addTo(map));
     });
   }, [visible, guideRef, isSaved]);
 
@@ -281,7 +321,7 @@ export default function MapScreen() {
       const geojson = { type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: coords }, properties: {} };
       try {
         if (map.getSource('trip-route')) {
-          (map.getSource('trip-route') as mapboxgl.GeoJSONSource).setData(geojson as never);
+          (map.getSource('trip-route') as maplibregl.GeoJSONSource).setData(geojson as never);
           if (map.getLayer('trip-line')) map.setPaintProperty('trip-line', 'line-dasharray', dashed ? [0.2, 1.6] : [1, 0]);
           return;
         }
@@ -305,7 +345,7 @@ export default function MapScreen() {
     if (map.isStyleLoaded()) addRoute(); else map.once('style.load', addRoute);
     const destEl = el('lexo-mini-dest', '◉');
     destEl.style.fontSize = '26px';
-    tripMarkers.current.push(new mapboxgl.Marker({ element: destEl }).setLngLat([tripDest.lng, tripDest.lat]).addTo(map));
+    tripMarkers.current.push(new maplibregl.Marker({ element: destEl }).setLngLat([tripDest.lng, tripDest.lat]).addTo(map));
     return () => { cancelled = true; };
   }, [activeTrip?.destId, styleGen]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -315,7 +355,7 @@ export default function MapScreen() {
     if (!map) return;
     liveMarkers.current.forEach((m) => m.remove());
     liveMarkers.current = [];
-    if (!showLive) { setLiveState(liveSpots.length ? 'ready' : 'idle'); return; }
+    if (!showLive || provider !== 'maplibre') { setLiveState(liveSpots.length ? 'ready' : 'idle'); return; }
     const ctl = new AbortController();
     setLiveState((st) => (st === 'ready' ? st : 'loading'));
     const load = () => {
@@ -329,7 +369,7 @@ export default function MapScreen() {
         for (const spot of spots.slice(0, 30)) {
           const pin = el('lexo-live-pin', liveKindIcon(spot.kind));
           pin.setAttribute('aria-hidden', 'true');
-          const popup = new mapboxgl.Popup({ offset: 16, maxWidth: '240px', className: 'lexo-popup' }).setHTML(
+          const popup = new maplibregl.Popup({ offset: 16, maxWidth: '240px', className: 'lexo-popup' }).setHTML(
             `<div style="min-width:180px;max-width:240px">
                <p style="font-weight:800;font-size:13px;margin:0">${spot.name}</p>
                <p style="font-size:9px;margin:2px 0 2px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#1A73E8">Live · OSM · unverified · ${liveKindLabel(spot.kind)}</p>
@@ -340,7 +380,7 @@ export default function MapScreen() {
                </div>
              </div>`,
           );
-          const marker = new mapboxgl.Marker({ element: pin }).setLngLat([spot.lng, spot.lat]).setPopup(popup).addTo(map);
+          const marker = new maplibregl.Marker({ element: pin }).setLngLat([spot.lng, spot.lat]).setPopup(popup).addTo(map);
           marker.getElement().title = `${spot.name} (live · unverified)`;
           liveMarkers.current.push(marker);
         }
@@ -352,7 +392,7 @@ export default function MapScreen() {
     const refresh = window.setInterval(load, 90_000);
     return () => { ctl.abort(); window.clearInterval(refresh); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showLive, refPoint.lat, refPoint.lng]);
+  }, [showLive, provider, refPoint.lat, refPoint.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const MORE_CATS: PlaceCategory[] = ['beaches', 'culture', 'history', 'scenic', 'recreation'];
   const selected = (selectedId && PLACE_MAP[selectedId] && visible.some((p) => p.id === selectedId) ? PLACE_MAP[selectedId] : visible[0]) ?? null;
@@ -404,10 +444,14 @@ export default function MapScreen() {
       </aside>
 
       <div className="relative min-h-0 flex-1 overflow-hidden bg-parchment">
-      <div ref={mapDivRef} className="absolute inset-0 z-0 lexo-mapbox" role="application" aria-label="Map of places Lexo recommends" />
+      {provider === 'maplibre' ? (
+        <div ref={mapDivRef} className="absolute inset-0 z-0 lexo-mapbox" role="application" aria-label="Lexo map — OpenFreeMap basemap" />
+      ) : (
+        <GoogleMapEmbed spec={googleSpec} />
+      )}
 
       {/* Loading veil — removed once the basemap paints (or fails forward) */}
-      {!mapReady && !mapFatal && (
+      {provider === 'maplibre' && !mapReady && !mapFatal && (
         <div className="pointer-events-none absolute inset-0 z-[490] grid place-items-center bg-parchment">
           <div className="flex flex-col items-center gap-2.5">
             <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-ink/15 border-t-ink" aria-hidden />
@@ -417,7 +461,7 @@ export default function MapScreen() {
       )}
 
       {/* WebGL fatally unavailable — honest card, everything else still works */}
-      {mapFatal && (
+      {provider === 'maplibre' && mapFatal && (
         <div className="absolute inset-0 z-[495] grid place-items-center bg-parchment p-6">
           <div className="max-w-sm rounded-3xl border border-ink/12 bg-paper p-6 text-center shadow-xl">
             <p className="font-display text-[17px] font-bold text-ink">The map needs WebGL</p>
@@ -428,13 +472,14 @@ export default function MapScreen() {
       )}
 
       {/* Status stack — degraded style notice and the live directional HUD */}
-      {(mapDegraded || directional) && (
+      {((provider === 'maplibre' && mapDegraded) || directional) && (
         <div className="pointer-events-none absolute left-1/2 top-[112px] z-[515] flex w-full max-w-lg -translate-x-1/2 flex-col items-center gap-1.5 px-4 lg:top-3">
-          {mapDegraded && (
+          {provider === 'maplibre' && mapDegraded && (
             <div className="pointer-events-auto flex w-full items-center gap-2 rounded-2xl border border-amber-400/70 bg-amber-100/95 px-3 py-2 shadow-lg backdrop-blur">
               <span aria-hidden className="text-[13px]">⚠️</span>
-              <span className="min-w-0 flex-1 text-[10px] font-semibold leading-snug text-amber-950">Studio style was refused for this browser — showing {mapDegraded === 'esri' ? 'Esri' : 'OpenStreetMap'} tiles. Add this site&apos;s domain to the Mapbox token URL allowlist to fix it.</span>
+              <span className="min-w-0 flex-1 text-[10px] font-semibold leading-snug text-amber-950">Lexo&apos;s vector tiles failed — showing {mapDegraded === 'esri' ? 'Esri' : 'OpenStreetMap'} tiles instead.</span>
               <button onClick={retryStandardStyle} className="tap shrink-0 rounded-xl bg-amber-950 px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-amber-50">Retry</button>
+              <button onClick={() => setProvider('google')} className="tap shrink-0 rounded-xl border border-amber-950/30 px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-amber-950">Google →</button>
             </div>
           )}
           {directional && (
@@ -454,7 +499,7 @@ export default function MapScreen() {
       )}
 
       {/* Re-center FAB — appears only when you drag the directional map away */}
-      {directional && !follow && (
+      {provider === 'maplibre' && directional && !follow && (
         <button onClick={() => setFollow(true)} aria-label="Re-center on my position" className="tap absolute bottom-[23.5rem] right-3 z-[508] grid h-12 w-12 place-items-center rounded-2xl border border-ink/12 bg-cream/95 text-ink shadow-xl backdrop-blur lg:bottom-28 lg:right-5">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="3.4" /><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" /></svg>
         </button>
@@ -476,7 +521,7 @@ export default function MapScreen() {
           <button onClick={() => { setCategory('all'); setSavedOnly(false); }} className={`tap shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${category === 'all' && !savedOnly ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>For you</button>
           <button onClick={() => setCategory(category === 'nature' ? 'all' : 'nature')} aria-pressed={category === 'nature'} className={`tap shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${category === 'nature' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>Nature</button>
           <button onClick={() => setSavedOnly((v) => !v)} aria-pressed={savedOnly} className={`tap shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${savedOnly ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>Saved</button>
-          <button onClick={() => setShowLive((v) => !v)} aria-pressed={showLive} className={`tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${showLive ? 'bg-azure text-white' : 'bg-cream/95 text-azure'}`}>
+          <button onClick={() => { if (provider === 'google') { setProvider('maplibre'); app.toast('Live radar needs the Lexo map — switched for you', '📡'); } setShowLive((v) => !v); }} aria-pressed={showLive && provider === 'maplibre'} className={`tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${showLive && provider === 'maplibre' ? 'bg-azure text-white' : 'bg-cream/95 text-azure'}`}>
             {liveState === 'loading' ? <span className="h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" aria-hidden /> : <span aria-hidden>📡</span>}Live radar
           </button>
         </div>
@@ -505,6 +550,16 @@ export default function MapScreen() {
             Trip to {tripDest.name.split(' ')[0]} →
           </button>
         )}
+
+        {/* Provider toggle — Google (default) ⇄ Lexo GL map */}
+        <div className="absolute bottom-[15.5rem] left-3 z-[506] flex overflow-hidden rounded-2xl border border-ink/12 shadow-xl backdrop-blur lg:bottom-6 lg:left-5" role="group" aria-label="Map provider">
+          <button onClick={() => setProvider('google')} aria-pressed={provider === 'google'} className={`tap flex items-center gap-1.5 px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.16em] ${provider === 'google' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>
+            <span aria-hidden className="grid h-3.5 w-3.5 place-items-center rounded-[4px] bg-[#4285F4] text-[7px] font-black leading-none text-white">G</span>Google
+          </button>
+          <button onClick={() => setProvider('maplibre')} aria-pressed={provider === 'maplibre'} className={`tap flex items-center gap-1.5 border-l border-ink/10 px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.16em] ${provider === 'maplibre' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>
+            <span aria-hidden>🧭</span>Lexo
+          </button>
+        </div>
 
         {/* Walking companion toggle — floats above the bottom sheet */}
         {!activeTrip && (

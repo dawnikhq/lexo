@@ -5,7 +5,6 @@
 import type { GlobalLocation } from '../types';
 import { PLACES } from '../data/places';
 import { haversineKm } from './geo';
-import { mapboxGeocodeUrl } from './mapbox';
 
 export const GLOBAL_SUGGESTIONS: GlobalLocation[] = [
   { id: 'london-gb', label: 'London, United Kingdom', country: 'United Kingdom', lat: 51.5072, lng: -0.1276, source: 'search' },
@@ -65,48 +64,10 @@ function toLocation(item: NominatimItem): GlobalLocation | null {
   };
 }
 
-interface MapboxFeature {
-  id?: string;
-  text?: string;
-  place_name?: string;
-  center?: [number, number];
-  context?: Array<{ id?: string; text?: string }>;
-}
-
-function toMapboxLocation(f: MapboxFeature): GlobalLocation | null {
-  const [lng, lat] = f.center ?? [];
-  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  const country = (f.context ?? []).find((c) => (c.id ?? '').startsWith('country'))?.text;
-  const label = (f.place_name ?? f.text ?? 'Somewhere').trim();
-  return {
-    id: f.id ?? `${lat.toFixed(4)},${lng.toFixed(4)}`,
-    label: label.length > 80 ? `${label.slice(0, 77)}…` : label,
-    country,
-    lat,
-    lng,
-    source: 'search',
-  };
-}
-
-/** Mapbox Geocoding v5 — better POI coverage than Nominatim. Falls back on any failure or empty result. */
-async function searchMapbox(q: string, signal?: AbortSignal): Promise<GlobalLocation[]> {
-  const res = await fetch(mapboxGeocodeUrl(q, 6), { signal });
-  if (!res.ok) throw new Error(`Mapbox geocoding failed (${res.status})`);
-  const data = (await res.json()) as { features?: MapboxFeature[] };
-  const spots = (data.features ?? []).map(toMapboxLocation).filter((x): x is GlobalLocation => !!x);
-  if (spots.length === 0) throw new Error('Mapbox returned no results');
-  return spots;
-}
-
-/** Search the world — Mapbox first, key-less Nominatim as the safety net. Online only. */
+/** Search the world — key-less Nominatim (OpenStreetMap). Online only. */
 export async function searchLocations(query: string, signal?: AbortSignal): Promise<GlobalLocation[]> {
   const q = query.trim();
   if (q.length < 3) return [];
-  try {
-    return await searchMapbox(q, signal);
-  } catch {
-    // fall through to Nominatim — never a dead search box while a free mirror lives
-  }
   const url = new URL('https://nominatim.openstreetmap.org/search');
   url.searchParams.set('format', 'jsonv2');
   url.searchParams.set('limit', '6');

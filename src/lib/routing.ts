@@ -1,8 +1,7 @@
-// Routing for in-app navigation. Provider chain: Mapbox Directions (real
-// traffic-aware roads, 99.9% SLA) → public OSRM demo server (key-less mirror)
-// → straight line, so the experience never dead-ends offline.
+// Routing for in-app navigation. Provider chain: public OSRM demo server
+// (key-less) → German OSRM mirror → straight line, so the experience never
+// dead-ends offline.
 import { haversineKm, type LatLng } from './geo';
-import { mapboxDirectionsUrl } from './mapbox';
 
 export interface NavStep {
   instruction: string;
@@ -22,10 +21,7 @@ export interface NavRoute {
   durationMin: number;
 }
 
-// Mapbox's response is API-compatible with OSRM's (same geometry/steps shape),
-// so one parser serves the whole chain. Mapbox answers first; OSRM is the net.
 const PROVIDERS: Array<{ url: (coords: string) => string; label: string }> = [
-  { url: (coords) => mapboxDirectionsUrl(coords), label: 'Mapbox' },
   { url: (coords) => `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`, label: 'OSRM' },
   { url: (coords) => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`, label: 'OSRM-de' },
 ];
@@ -114,7 +110,7 @@ export function straightRoute(from: LatLng, to: LatLng, destName: string): NavRo
   return fallbackRoute(from, to, destName);
 }
 
-/** Fetch driving geometry + steps: Mapbox Directions first, OSRM (public) as fallback. Falls back to a straight leg. */
+/** Fetch driving geometry + steps: public OSRM (demo, key-less), then the German OSRM mirror. Falls back to a straight leg. */
 export async function getOsrmRoute(from: LatLng, to: LatLng, destName: string): Promise<NavRoute> {
   const coords = `${from.lng},${from.lat};${to.lng},${to.lat}`;
   for (const provider of PROVIDERS) {
