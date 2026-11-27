@@ -76,6 +76,13 @@ export function googleDirectionsUrl(from: { lat: number; lng: number }, to: { la
   return `https://www.google.com/maps/dir/?api=1&origin=${from.lat.toFixed(6)},${from.lng.toFixed(6)}&destination=${to.lat.toFixed(6)},${to.lng.toFixed(6)}&travelmode=${{ d: 'driving', w: 'walking', b: 'bicycling', r: 'transit' }[mode]}`;
 }
 
+/** Google Maps JavaScript API key (public client key — referrer-restricted in Google Cloud Console).
+    Optional: with a key, the Lexo-ranked map renders on a full Google basemap; without it (or on any
+    failure — bad key, billing off, quota, referrer mismatch), Google mode falls back to the unlimited
+    free Embed API. Set VITE_GOOGLE_MAPS_KEY to enable the full-featured path. */
+export const GOOGLE_MAPS_KEY = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_MAPS_KEY ?? '').trim();
+export const googleMapsJsConfigured = Boolean(GOOGLE_MAPS_KEY);
+
 /* ── Provider persistence ───────────────────────────────────────────── */
 
 export type MapProvider = 'google' | 'maplibre';

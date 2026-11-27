@@ -11,7 +11,8 @@ import { EXPERIENCE_META } from '../data/places';
 import WalkCompanion from '../components/WalkCompanion';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import type { PlaceCategory } from '../types';
-import { LEXO_BASE_STYLE, OSM_FALLBACK_STYLE, ESRI_FALLBACK_STYLE, loadMapProvider, persistMapProvider, googleEmbedSearchUrl, googleEmbedDirectionsUrl, googleMapsUrl, googleDirectionsUrl, type MapProvider } from '../lib/maps';
+import { LEXO_BASE_STYLE, OSM_FALLBACK_STYLE, ESRI_FALLBACK_STYLE, loadMapProvider, persistMapProvider, googleEmbedSearchUrl, googleEmbedDirectionsUrl, googleMapsUrl, googleDirectionsUrl, googleMapsJsConfigured, type MapProvider } from '../lib/maps';
+import GoogleMapJs, { type GoogleRankPlace } from '../components/GoogleMapJs';
 import GoogleMapEmbed, { type GoogleMapSpec } from '../components/GoogleMapEmbed';
 
 const el = (className: string, html = ''): HTMLDivElement => {
@@ -60,8 +61,10 @@ export default function MapScreen() {
     try { map.setStyle(LEXO_BASE_STYLE); } catch { window.location.reload(); }
   };
 
-  // Map provider: Google embed (default — key-less) ⇄ Lexo GL (MapLibre, key-less)
+  // Map provider: Google (default) ⇄ Lexo GL (MapLibre, key-less)
+  // Google leg: full Maps JavaScript API when VITE_GOOGLE_MAPS_KEY is set, otherwise the free Embed.
   const [provider, setProviderState] = useState<MapProvider>(() => loadMapProvider());
+  const [googleJsFailed, setGoogleJsFailed] = useState(false);
   const setProvider = (p: MapProvider) => { setProviderState(p); persistMapProvider(p); };
 
   const launchRef = useMemo(() => { const n = nearestCuratedPlace(refPoint); return { lat: n.place.lat, lng: n.place.lng }; }, [refPoint]);
@@ -117,6 +120,10 @@ export default function MapScreen() {
   const visible = useMemo(
     () => (showPins ? ranked.filter((p) => (category === 'all' || p.categories.includes(category)) && (!savedOnly || isSaved(p.id))) : []),
     [ranked, category, savedOnly, isSaved, showPins],
+  );
+  const googlePlaces = useMemo<GoogleRankPlace[]>(
+    () => visible.map((p, i) => ({ id: p.id, name: p.name, rank: i + 1, lat: p.lat, lng: p.lng })),
+    [visible],
   );
 
   useEffect(() => {
@@ -446,6 +453,19 @@ export default function MapScreen() {
       <div className="relative min-h-0 flex-1 overflow-hidden bg-parchment">
       {provider === 'maplibre' ? (
         <div ref={mapDivRef} className="absolute inset-0 z-0 lexo-mapbox" role="application" aria-label="Lexo map — OpenFreeMap basemap" />
+      ) : googleMapsJsConfigured && !googleJsFailed ? (
+        <GoogleMapJs
+          center={refPoint}
+          places={googlePlaces}
+          onSelectPlace={setSelectedId}
+          activeTrip={activeTrip}
+          tripDest={tripDest}
+          walkMode={walkMode}
+          directional={directional}
+          liveFix={liveFix}
+          heading={heading}
+          onUnavailable={() => { setGoogleJsFailed(true); app.toast('Google map unavailable (key, billing or quota) — showing the embed instead', '⚠️'); }}
+        />
       ) : (
         <GoogleMapEmbed spec={googleSpec} />
       )}
