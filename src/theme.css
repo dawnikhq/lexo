@@ -284,3 +284,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   box-shadow: 0 6px 14px -4px rgba(35, 61, 50, 0.5);
 }
 .lexo-rank-pin-first { background: #233D32; }
+
+/* Mapbox control placement — clear of the floating Lexo button and the bottom sheet */
+.lexo-mapbox .mapboxgl-ctrl-bottom-right { bottom: 152px; right: 10px; }
+@media (min-width: 1024px) { .lexo-mapbox .mapboxgl-ctrl-bottom-right { bottom: 108px; right: 14px; } }
+.lexo-mapbox .lexo-you-anchor, .lexo-you-anchor { background: transparent; border: none; }

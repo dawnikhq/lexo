@@ -400,6 +400,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (pos.coords.speed != null && !Number.isNaN(pos.coords.speed)) {
           speedKmh = pos.coords.speed * 3.6;
         }
+        const accuracyM = typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : undefined;
         setTripFix((prev) => {
           if (speedKmh === 0 && prev) {
             const dt = (Date.now() - prev.ts) / 1000;
@@ -411,7 +412,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               speedKmh = prev.speedKmh;
             }
           }
-          const fix = { lat, lng, speedKmh, ts: Date.now() };
+          const fix = { lat, lng, speedKmh, accuracyM, ts: Date.now() };
           // Co-pilot scan at most every 150 m of movement
           const last = lastScanRef.current;
           const moved = last ? Math.sqrt((lat - last.lat) ** 2 + (lng - last.lng) ** 2) * 111 : Infinity;
@@ -466,6 +467,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
           speedKmh: pos.coords.speed != null && !Number.isNaN(pos.coords.speed) ? pos.coords.speed * 3.6 : 0,
+          accuracyM: typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : undefined,
           ts: Date.now(),
         };
         setWalkFix(fix);

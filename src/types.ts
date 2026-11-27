@@ -174,6 +174,8 @@ export interface TripFix {
   lng: number;
   /** km/h, from the browser or computed between successive fixes. */
   speedKmh: number;
+  /** Horizontal accuracy of this fix in metres, when the browser reports it. */
+  accuracyM?: number;
   ts: number;
 }
 

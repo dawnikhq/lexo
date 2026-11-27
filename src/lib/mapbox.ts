@@ -48,3 +48,33 @@ export function mapboxDirectionsUrl(coords: string): string {
   url.searchParams.set('access_token', MAPBOX_TOKEN);
   return url.toString();
 }
+
+/** Key-less OSM raster — the honest degradation when the Studio token/style is refused for this origin. */
+export const OSM_FALLBACK_STYLE = {
+  version: 8 as const,
+  sources: {
+    osm: {
+      type: 'raster' as const,
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      attribution: '© OpenStreetMap contributors',
+      maxzoom: 19,
+    },
+  },
+  layers: [{ id: 'osm', type: 'raster' as const, source: 'osm' }],
+};
+
+/** Esri World Street Map — last-resort key-less fallback. */
+export const ESRI_FALLBACK_STYLE = {
+  version: 8 as const,
+  sources: {
+    esri: {
+      type: 'raster' as const,
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      attribution: 'Tiles © Esri, DeLorme, HERE — OSM contributors',
+      maxzoom: 19,
+    },
+  },
+  layers: [{ id: 'esri', type: 'raster' as const, source: 'esri' }],
+};

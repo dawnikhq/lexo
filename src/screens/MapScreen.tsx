@@ -6,12 +6,12 @@ import { CATEGORY_META, PLACE_MAP } from '../data/places';
 import { nearestCuratedPlace } from '../lib/globalLocation';
 import { getOsrmRoute } from '../lib/routing';
 import { rankPlaces } from '../lib/discovery';
-import { haversineKm, formatDistance, estimateDrive } from '../lib/geo';
+import { haversineKm, formatDistance, estimateDrive, destinationPoint, bearingBetween, type LatLng } from '../lib/geo';
 import { EXPERIENCE_META } from '../data/places';
 import WalkCompanion from '../components/WalkCompanion';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import type { PlaceCategory } from '../types';
-import { LEXO_MAP_STYLE, MAPBOX_TOKEN } from '../lib/mapbox';
+import { LEXO_MAP_STYLE, MAPBOX_TOKEN, OSM_FALLBACK_STYLE, ESRI_FALLBACK_STYLE } from '../lib/mapbox';
 
 mapboxgl.accessToken = MAPBOX_TOKEN;
 
@@ -24,13 +24,17 @@ const el = (className: string, html = ''): HTMLDivElement => {
 
 export default function MapScreen() {
   const app = useApp();
-  const { profile, prefs, refPoint, refLabel, usingDeviceLocation, isSaved, isLaunchCity } = app;
+  const { profile, prefs, refPoint, refLabel, usingDeviceLocation, isSaved, isLaunchCity, tripFix } = app;
   const mapDivRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const rankMarkers = useRef<mapboxgl.Marker[]>([]);
   const liveMarkers = useRef<mapboxgl.Marker[]>([]);
   const tripMarkers = useRef<mapboxgl.Marker[]>([]);
   const youRef = useRef<mapboxgl.Marker | null>(null);
+  const tileErrorRef = useRef(0);
+  const esriRef = useRef(false);
+  const prevFixRef = useRef<LatLng | null>(null);
+  const directionalRef = useRef(false);
   const [showLive, setShowLive] = useState(false);
   const [liveSpots, setLiveSpots] = useState<LiveSpot[]>([]);
   const [liveState, setLiveState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
@@ -39,11 +43,33 @@ export default function MapScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showMoreCats, setShowMoreCats] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
+  const [mapFatal, setMapFatal] = useState(false);
+  const [mapDegraded, setMapDegraded] = useState<'osm' | 'esri' | null>(null);
+  const [styleGen, setStyleGen] = useState(0);
+  const [follow, setFollow] = useState(true);
+  const [heading, setHeading] = useState<number | null>(null);
+  const [liveUpdatedAt, setLiveUpdatedAt] = useState<number | null>(null);
+  const [hudTick, setHudTick] = useState(0);
+  const retryStandardStyle = () => {
+    const map = mapRef.current;
+    if (!map) { window.location.reload(); return; }
+    tileErrorRef.current = 0;
+    esriRef.current = false;
+    setMapDegraded(null);
+    setMapReady(false);
+    try { map.setStyle(LEXO_MAP_STYLE); } catch { window.location.reload(); }
+  };
+
   const launchRef = useMemo(() => { const n = nearestCuratedPlace(refPoint); return { lat: n.place.lat, lng: n.place.lng }; }, [refPoint]);
   const guideRef = isLaunchCity || showGuide ? (isLaunchCity ? refPoint : launchRef) : refPoint;
   const showPins = isLaunchCity || showGuide;
 
   const { activeTrip, openNav, walkMode, walkFix, startWalk, endWalk } = app;
+  const liveFix = walkFix ?? tripFix;
+  const directional = Boolean(activeTrip || walkMode);
+  const tripDest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
+
   const ranked = useMemo(
     () => rankPlaces(profile, prefs, guideRef, { limit: 60 }),
     [profile, prefs, guideRef],
@@ -56,24 +82,50 @@ export default function MapScreen() {
   useEffect(() => {
     if (!mapDivRef.current || mapRef.current) return;
     // The dawnikhq Studio Standard style — needs WebGL (mapbox-gl); pitch lets the fog and 3D read.
-    const map = new mapboxgl.Map({
-      container: mapDivRef.current,
-      style: LEXO_MAP_STYLE,
-      center: [refPoint.lng, refPoint.lat],
-      zoom: 11.5,
-      pitch: 30,
-      attributionControl: true,
-    });
+    // If Mapbox refuses the style or its tiles for this origin (e.g. token URL restrictions),
+    // degrade honestly: key-less OSM raster, then Esri — the map never silently stays blank.
+    let map: mapboxgl.Map;
+    try {
+      map = new mapboxgl.Map({
+        container: mapDivRef.current,
+        style: LEXO_MAP_STYLE,
+        center: [refPoint.lng, refPoint.lat],
+        zoom: 11.5,
+        pitch: 30,
+        attributionControl: true,
+      });
+    } catch {
+      // WebGL missing/disabled — the fatal card is shown instead of a void.
+      setMapFatal(true);
+      return () => { /* nothing to clean up */ };
+    }
     map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
     mapRef.current = map;
-    map.once('load', () => map.resize());
+    map.on('load', () => { setMapReady(true); map.resize(); });
+    map.on('dragstart', () => setFollow(false));
+    map.on('style.load', () => { setStyleGen((g) => g + 1); setMapReady(true); });
+    map.on('error', () => {
+      // Never hang on a loader; escalate the fallback chain after repeated failures.
+      setMapReady(true);
+      tileErrorRef.current += 1;
+      const t = tileErrorRef.current;
+      if (t === 3) {
+        try { map.setStyle(OSM_FALLBACK_STYLE); setMapDegraded('osm'); return; } catch { /* fall through */ }
+      }
+      if (t >= 6 && !esriRef.current) {
+        esriRef.current = true;
+        try { map.setStyle(ESRI_FALLBACK_STYLE); setMapDegraded('esri'); } catch { /* map stays limited but the app works */ }
+      }
+    });
     const resizeTimer = window.setTimeout(() => map.resize(), 120);
+    // Safety net — nothing in this effect should be able to strand the loading veil
+    const veilTimer = window.setTimeout(() => setMapReady(true), 9000);
     // Keep the canvas honest across breakpoint changes (mobile ⇄ desktop panes)
     const onResize = () => map.resize();
     window.addEventListener('resize', onResize);
 
-    // Reference-point marker (you)
-    const youEl = el('lexo-you-dot');
+    // "You" anchor — inner puck/dot is swapped by the directional-mode effect
+    const youEl = el('lexo-you-anchor', '<div class="lexo-you-dot"></div>');
     youEl.setAttribute('role', 'img');
     youEl.setAttribute('aria-label', usingDeviceLocation ? 'You are here' : `Near ${refLabel}`);
     youEl.title = usingDeviceLocation ? 'You are here' : `Near ${refLabel}`;
@@ -82,6 +134,7 @@ export default function MapScreen() {
     return () => {
       window.removeEventListener('resize', onResize);
       window.clearTimeout(resizeTimer);
+      window.clearTimeout(veilTimer);
       rankMarkers.current.forEach((m) => m.remove());
       liveMarkers.current.forEach((m) => m.remove());
       tripMarkers.current.forEach((m) => m.remove());
@@ -92,6 +145,15 @@ export default function MapScreen() {
       map.remove();
       mapRef.current = null;
       youRef.current = null;
+      tileErrorRef.current = 0;
+      esriRef.current = false;
+      prevFixRef.current = null;
+      directionalRef.current = false;
+      setMapReady(false);
+      setMapFatal(false);
+      setMapDegraded(null);
+      setFollow(true);
+      setHeading(null);
     };
     // map is created once per mount — refPoint changes are handled by the markers effect below
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,24 +178,100 @@ export default function MapScreen() {
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || directional) return;
     map.flyTo({ center: [refPoint.lng, refPoint.lat], zoom: map.getZoom(), duration: 800 });
-  }, [refPoint]);
+  }, [refPoint, directional]);
 
+  // Live GPS fix → marker position + heading (bearings need real movement)
   useEffect(() => {
-    if (!walkFix || !youRef.current) return;
-    youRef.current.setLngLat([walkFix.lng, walkFix.lat]);
-  }, [walkFix]);
+    if (!liveFix) return;
+    const prev = prevFixRef.current;
+    if (prev && haversineKm(prev, liveFix) > 0.015) setHeading(bearingBetween(prev, liveFix));
+    prevFixRef.current = { lat: liveFix.lat, lng: liveFix.lng };
+    youRef.current?.setLngLat([liveFix.lng, liveFix.lat]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveFix?.lat, liveFix?.lng]);
 
-  // Sync: if a trip is active, the map shows the road you're on
-  const tripDest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
+  // Trip without movement yet → aim the puck down the road, like turn-by-turn
+  useEffect(() => {
+    if (activeTrip && heading == null && tripDest) {
+      setHeading(bearingBetween({ lat: activeTrip.startLat, lng: activeTrip.startLng }, tripDest));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTrip?.destId]);
+
+  // Entering/leaving directional mode flips the camera and the follow state
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    // Clear previous trip rendering
-    if (map.getLayer('trip-casing')) map.removeLayer('trip-casing');
-    if (map.getLayer('trip-line')) map.removeLayer('trip-line');
-    if (map.getSource('trip-route')) map.removeSource('trip-route');
+    if (directional && !directionalRef.current) {
+      directionalRef.current = true;
+      setFollow(true);
+    } else if (!directional && directionalRef.current) {
+      directionalRef.current = false;
+      setFollow(true);
+      prevFixRef.current = null;
+      setHeading(null);
+      map.easeTo({ pitch: 30, bearing: 0, zoom: 11.5, duration: 700 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [directional]);
+
+  // Directional camera: tilt, zoom, rotate to the road — always the same Standard canvas
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!directional || !liveFix || !follow) return;
+    const lead = heading != null ? destinationPoint(liveFix, heading, 90) : liveFix;
+    map.easeTo({
+      center: [lead.lng, lead.lat],
+      zoom: walkMode ? 16.6 : 16,
+      pitch: walkMode ? 52 : 58,
+      bearing: heading ?? map.getBearing(),
+      padding: { top: 0, bottom: 130, left: 0, right: 0 },
+      duration: 600,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveFix?.lat, liveFix?.lng, heading, follow, directional]);
+
+  // Swap the marker face: live puck (walk/trip) ⇄ quiet reference dot
+  useEffect(() => {
+    const marker = youRef.current;
+    if (!marker) return;
+    const node = marker.getElement();
+    if (directional) {
+      node.innerHTML = `<div class="lexo-puck">${heading != null ? `<div class="lexo-puck-cone" style="transform: rotate(${heading}deg)"></div>` : ''}<div class="lexo-puck-dot"></div></div>`;
+      node.setAttribute('aria-label', 'Live position — heading of travel');
+    } else {
+      node.innerHTML = '<div class="lexo-you-dot"></div>';
+      node.setAttribute('aria-label', usingDeviceLocation ? 'You are here' : `Near ${refLabel}`);
+    }
+  }, [directional, heading, usingDeviceLocation, refLabel]);
+
+  // One-second HUD tick while directional mode is on (fix age, accuracy, speed)
+  const fixAgeSec = (liveFix ? Math.max(0, Math.round((Date.now() - liveFix.ts) / 1000)) : null) ?? 0;
+  void hudTick; // re-render driver only
+  const liveAccuracyM = liveFix?.accuracyM != null ? Math.max(1, Math.round(liveFix.accuracyM)) : null;
+  useEffect(() => {
+    if (!directional) return;
+    const t = window.setInterval(() => setHudTick((v) => v + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [directional]);
+
+  // Sync: if a trip is active, the map shows the road you're on
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    // Clear previous trip rendering — getLayer/getSource throw before style.load,
+    // so guard everything; after a style swap there is nothing to clear anyway.
+    const clearTrip = () => {
+      try {
+        if (map.getLayer('trip-casing')) map.removeLayer('trip-casing');
+        if (map.getLayer('trip-line')) map.removeLayer('trip-line');
+        if (map.getSource('trip-route')) map.removeSource('trip-route');
+      } catch { /* style not ready — nothing to clear */ }
+    };
+    clearTrip();
     tripMarkers.current.forEach((m) => m.remove());
     tripMarkers.current = [];
     if (!activeTrip || !tripDest) return;
@@ -141,30 +279,35 @@ export default function MapScreen() {
     const paint = (coords: [number, number][], dashed: boolean) => {
       if (cancelled || mapRef.current !== map) return;
       const geojson = { type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: coords }, properties: {} };
-      if (map.getSource('trip-route')) {
-        (map.getSource('trip-route') as mapboxgl.GeoJSONSource).setData(geojson as never);
-        if (map.getLayer('trip-line')) map.setPaintProperty('trip-line', 'line-dasharray', dashed ? [0.2, 1.6] : [1, 0]);
-        return;
-      }
-      map.addSource('trip-route', { type: 'geojson', data: geojson as never });
+      try {
+        if (map.getSource('trip-route')) {
+          (map.getSource('trip-route') as mapboxgl.GeoJSONSource).setData(geojson as never);
+          if (map.getLayer('trip-line')) map.setPaintProperty('trip-line', 'line-dasharray', dashed ? [0.2, 1.6] : [1, 0]);
+          return;
+        }
+        map.addSource('trip-route', { type: 'geojson', data: geojson as never });
       map.addLayer({ id: 'trip-casing', type: 'line', source: 'trip-route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFDF6', 'line-width': 9, 'line-opacity': 0.9 } });
       map.addLayer({
         id: 'trip-line', type: 'line', source: 'trip-route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#1A73E8', 'line-width': 6, 'line-dasharray': dashed ? [0.2, 1.6] : [1, 0] },
-      });
+          paint: { 'line-color': '#1A73E8', 'line-width': 6, 'line-dasharray': dashed ? [0.2, 1.6] : [1, 0] },
+        });
+      } catch {
+        // style mid-swap — retry once the new style lands
+        map.once('style.load', () => paint(coords, dashed));
+      }
     };
     const addRoute = () => {
       void getOsrmRoute({ lat: activeTrip.startLat, lng: activeTrip.startLng }, { lat: tripDest.lat, lng: tripDest.lng }, tripDest.name)
         .then((route) => paint(route.geometry.map((p) => [p.lng, p.lat] as [number, number]), false))
         .catch(() => paint([[activeTrip.startLng, activeTrip.startLat], [tripDest.lng, tripDest.lat]], true));
     };
-    if (map.isStyleLoaded()) addRoute(); else map.once('load', addRoute);
+    if (map.isStyleLoaded()) addRoute(); else map.once('style.load', addRoute);
     const destEl = el('lexo-mini-dest', '◉');
     destEl.style.fontSize = '26px';
     tripMarkers.current.push(new mapboxgl.Marker({ element: destEl }).setLngLat([tripDest.lng, tripDest.lat]).addTo(map));
     return () => { cancelled = true; };
-  }, [activeTrip?.destId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeTrip?.destId, styleGen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Live radar layer: real OSM picks near the anchor, always optional ── */
   useEffect(() => {
@@ -174,11 +317,15 @@ export default function MapScreen() {
     liveMarkers.current = [];
     if (!showLive) { setLiveState(liveSpots.length ? 'ready' : 'idle'); return; }
     const ctl = new AbortController();
-    setLiveState('loading');
-    fetchLiveSpots(refPoint, { radiusKm: 25, signal: ctl.signal })
+    setLiveState((st) => (st === 'ready' ? st : 'loading'));
+    const load = () => {
+      fetchLiveSpots(refPoint, { radiusKm: 25, signal: ctl.signal })
       .then((spots) => {
         setLiveSpots(spots);
+        setLiveUpdatedAt(Date.now());
         setLiveState(spots.length ? 'ready' : 'empty');
+        liveMarkers.current.forEach((m) => m.remove());
+        liveMarkers.current = [];
         for (const spot of spots.slice(0, 30)) {
           const pin = el('lexo-live-pin', liveKindIcon(spot.kind));
           pin.setAttribute('aria-hidden', 'true');
@@ -198,8 +345,12 @@ export default function MapScreen() {
           liveMarkers.current.push(marker);
         }
       })
-      .catch(() => setLiveState('error'));
-    return () => ctl.abort();
+      .catch(() => { if (!ctl.signal.aborted) setLiveState((st) => (st === 'ready' ? st : 'error')); });
+    };
+    load();
+    // Real time means refreshing, not a one-shot snapshot — re-query OSM every 90 s while the radar is on
+    const refresh = window.setInterval(load, 90_000);
+    return () => { ctl.abort(); window.clearInterval(refresh); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLive, refPoint.lat, refPoint.lng]);
 
@@ -253,7 +404,61 @@ export default function MapScreen() {
       </aside>
 
       <div className="relative min-h-0 flex-1 overflow-hidden bg-parchment">
-      <div ref={mapDivRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
+      <div ref={mapDivRef} className="absolute inset-0 z-0 lexo-mapbox" role="application" aria-label="Map of places Lexo recommends" />
+
+      {/* Loading veil — removed once the basemap paints (or fails forward) */}
+      {!mapReady && !mapFatal && (
+        <div className="pointer-events-none absolute inset-0 z-[490] grid place-items-center bg-parchment">
+          <div className="flex flex-col items-center gap-2.5">
+            <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-ink/15 border-t-ink" aria-hidden />
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.26em] text-ink-soft">Setting the scene…</p>
+          </div>
+        </div>
+      )}
+
+      {/* WebGL fatally unavailable — honest card, everything else still works */}
+      {mapFatal && (
+        <div className="absolute inset-0 z-[495] grid place-items-center bg-parchment p-6">
+          <div className="max-w-sm rounded-3xl border border-ink/12 bg-paper p-6 text-center shadow-xl">
+            <p className="font-display text-[17px] font-bold text-ink">The map needs WebGL</p>
+            <p className="mt-1.5 text-[12px] font-medium leading-snug text-ink-soft">This browser can&apos;t draw the Lexo basemap. The places list, Explore and journeys all still work.</p>
+            <button onClick={() => window.location.reload()} className="tap mt-3 rounded-2xl bg-ink px-5 py-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-paper">Reload map</button>
+          </div>
+        </div>
+      )}
+
+      {/* Status stack — degraded style notice and the live directional HUD */}
+      {(mapDegraded || directional) && (
+        <div className="pointer-events-none absolute left-1/2 top-[112px] z-[515] flex w-full max-w-lg -translate-x-1/2 flex-col items-center gap-1.5 px-4 lg:top-3">
+          {mapDegraded && (
+            <div className="pointer-events-auto flex w-full items-center gap-2 rounded-2xl border border-amber-400/70 bg-amber-100/95 px-3 py-2 shadow-lg backdrop-blur">
+              <span aria-hidden className="text-[13px]">⚠️</span>
+              <span className="min-w-0 flex-1 text-[10px] font-semibold leading-snug text-amber-950">Studio style was refused for this browser — showing {mapDegraded === 'esri' ? 'Esri' : 'OpenStreetMap'} tiles. Add this site&apos;s domain to the Mapbox token URL allowlist to fix it.</span>
+              <button onClick={retryStandardStyle} className="tap shrink-0 rounded-xl bg-amber-950 px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-amber-50">Retry</button>
+            </div>
+          )}
+          {directional && (
+            <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/10 bg-sage-950/90 px-3 py-1.5 text-honey shadow-lg backdrop-blur">
+              <span className="relative grid h-2.5 w-2.5 place-items-center" aria-hidden>
+                <span className="ping-ring absolute inline-flex h-full w-full rounded-full bg-azure" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-azure" />
+              </span>
+              {liveFix ? (
+                <span className="text-[9px] font-extrabold uppercase tracking-[0.16em]">{walkMode ? 'Walking' : 'Navigating'} · Live GPS{liveAccuracyM != null ? ` ±${liveAccuracyM} m` : ''}{liveFix.speedKmh >= 6 ? ` · ${Math.round(liveFix.speedKmh)} km/h` : ''} · {fixAgeSec}s ago</span>
+              ) : (
+                <span className="text-[9px] font-extrabold uppercase tracking-[0.16em]">{walkMode ? 'Walking' : 'Navigating'} · waiting for GPS…</span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Re-center FAB — appears only when you drag the directional map away */}
+      {directional && !follow && (
+        <button onClick={() => setFollow(true)} aria-label="Re-center on my position" className="tap absolute bottom-[23.5rem] right-3 z-[508] grid h-12 w-12 place-items-center rounded-2xl border border-ink/12 bg-cream/95 text-ink shadow-xl backdrop-blur lg:bottom-28 lg:right-5">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="3.4" /><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" /></svg>
+        </button>
+      )}
 
       {/* Floating search pill — mobile only (desktop has the list pane) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] lg:hidden bg-gradient-to-b from-paper/95 via-paper/55 to-transparent px-4 pb-8 pt-4">
@@ -283,7 +488,7 @@ export default function MapScreen() {
           </div>
         )}
         {showLive && liveState !== 'loading' && (
-          <p className="mx-auto mt-1.5 w-fit rounded-xl border border-azure/25 bg-white/90 px-2.5 py-1 text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-azure shadow">Live · OpenStreetMap · not hand-checked{liveState === 'empty' ? ' · none tagged nearby' : ''}{liveState === 'error' ? ' · unreachable' : ''}</p>
+          <p className="mx-auto mt-1.5 w-fit rounded-xl border border-azure/25 bg-white/90 px-2.5 py-1 text-[7.5px] font-extrabold uppercase tracking-[0.14em] text-azure shadow">Live · OpenStreetMap · not hand-checked{liveState === 'empty' ? ' · none tagged nearby' : ''}{liveState === 'error' ? ' · unreachable' : ''}{liveUpdatedAt && liveState !== 'error' ? ` · updated ${new Date(liveUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
         )}
       </div>
 
