@@ -11,6 +11,7 @@ import { EXPERIENCE_META } from '../data/places';
 import WalkCompanion from '../components/WalkCompanion';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import type { PlaceCategory } from '../types';
+import { mapboxTileUrl, MAPBOX_ATTRIBUTION } from '../lib/mapbox';
 
 export default function MapScreen() {
   const app = useApp();
@@ -45,14 +46,20 @@ export default function MapScreen() {
   useEffect(() => {
     if (!mapRef.current || leafletMap.current) return;
     const map = L.map(mapRef.current, { zoomControl: false, attributionControl: true }).setView([refPoint.lat, refPoint.lng], 12);
-    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap contributors',
+    // Mapbox outdoors raster first — terrain-grade styling, real SLA; OSM → Esri as nets
+    const osm = L.tileLayer(mapboxTileUrl, {
+      maxZoom: 20,
+      tileSize: 512,
+      zoomOffset: -1,
+      attribution: MAPBOX_ATTRIBUTION,
     });
     let tileErrors = 0;
     osm.on('tileerror', () => {
       tileErrors += 1;
       if (tileErrors === 3) {
+        osm.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); // OSM fallback — key-less
+        osm.options.attribution = '© OpenStreetMap contributors';
+      } else if (tileErrors === 6) {
         osm.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'); // Esri fallback — different host family
         osm.options.attribution = 'Tiles © Esri, DeLorme, HERE — OSM contributors';
       }

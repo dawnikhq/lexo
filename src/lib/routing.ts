@@ -1,7 +1,8 @@
-// Routing for in-app navigation. Uses the public OSRM demo server (driving)
-// for a real road geometry + step-by-step maneuvers, with a straight-line
-// fallback so the experience never dead-ends offline.
+// Routing for in-app navigation. Provider chain: Mapbox Directions (real
+// traffic-aware roads, 99.9% SLA) → public OSRM demo server (key-less mirror)
+// → straight line, so the experience never dead-ends offline.
 import { haversineKm, type LatLng } from './geo';
+import { mapboxDirectionsUrl } from './mapbox';
 
 export interface NavStep {
   instruction: string;
@@ -21,9 +22,12 @@ export interface NavRoute {
   durationMin: number;
 }
 
-const OSRM_HOSTS = [
-  'https://router.project-osrm.org/route/v1/driving',
-  'https://routing.openstreetmap.de/routed-car/route/v1/driving', // mirror — different host, same API
+// Mapbox's response is API-compatible with OSRM's (same geometry/steps shape),
+// so one parser serves the whole chain. Mapbox answers first; OSRM is the net.
+const PROVIDERS: Array<{ url: (coords: string) => string; label: string }> = [
+  { url: (coords) => mapboxDirectionsUrl(coords), label: 'Mapbox' },
+  { url: (coords) => `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`, label: 'OSRM' },
+  { url: (coords) => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${coords}?overview=full&geometries=geojson&steps=true`, label: 'OSRM-de' },
 ];
 const FETCH_TIMEOUT_MS = 9000;
 
@@ -110,15 +114,16 @@ export function straightRoute(from: LatLng, to: LatLng, destName: string): NavRo
   return fallbackRoute(from, to, destName);
 }
 
-/** Fetch driving geometry + steps from the public OSRM demo server (with mirror). Falls back to a straight leg. */
+/** Fetch driving geometry + steps: Mapbox Directions first, OSRM (public) as fallback. Falls back to a straight leg. */
 export async function getOsrmRoute(from: LatLng, to: LatLng, destName: string): Promise<NavRoute> {
-  for (const base of OSRM_HOSTS) {
+  const coords = `${from.lng},${from.lat};${to.lng},${to.lat}`;
+  for (const provider of PROVIDERS) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      const url = `${base}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`;
+      const url = provider.url(coords);
       const res = await fetch(url, { signal: controller.signal });
-      if (!res.ok) throw new Error(`OSRM ${res.status}`);
+      if (!res.ok) throw new Error(`${provider.label} ${res.status}`);
     const data = await res.json();
     const route = data?.routes?.[0];
     if (!route?.geometry?.coordinates?.length) throw new Error('OSRM returned no route');

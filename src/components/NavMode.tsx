@@ -9,8 +9,23 @@ import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
 
-/* Base map: OpenStreetMap standard raster — free, no key, most widely reachable.
-   Esri World Street Map as automatic fallback (also free, no key, Google-like detail). */
+import { mapboxTileUrl, MAPBOX_ATTRIBUTION } from '../lib/mapbox';
+
+/* Base map: Mapbox outdoors raster (real SLA, terrain styling) — OSM then Esri
+   as automatic fallbacks, both key-less. */
+const STYLE_MAPBOX: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    mapbox: {
+      type: 'raster',
+      tiles: [mapboxTileUrl],
+      tileSize: 512,
+      attribution: MAPBOX_ATTRIBUTION,
+      maxzoom: 18,
+    },
+  },
+  layers: [{ id: 'mapbox', type: 'raster', source: 'mapbox' }],
+};
 const STYLE_OSM: maplibregl.StyleSpecification = {
   version: 8,
   sources: {
@@ -128,7 +143,7 @@ export default function NavMode() {
     try {
       map = new maplibregl.Map({
         container: mapContainer.current,
-        style: STYLE_OSM,
+        style: STYLE_MAPBOX,
         center: [pos.lng, pos.lat],
         zoom: NAV_ZOOM,
         pitch: 60,
@@ -149,7 +164,17 @@ export default function NavMode() {
     map.on('error', () => {
       setMapReady(true); // never hang on a loader
       tileErrorRef.current += 1;
-      if (fallbackRef.current || tileErrorRef.current < 3) return;
+      if (tileErrorRef.current === 3) {
+        try {
+          map.setStyle(STYLE_OSM); // Mapbox unreachable → key-less OSM
+          map.once('style.load', () => {
+            styleReadyRef.current = true;
+            if (routeRef.current) paintRoute(map, routeRef.current);
+          });
+          return;
+        } catch { /* fall through to Esri */ }
+      }
+      if (fallbackRef.current || tileErrorRef.current < 6) return;
       fallbackRef.current = true;
       try {
         map.setStyle(RASTER_FALLBACK);

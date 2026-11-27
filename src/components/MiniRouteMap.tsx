@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getOsrmRoute } from '../lib/routing';
 import type { LatLng } from '../lib/geo';
+import { mapboxTileUrl, MAPBOX_ATTRIBUTION } from '../lib/mapbox';
 
 /** Small live route preview shown on the Journey screen — same road line the trip uses. */
 export default function MiniRouteMap({ from, to, destName, stopIds }: { from: LatLng; to: LatLng; destName: string; stopIds: LatLng[] }) {
@@ -17,13 +18,20 @@ export default function MiniRouteMap({ from, to, destName, stopIds }: { from: La
       zoomControl: false, attributionControl: false, dragging: false,
       scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false,
     }).setView([to.lat, to.lng], 12);
-    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+    const osm = L.tileLayer(mapboxTileUrl, {
+      maxZoom: 20,
+      tileSize: 512,
+      zoomOffset: -1,
+      attribution: MAPBOX_ATTRIBUTION,
     });
     let tileErrors = 0;
     osm.on('tileerror', () => {
       tileErrors += 1;
-      if (tileErrors === 3) osm.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
+      if (tileErrors === 3) {
+        osm.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); // OSM fallback
+      } else if (tileErrors === 6) {
+        osm.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'); // Esri last net
+      }
     });
     osm.addTo(map);
     mapRef.current = map;
