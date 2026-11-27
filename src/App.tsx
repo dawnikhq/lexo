@@ -3,7 +3,6 @@ import { AppProvider, useApp } from './state/AppContext';
 import Onboarding from './screens/Onboarding';
 import Home from './screens/Home';
 import Explore from './screens/Explore';
-import MapScreen from './screens/MapScreen';
 import Saved from './screens/Saved';
 import Profile from './screens/Profile';
 import PlaceDetail from './screens/PlaceDetail';
@@ -38,6 +37,7 @@ function useOnline(): boolean {
 }
 
 const NavMode = lazy(() => import('./components/NavMode'));
+const MapScreen = lazy(() => import('./screens/MapScreen'));
 
 function Shell() {
   const { onboarded, tab, overlays, chatOpen, openChat, activeTrip, authUser } = useApp();
@@ -89,7 +89,11 @@ function Shell() {
           <div key={tab} className="anim-fade-in absolute inset-0">
             {tab === 'home' && <Home />}
             {tab === 'explore' && <Explore />}
-            {tab === 'map' && <MapScreen />}
+            {tab === 'map' && (
+              <Suspense fallback={<div className="grid h-full w-full place-items-center bg-parchment text-[10px] font-extrabold uppercase tracking-[0.24em] text-ink-soft">Loading the map…</div>}>
+                <MapScreen />
+              </Suspense>
+            )}
             {tab === 'saved' && <Saved />}
             {tab === 'profile' && <Profile />}
           </div>

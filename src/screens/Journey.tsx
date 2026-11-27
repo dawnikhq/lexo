@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP, PLACES } from '../data/places';
 import { haversineKm, formatDistance, detourMinutes, corridorBonus } from '../lib/geo';
-import MiniRouteMap from '../components/MiniRouteMap';
 
 interface Stop {
   id: string;
@@ -10,6 +9,8 @@ interface Stop {
   addedMin: number;
   reason: string;
 }
+
+const MiniRouteMap = lazy(() => import('../components/MiniRouteMap'));
 
 export default function Journey({ destId }: { destId: string }) {
   const app = useApp();
@@ -90,7 +91,9 @@ export default function Journey({ destId }: { destId: string }) {
         <h2 className="font-display text-[19px] font-bold text-sage-900">How do you want to get there?</h2>
         <p className="text-[11.5px] font-semibold text-ink-soft">{formatDistance(kmTotal)} straight line · fastest route is never the whole story.</p>
 
-        <MiniRouteMap from={refPoint} to={{ lat: dest.lat, lng: dest.lng }} destName={dest.name} stopIds={selected.map((s) => ({ lat: PLACE_MAP[s.id].lat, lng: PLACE_MAP[s.id].lng }))} />
+        <Suspense fallback={<div className="mt-3 h-[150px] w-full animate-pulse rounded-2xl border border-ink/12 bg-ink/5" />}>
+          <MiniRouteMap from={refPoint} to={{ lat: dest.lat, lng: dest.lng }} destName={dest.name} stopIds={selected.map((s) => ({ lat: PLACE_MAP[s.id].lat, lng: PLACE_MAP[s.id].lng }))} />
+        </Suspense>
 
         {/* Route options */}
         <div className="mt-3 space-y-2">

@@ -16,8 +16,11 @@ export const MAPBOX_TOKEN = ((import.meta as unknown as { env?: Record<string, s
 
 export const mapboxConfigured = Boolean(MAPBOX_TOKEN);
 
-/** Outdoors — terrain, trails and parks. The discovery-companion style. */
+/** Outdoors — terrain, trails and parks. Used for the raster tile endpoints (WebGL Standard imports cannot be rasterized). */
 export const MAPBOX_STYLE = 'outdoors-v12';
+
+/** The dawnikhq Studio style — the Standard basemap Lexo ships everywhere it can render WebGL. */
+export const LEXO_MAP_STYLE = 'mapbox://dawnikhq/cmwz1on8l010u01qt3rc80lfr';
 
 export const MAPBOX_ATTRIBUTION = '© Mapbox · © OpenStreetMap contributors';
 

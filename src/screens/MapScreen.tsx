@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { useApp } from '../state/AppContext';
 import { CATEGORY_META, PLACE_MAP } from '../data/places';
 import { nearestCuratedPlace } from '../lib/globalLocation';
@@ -11,16 +11,26 @@ import { EXPERIENCE_META } from '../data/places';
 import WalkCompanion from '../components/WalkCompanion';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import type { PlaceCategory } from '../types';
-import { mapboxTileUrl, MAPBOX_ATTRIBUTION } from '../lib/mapbox';
+import { LEXO_MAP_STYLE, MAPBOX_TOKEN } from '../lib/mapbox';
+
+mapboxgl.accessToken = MAPBOX_TOKEN;
+
+const el = (className: string, html = ''): HTMLDivElement => {
+  const d = document.createElement('div');
+  d.className = className;
+  d.innerHTML = html;
+  return d;
+};
 
 export default function MapScreen() {
   const app = useApp();
   const { profile, prefs, refPoint, refLabel, usingDeviceLocation, isSaved, isLaunchCity } = app;
-  const mapRef = useRef<HTMLDivElement>(null);
-  const leafletMap = useRef<L.Map | null>(null);
-  const markersLayer = useRef<L.LayerGroup | null>(null);
-  const liveLayer = useRef<L.LayerGroup | null>(null);
-  const youRef = useRef<L.CircleMarker | null>(null);
+  const mapDivRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const rankMarkers = useRef<mapboxgl.Marker[]>([]);
+  const liveMarkers = useRef<mapboxgl.Marker[]>([]);
+  const tripMarkers = useRef<mapboxgl.Marker[]>([]);
+  const youRef = useRef<mapboxgl.Marker | null>(null);
   const [showLive, setShowLive] = useState(false);
   const [liveSpots, setLiveSpots] = useState<LiveSpot[]>([]);
   const [liveState, setLiveState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
@@ -44,47 +54,43 @@ export default function MapScreen() {
   );
 
   useEffect(() => {
-    if (!mapRef.current || leafletMap.current) return;
-    const map = L.map(mapRef.current, { zoomControl: false, attributionControl: true }).setView([refPoint.lat, refPoint.lng], 12);
-    // Mapbox outdoors raster first — terrain-grade styling, real SLA; OSM → Esri as nets
-    const osm = L.tileLayer(mapboxTileUrl, {
-      maxZoom: 20,
-      tileSize: 512,
-      zoomOffset: -1,
-      attribution: MAPBOX_ATTRIBUTION,
+    if (!mapDivRef.current || mapRef.current) return;
+    // The dawnikhq Studio Standard style — needs WebGL (mapbox-gl); pitch lets the fog and 3D read.
+    const map = new mapboxgl.Map({
+      container: mapDivRef.current,
+      style: LEXO_MAP_STYLE,
+      center: [refPoint.lng, refPoint.lat],
+      zoom: 11.5,
+      pitch: 30,
+      attributionControl: true,
     });
-    let tileErrors = 0;
-    osm.on('tileerror', () => {
-      tileErrors += 1;
-      if (tileErrors === 3) {
-        osm.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png'); // OSM fallback — key-less
-        osm.options.attribution = '© OpenStreetMap contributors';
-      } else if (tileErrors === 6) {
-        osm.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'); // Esri fallback — different host family
-        osm.options.attribution = 'Tiles © Esri, DeLorme, HERE — OSM contributors';
-      }
-    });
-    osm.addTo(map);
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
-    leafletMap.current = map;
-    markersLayer.current = L.layerGroup().addTo(map);
-    liveLayer.current = L.layerGroup().addTo(map);
-    window.setTimeout(() => map.invalidateSize(), 120);
-    // Keep Leaflet honest across breakpoint changes (mobile ⇄ desktop panes)
-    const onResize = () => map.invalidateSize();
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
+    mapRef.current = map;
+    map.once('load', () => map.resize());
+    const resizeTimer = window.setTimeout(() => map.resize(), 120);
+    // Keep the canvas honest across breakpoint changes (mobile ⇄ desktop panes)
+    const onResize = () => map.resize();
     window.addEventListener('resize', onResize);
 
     // Reference-point marker (you)
-    youRef.current = L.circleMarker([refPoint.lat, refPoint.lng], {
-      radius: 9, color: '#FFFDF6', weight: 3, fillColor: '#233D32', fillOpacity: 1,
-    }).addTo(map);
-    youRef.current.bindTooltip(usingDeviceLocation ? 'You are here' : `Near ${refLabel}`, { direction: 'top' });
+    const youEl = el('lexo-you-dot');
+    youEl.setAttribute('role', 'img');
+    youEl.setAttribute('aria-label', usingDeviceLocation ? 'You are here' : `Near ${refLabel}`);
+    youEl.title = usingDeviceLocation ? 'You are here' : `Near ${refLabel}`;
+    youRef.current = new mapboxgl.Marker({ element: youEl }).setLngLat([refPoint.lng, refPoint.lat]).addTo(map);
 
     return () => {
       window.removeEventListener('resize', onResize);
+      window.clearTimeout(resizeTimer);
+      rankMarkers.current.forEach((m) => m.remove());
+      liveMarkers.current.forEach((m) => m.remove());
+      tripMarkers.current.forEach((m) => m.remove());
+      rankMarkers.current = [];
+      liveMarkers.current = [];
+      tripMarkers.current = [];
+      youRef.current?.remove();
       map.remove();
-      leafletMap.current = null;
-      markersLayer.current = null;
+      mapRef.current = null;
       youRef.current = null;
     };
     // map is created once per mount — refPoint changes are handled by the markers effect below
@@ -92,64 +98,80 @@ export default function MapScreen() {
   }, []);
 
   useEffect(() => {
-    const map = leafletMap.current;
-    const layer = markersLayer.current;
-    if (!map || !layer) return;
-    layer.clearLayers();
+    const map = mapRef.current;
+    if (!map) return;
+    rankMarkers.current.forEach((m) => m.remove());
+    rankMarkers.current = [];
     visible.forEach((p, i) => {
       const rank = i + 1;
-      const icon = L.divIcon({
-        className: 'lexo-rank-marker',
-        html: `<div class="lexo-rank-pin${rank === 1 ? ' lexo-rank-pin-first' : ''}">${rank}</div>`,
-        iconSize: [36, 36],
-        iconAnchor: [18, 18],
-      });
-      L.marker([p.lat, p.lng], { icon, title: p.name, riseOnHover: true })
-        .addTo(layer)
-        .on('click', () => setSelectedId(p.id));
+      const pin = el(`lexo-rank-pin${rank === 1 ? ' lexo-rank-pin-first' : ''}`, String(rank));
+      pin.setAttribute('role', 'button');
+      pin.setAttribute('aria-label', `${rank}. ${p.name}`);
+      pin.title = p.name;
+      pin.style.cursor = 'pointer';
+      pin.addEventListener('click', () => setSelectedId(p.id));
+      rankMarkers.current.push(new mapboxgl.Marker({ element: pin }).setLngLat([p.lng, p.lat]).addTo(map));
     });
   }, [visible, guideRef, isSaved]);
 
   useEffect(() => {
-    leafletMap.current?.flyTo([refPoint.lat, refPoint.lng], leafletMap.current.getZoom(), { duration: 0.8 });
+    const map = mapRef.current;
+    if (!map) return;
+    map.flyTo({ center: [refPoint.lng, refPoint.lat], zoom: map.getZoom(), duration: 800 });
   }, [refPoint]);
 
   useEffect(() => {
     if (!walkFix || !youRef.current) return;
-    youRef.current.setLatLng([walkFix.lat, walkFix.lng]);
+    youRef.current.setLngLat([walkFix.lng, walkFix.lat]);
   }, [walkFix]);
 
   // Sync: if a trip is active, the map shows the road you're on
-  const tripLayer = useRef<L.LayerGroup | null>(null);
   const tripDest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
   useEffect(() => {
-    const map = leafletMap.current;
+    const map = mapRef.current;
     if (!map) return;
-    if (!tripLayer.current) tripLayer.current = L.layerGroup().addTo(map);
-    const layer = tripLayer.current;
-    layer.clearLayers();
+    // Clear previous trip rendering
+    if (map.getLayer('trip-casing')) map.removeLayer('trip-casing');
+    if (map.getLayer('trip-line')) map.removeLayer('trip-line');
+    if (map.getSource('trip-route')) map.removeSource('trip-route');
+    tripMarkers.current.forEach((m) => m.remove());
+    tripMarkers.current = [];
     if (!activeTrip || !tripDest) return;
     let cancelled = false;
-    void getOsrmRoute({ lat: activeTrip.startLat, lng: activeTrip.startLng }, { lat: tripDest.lat, lng: tripDest.lng }, tripDest.name).then((route) => {
-      if (cancelled || !mapRef.current) return;
-      const latlngs = route.geometry.map((p) => [p.lat, p.lng] as [number, number]);
-      L.polyline(latlngs, { color: '#FFFDF6', weight: 9, opacity: 0.9 }).addTo(layer);
-      L.polyline(latlngs, { color: '#1A73E8', weight: 6 }).addTo(layer);
-    }).catch(() => {
-      L.polyline([[activeTrip.startLat, activeTrip.startLng], [tripDest.lat, tripDest.lng]], { color: '#1A73E8', weight: 5, dashArray: '4 10' }).addTo(layer);
-    });
-    L.marker([tripDest.lat, tripDest.lng], {
-      icon: L.divIcon({ className: 'lexo-marker', html: '<div class="lexo-mini-dest" style="font-size:26px">◉</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
-      interactive: false,
-    }).addTo(layer);
+    const paint = (coords: [number, number][], dashed: boolean) => {
+      if (cancelled || mapRef.current !== map) return;
+      const geojson = { type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: coords }, properties: {} };
+      if (map.getSource('trip-route')) {
+        (map.getSource('trip-route') as mapboxgl.GeoJSONSource).setData(geojson as never);
+        if (map.getLayer('trip-line')) map.setPaintProperty('trip-line', 'line-dasharray', dashed ? [0.2, 1.6] : [1, 0]);
+        return;
+      }
+      map.addSource('trip-route', { type: 'geojson', data: geojson as never });
+      map.addLayer({ id: 'trip-casing', type: 'line', source: 'trip-route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFDF6', 'line-width': 9, 'line-opacity': 0.9 } });
+      map.addLayer({
+        id: 'trip-line', type: 'line', source: 'trip-route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#1A73E8', 'line-width': 6, 'line-dasharray': dashed ? [0.2, 1.6] : [1, 0] },
+      });
+    };
+    const addRoute = () => {
+      void getOsrmRoute({ lat: activeTrip.startLat, lng: activeTrip.startLng }, { lat: tripDest.lat, lng: tripDest.lng }, tripDest.name)
+        .then((route) => paint(route.geometry.map((p) => [p.lng, p.lat] as [number, number]), false))
+        .catch(() => paint([[activeTrip.startLng, activeTrip.startLat], [tripDest.lng, tripDest.lat]], true));
+    };
+    if (map.isStyleLoaded()) addRoute(); else map.once('load', addRoute);
+    const destEl = el('lexo-mini-dest', '◉');
+    destEl.style.fontSize = '26px';
+    tripMarkers.current.push(new mapboxgl.Marker({ element: destEl }).setLngLat([tripDest.lng, tripDest.lat]).addTo(map));
     return () => { cancelled = true; };
   }, [activeTrip?.destId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Live radar layer: real OSM picks near the anchor, always optional ── */
   useEffect(() => {
-    const layer = liveLayer.current;
-    if (!layer) return;
-    layer.clearLayers();
+    const map = mapRef.current;
+    if (!map) return;
+    liveMarkers.current.forEach((m) => m.remove());
+    liveMarkers.current = [];
     if (!showLive) { setLiveState(liveSpots.length ? 'ready' : 'idle'); return; }
     const ctl = new AbortController();
     setLiveState('loading');
@@ -158,25 +180,22 @@ export default function MapScreen() {
         setLiveSpots(spots);
         setLiveState(spots.length ? 'ready' : 'empty');
         for (const spot of spots.slice(0, 30)) {
-          const icon = L.divIcon({
-            className: 'lexo-live-marker',
-            html: `<div class="lexo-live-pin" aria-hidden>${liveKindIcon(spot.kind)}</div>`,
-            iconSize: [30, 30],
-            iconAnchor: [15, 15],
-          });
-          L.marker([spot.lat, spot.lng], { icon, title: `${spot.name} (live · unverified)` })
-            .addTo(layer)
-            .bindPopup(
-              `<div style="min-width:180px;max-width:240px">
-                 <p style="font-weight:800;font-size:13px;margin:0">${spot.name}</p>
-                 <p style="font-size:9px;margin:2px 0 2px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#1A73E8">Live · OSM · unverified · ${liveKindLabel(spot.kind)}</p>
-                 <p style="font-size:10px;opacity:.75;margin:0 0 6px;font-weight:600">Not hand-checked — verify before you go.</p>
-                 <div style="display:flex;gap:6px">
-                   <a href="https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}" target="_blank" rel="noreferrer" style="font-size:10px;font-weight:800;text-decoration:none;color:#1A73E8">Google Maps ↗</a>
-                   ${spot.wikipedia ? `<a href="https://en.wikipedia.org/wiki/${spot.wikipedia.trim().replace(/ /g, '_')}" target="_blank" rel="noreferrer" style="font-size:10px;font-weight:800;text-decoration:none;color:#1A73E8">Wikipedia ↗</a>` : ''}
-                 </div>
-               </div>`,
-            );
+          const pin = el('lexo-live-pin', liveKindIcon(spot.kind));
+          pin.setAttribute('aria-hidden', 'true');
+          const popup = new mapboxgl.Popup({ offset: 16, maxWidth: '240px', className: 'lexo-popup' }).setHTML(
+            `<div style="min-width:180px;max-width:240px">
+               <p style="font-weight:800;font-size:13px;margin:0">${spot.name}</p>
+               <p style="font-size:9px;margin:2px 0 2px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#1A73E8">Live · OSM · unverified · ${liveKindLabel(spot.kind)}</p>
+               <p style="font-size:10px;opacity:.75;margin:0 0 6px;font-weight:600">Not hand-checked — verify before you go.</p>
+               <div style="display:flex;gap:6px">
+                 <a href="https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}" target="_blank" rel="noreferrer" style="font-size:10px;font-weight:800;text-decoration:none;color:#1A73E8">Google Maps ↗</a>
+                 ${spot.wikipedia ? `<a href="https://en.wikipedia.org/wiki/${spot.wikipedia.trim().replace(/ /g, '_')}" target="_blank" rel="noreferrer" style="font-size:10px;font-weight:800;text-decoration:none;color:#1A73E8">Wikipedia ↗</a>` : ''}
+               </div>
+             </div>`,
+          );
+          const marker = new mapboxgl.Marker({ element: pin }).setLngLat([spot.lng, spot.lat]).setPopup(popup).addTo(map);
+          marker.getElement().title = `${spot.name} (live · unverified)`;
+          liveMarkers.current.push(marker);
         }
       })
       .catch(() => setLiveState('error'));
@@ -234,7 +253,7 @@ export default function MapScreen() {
       </aside>
 
       <div className="relative min-h-0 flex-1 overflow-hidden bg-parchment">
-      <div ref={mapRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
+      <div ref={mapDivRef} className="absolute inset-0 z-0" role="application" aria-label="Map of places Lexo recommends" />
 
       {/* Floating search pill — mobile only (desktop has the list pane) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[500] lg:hidden bg-gradient-to-b from-paper/95 via-paper/55 to-transparent px-4 pb-8 pt-4">

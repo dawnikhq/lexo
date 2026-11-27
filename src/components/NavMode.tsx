@@ -9,7 +9,7 @@ import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
 
-import { MAPBOX_TOKEN } from '../lib/mapbox';
+import { MAPBOX_TOKEN, LEXO_MAP_STYLE } from '../lib/mapbox';
 
 mapboxgl.accessToken = MAPBOX_TOKEN;
 
@@ -17,7 +17,7 @@ mapboxgl.accessToken = MAPBOX_TOKEN;
    with 3D buildings, fog and pitch). WebGL-only: Standard imports can't be
    served as raster tiles, which is why Lexo renders NavMode with mapbox-gl.
    OSM then Esri raster remain as automatic fallbacks, both key-less. */
-const STYLE_MAPBOX = 'mapbox://dawnikhq/cmwz1on8l010u01qt3rc80lfr';
+const STYLE_MAPBOX = LEXO_MAP_STYLE;
 const STYLE_OSM: mapboxgl.StyleSpecification = {
   version: 8,
   sources: {
