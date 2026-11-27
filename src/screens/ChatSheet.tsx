@@ -86,6 +86,7 @@ export default function ChatSheet() {
         text: answer.text,
         source: answer.source,
         placeIds: answer.placeIds,
+        sources: answer.sources,
         ts: Date.now(),
       };
       setMessages((prev) => {
@@ -191,6 +192,14 @@ export default function ChatSheet() {
                     <div className="mt-1.5 flex items-center gap-2">
                       {m.source && <InferenceTag source={m.source} />}
                     </div>
+                    {m.sources && m.sources.length > 0 && (
+                      <div className="mt-1 flex max-w-md flex-wrap items-center gap-1">
+                        <span className="text-[7.5px] font-extrabold uppercase tracking-[0.18em] text-ink-soft/80">Sources</span>
+                        {m.sources.map((src) => (
+                          <a key={src.uri} href={src.uri} target="_blank" rel="noreferrer" title={src.uri} className="tap max-w-[11rem] truncate rounded-full border border-ink/10 bg-cream px-2 py-1 text-[9px] font-semibold text-ink-soft hover:text-ink">{src.title} ↗</a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 {m.placeIds && m.placeIds.length > 0 && (

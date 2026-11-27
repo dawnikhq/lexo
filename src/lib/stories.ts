@@ -53,3 +53,43 @@ export async function fetchNearbyStories(
     .sort((a, b) => a.km - b.km)
     .slice(0, count);
 }
+
+export interface StorySummary {
+  readonly title: string;
+  readonly description: string | null;
+  readonly extract: string | null;
+  readonly thumbnail: string | null;
+  readonly url: string;
+}
+
+const summaryCache = new Map<string, StorySummary>();
+
+/** Wikipedia REST summary for a story card — real extract + thumbnail, key-less. */
+export async function fetchStorySummary(title: string, signal?: AbortSignal): Promise<StorySummary | null> {
+  const key = title.trim();
+  const hit = summaryCache.get(key);
+  if (hit) return hit;
+  try {
+    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(key.replace(/ /g, '_'))}`;
+    const res = await fetch(url, { signal, headers: { accept: 'application/json' } });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      title?: string;
+      description?: string;
+      extract?: string;
+      thumbnail?: { source?: string };
+      content_urls?: { desktop?: { page?: string } };
+    };
+    const summary: StorySummary = {
+      title: json.title ?? key,
+      description: json.description?.trim() || null,
+      extract: json.extract?.trim() ? (json.extract.trim().length > 220 ? `${json.extract.trim().slice(0, 217)}…` : json.extract.trim()) : null,
+      thumbnail: json.thumbnail?.source && /^https?:\/\//.test(json.thumbnail.source) ? json.thumbnail.source : null,
+      url: json.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(key.replace(/ /g, '_'))}`,
+    };
+    summaryCache.set(key, summary);
+    return summary;
+  } catch {
+    return null;
+  }
+}

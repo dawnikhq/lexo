@@ -55,6 +55,11 @@ export type AiMode = 'auto' | 'on_device' | 'cloud';
 
 export type ChatRole = 'user' | 'lexo';
 
+export interface AnswerSource {
+  title: string;
+  uri: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: ChatRole;
@@ -63,6 +68,8 @@ export interface ChatMessage {
   source?: AiSource;
   /** Optional interactive recommendation payload rendered as cards. */
   placeIds?: string[];
+  /** Web sources backing a grounded answer (Google Search grounding). */
+  sources?: AnswerSource[];
   ts: number;
 }
 

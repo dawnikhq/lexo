@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { fetchLiveSpots, liveKindIcon, liveKindLabel, type LiveSpot } from '../lib/live';
 import { rankLiveSpots } from '../lib/personalize';
-import { fetchNearbyStories, type NearbyStory } from '../lib/stories';
+import { fetchNearbyStories, fetchStorySummary, type NearbyStory, type StorySummary } from '../lib/stories';
+import { fetchNotableSpots, similarName, type NotableSpot } from '../lib/notable';
+import { haversineKm } from '../lib/geo';
+import { opentripmapConfigured, fetchOpentripmapSpots, fetchOpentripmapPreview, type OtmSpot, type OtmPreview } from '../lib/opentripmap';
 
 /**
  * Live radar — notable places near the anchor anywhere on Earth, straight
@@ -16,6 +19,10 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [spots, setSpots] = useState<LiveSpot[]>([]);
   const [stories, setStories] = useState<NearbyStory[] | null>(null);
+  const [summaries, setSummaries] = useState<Record<number, StorySummary | null>>({});
+  const [notable, setNotable] = useState<NotableSpot[]>([]);
+  const [otm, setOtm] = useState<OtmSpot[]>([]);
+  const [otmPreviews, setOtmPreviews] = useState<Record<string, OtmPreview | null>>({});
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -26,8 +33,43 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
     fetchNearbyStories(refPoint, { radiusKm: 10, count: 6, signal: ctl.signal })
       .then(setStories)
       .catch(() => setStories([]));
+    fetchNotableSpots(refPoint, { radiusKm, signal: ctl.signal })
+      .then(setNotable)
+      .catch(() => setNotable([]));
+    if (opentripmapConfigured) {
+      fetchOpentripmapSpots(refPoint, { radiusKm, signal: ctl.signal })
+        .then(setOtm)
+        .catch(() => setOtm([]));
+    }
     return () => ctl.abort();
   }, [refPoint.lat, refPoint.lng, radiusKm]);
+
+  // Pull preview photos for visible OTM picks (free-tier friendly: only the first few)
+  useEffect(() => {
+    if (otm.length === 0) return;
+    const ctl = new AbortController();
+    otm.slice(0, 6).forEach((spot) => {
+      fetchOpentripmapPreview(spot.xid, { signal: ctl.signal }).then((preview) => {
+        if (!ctl.signal.aborted) setOtmPreviews((prev) => ({ ...prev, [spot.xid]: preview }));
+      });
+    });
+    return () => ctl.abort();
+  }, [otm]);
+
+  // Pull Wikipedia extracts for the first few stories — inline story cards
+  useEffect(() => {
+    if (!stories) return;
+    const ctl = new AbortController();
+    stories.slice(0, 3).forEach((story) => {
+      fetchStorySummary(story.title, ctl.signal).then((summary) => {
+        if (!ctl.signal.aborted) setSummaries((prev) => ({ ...prev, [story.pageId]: summary }));
+      });
+    });
+    return () => ctl.abort();
+  }, [stories]);
+
+  const notableOnly = notable.filter((n) => !spots.some((live) => haversineKm(live, n) < 0.35 && similarName(live.name, n.name)));
+  const otmOnly = otm.filter((o) => !spots.some((live) => haversineKm(live, o) < 0.45 && similarName(live.name, o.name)));
 
   const askLexo = (spot: LiveSpot) => {
     setChatSeed(`Live find near my anchor: ${spot.name} (${liveKindLabel(spot.kind)}, about ${spot.km < 1 ? 'under a kilometre' : `${spot.km.toFixed(1)} km`} away). What is it, and is it worth a stop? Be honest — you've never hand-checked it.`);
@@ -90,16 +132,65 @@ export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
           ))}
         </div>
       )}
+      {otmOnly.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-ink/8 bg-cream p-3">
+          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Worth a look · OpenTripMap tourist-rated · unverified</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {otmOnly.slice(0, 6).map((spot) => {
+              const preview = otmPreviews[spot.xid];
+              return (
+                <a key={spot.xid} href={`https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`} target="_blank" rel="noreferrer" className="tap group overflow-hidden rounded-2xl border border-ink/8 bg-white text-left">
+                  {preview?.image && <img src={preview.image} alt="" loading="lazy" className="h-20 w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
+                  <span className="block p-2">
+                    <span className="flex items-center justify-between gap-2 text-[7px] font-extrabold uppercase tracking-[0.16em] text-ink-soft">
+                      <span>{liveKindLabel(spot.kind)} · {spot.km < 1 ? '<1 km' : `${spot.km < 10 ? spot.km.toFixed(1) : Math.round(spot.km)} km`}</span>
+                      <span aria-label={`tourist rating ${spot.rate} of 3`}>{'★'.repeat(spot.rate)}</span>
+                    </span>
+                    <span className="mt-1 line-clamp-2 block font-display text-[11.5px] font-bold leading-snug text-ink">{spot.name}</span>
+                    {preview?.description && <span className="mt-0.5 line-clamp-2 block text-[8px] font-medium leading-snug text-ink-soft">{preview.description}</span>}
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">Tourist rating from OpenTripMap (≥ 2 of 3). Verify hours yourself — Lexo hasn’t.</p>
+        </div>
+      )}
+      {notableOnly.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-ink/8 bg-cream p-3">
+          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Notable nearby · live from Wikidata · ranked by language coverage · unverified</p>
+          <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            {notableOnly.slice(0, 10).map((n) => (
+              <a key={n.id} href={n.wikiUrl} target="_blank" rel="noreferrer" className="tap w-44 shrink-0 rounded-2xl border border-ink/8 bg-white p-2.5 text-left">
+                <span className="flex items-center justify-between gap-2 text-[7px] font-extrabold uppercase tracking-[0.16em] text-ink-soft">
+                  <span aria-hidden className="text-sm leading-none">{liveKindIcon(n.kind)}</span>
+                  <span>{liveKindLabel(n.kind)} · {n.km < 1 ? '<1 km' : `${n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)} km`}</span>
+                </span>
+                <span className="mt-1.5 line-clamp-2 block font-display text-[12px] font-bold leading-snug text-ink">{n.name}</span>
+                <span className="mt-1 block text-[6.5px] font-extrabold uppercase tracking-[0.14em] text-[#7A4DD8]">{n.sitelinks} wikipedias ↗</span>
+              </a>
+            ))}
+          </div>
+          <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">Notability = how many language Wikipedias cover it. Hours, access and quality still unverified.</p>
+        </div>
+      )}
       {stories && stories.length > 0 && (
         <div className="mt-3 rounded-2xl border border-ink/8 bg-cream p-3">
           <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Stories nearby · live from Wikipedia · unverified</p>
-          <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            {stories.map((story) => (
-              <a key={story.pageId} href={story.url} target="_blank" rel="noreferrer" className="tap shrink-0 rounded-xl border border-ink/8 bg-white px-2.5 py-2 text-left">
-                <span className="block text-[10.5px] font-bold leading-snug text-ink">{story.title}</span>
-                <span className="mt-0.5 block text-[7px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">{story.km < 1 ? '<1 km' : `${story.km.toFixed(1)} km`} · Wikipedia ↗</span>
-              </a>
-            ))}
+          <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {stories.map((story) => {
+              const summary = summaries[story.pageId];
+              return (
+                <a key={story.pageId} href={summary?.url ?? story.url} target="_blank" rel="noreferrer" className="tap flex w-56 shrink-0 gap-2 rounded-2xl border border-ink/8 bg-white p-2.5 text-left">
+                  {summary?.thumbnail && <img src={summary.thumbnail} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
+                  <span className="min-w-0">
+                    <span className="block text-[10.5px] font-bold leading-snug text-ink">{story.title}</span>
+                    {summary?.extract && <span className="mt-0.5 line-clamp-2 block text-[8.5px] font-medium leading-snug text-ink-soft">{summary.extract}</span>}
+                    <span className="mt-1 block text-[6.5px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">{story.km < 1 ? '<1 km' : `${story.km.toFixed(1)} km`} · Wikipedia ↗</span>
+                  </span>
+                </a>
+              );
+            })}
           </div>
           <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">Articles with coordinates near your anchor — open them yourself; Lexo never vouches for them.</p>
         </div>
