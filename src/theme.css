@@ -244,13 +244,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .lexo-nav-popup .leaflet-popup-content-wrapper { border-radius: 14px; }
 
 /* ── Nav mode: MapLibre popup + marker overrides ─────────────────────── */
-.maplibregl-popup.lexo-nav-popup .maplibregl-popup-content {
+.mapboxgl-popup.lexo-nav-popup .mapboxgl-popup-content {
   border-radius: 14px; background: var(--color-cream); border: 1px solid #E8E8DE;
   box-shadow: 0 14px 34px rgba(20, 30, 20, 0.4); padding: 12px 14px;
 }
-.maplibregl-popup.lexo-nav-popup .maplibregl-popup-close-button { font-size: 18px; padding: 2px 6px; color: #6B6552; }
-.maplibregl-popup.lexo-nav-popup .maplibregl-popup-tip { border-top-color: var(--color-cream); }
-.maplibregl-ctrl-attrib { font-size: 9px !important; }
+.mapboxgl-popup.lexo-nav-popup .mapboxgl-popup-close-button { font-size: 18px; padding: 2px 6px; color: #6B6552; }
+.mapboxgl-popup.lexo-nav-popup .mapboxgl-popup-tip { border-top-color: var(--color-cream); }
+.mapboxgl-ctrl-attrib { font-size: 9px !important; }
 
 /* ── Mini route map markers ────────────────────────────────────────────── */
 .lexo-mini-here {
