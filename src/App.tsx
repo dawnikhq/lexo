@@ -21,6 +21,7 @@ import Privacy from './screens/Privacy';
 import Terms from './screens/Terms';
 import { useRoute, navigate } from './lib/router';
 import { isFirebaseConfigured } from './lib/firebase';
+import { hasAccountOnDevice } from './lib/accountFlag';
 
 function useOnline(): boolean {
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
@@ -40,8 +41,20 @@ function useOnline(): boolean {
 const NavMode = lazy(() => import('./components/NavMode'));
 const MapScreen = lazy(() => import('./screens/MapScreen'));
 
+function SessionGate() {
+  return (
+    <div className="grid h-full w-full place-items-center bg-paper">
+      <div className="flex flex-col items-center gap-3">
+        <span className="font-display text-[26px] font-extrabold lowercase tracking-[-0.035em] text-ink">lexo</span>
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-ink/15 border-t-ink" aria-hidden />
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.26em] text-ink-soft">Checking your session…</p>
+      </div>
+    </div>
+  );
+}
+
 function Shell() {
-  const { onboarded, tab, overlays, chatOpen, openChat, activeTrip, authUser } = useApp();
+  const { onboarded, tab, overlays, chatOpen, openChat, activeTrip, authUser, authResolved } = useApp();
   // The route IS the state: / is the website, /app is the app (uber.com-style).
   const route = useRoute();
   // Signing out of the app hands you back the website.
@@ -52,6 +65,14 @@ function Shell() {
     wasSignedIn.current = signedIn;
   }, [authUser, route]);
   const online = useOnline();
+
+  // Signed out (or session unknown) + an account exists on this device → the app
+  // waits behind the sign-in page. Brand-new visitors (no account yet) are the only
+  // ones allowed straight into onboarding.
+  const mustSignIn = route === '/app' && authResolved && !authUser && hasAccountOnDevice();
+  useEffect(() => {
+    if (mustSignIn) navigate('/signin');
+  }, [mustSignIn]);
 
   if (route === '/') {
     return <Landing />;
@@ -64,6 +85,15 @@ function Shell() {
   }
   if (route === '/terms') {
     return <Terms />;
+  }
+
+  if (route === '/app' && !authResolved) {
+    // Firebase hasn't told us yet whether a persisted session exists — hold here,
+    // never flash the app to a signed-out visitor.
+    return <SessionGate />;
+  }
+  if (mustSignIn) {
+    return <SessionGate />; // the redirect fires from the effect above
   }
 
   if (!onboarded) {

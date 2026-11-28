@@ -241,7 +241,9 @@ export async function chatWithLexo(
         ? await ask(prompt, ctx.prefs.aiMode)
         : await askGrounded(prompt).catch(() => ask(prompt, ctx.prefs.aiMode));
     return { ...answer, placeIds: recs?.ids };
-  } catch {
+  } catch (err) {
+    // The badge will say "Offline Lexo" — make the real cause discoverable in devtools.
+    console.warn('[lexo-ai] cloud inference unavailable — serving curated offline reply. Check App Check (enforcement is mandatory since 2026-11-02) and the model in Firebase AI Logic. Cause:', err);
     const fallback = offlineChatReply(userText, { ...ctx, place });
     return { ...fallback, placeIds: recs?.ids ?? fallback.placeIds };
   }

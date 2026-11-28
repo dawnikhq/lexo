@@ -15,7 +15,7 @@ const MAP: Record<AiSource, { label: string; hint: string; className: string; ic
   },
   offline: {
     label: 'Offline Lexo',
-    hint: 'Curated field notes — no network needed',
+    hint: 'Cloud unreachable — curated field notes served instead. Check App Check enforcement (mandatory since 2026-11-02) and the model in Firebase AI Logic',
     icon: '✎',
     className: 'bg-parchment text-ink-soft border-ink/15',
   },

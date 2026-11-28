@@ -3,6 +3,7 @@
 // gracefully, so the product never breaks.
 
 import { isFirebaseConfigured, getFirebaseApp } from './firebase';
+import { markHasAccountOnDevice } from './accountFlag';
 import type { User } from 'firebase/auth';
 
 export interface AuthUser {
@@ -41,7 +42,10 @@ export function onAuthUser(cb: (user: AuthUser | null) => void): () => void {
       const { onAuthStateChanged } = await import('firebase/auth');
       const a = await auth(); // also pins browserLocalPersistence before any sign-in
       if (cancelled) return;
-      unsub = onAuthStateChanged(a, (u) => cb(u ? toAuthUser(u) : null));
+      unsub = onAuthStateChanged(a, (u) => {
+        if (u) markHasAccountOnDevice(); // restored session — migrates pre-existing users
+        cb(u ? toAuthUser(u) : null);
+      });
     } catch {
       cb(null);
     }
@@ -57,6 +61,7 @@ export async function signUpWithEmail(name: string, email: string, password: str
   const { createUserWithEmailAndPassword, updateProfile } = await import('firebase/auth');
   const cred = await createUserWithEmailAndPassword(a, email.trim(), password);
   if (name.trim()) await updateProfile(cred.user, { displayName: name.trim() });
+  markHasAccountOnDevice();
   return toAuthUser(cred.user);
 }
 
@@ -64,6 +69,7 @@ export async function signInWithEmail(email: string, password: string): Promise<
   const a = await auth();
   const { signInWithEmailAndPassword } = await import('firebase/auth');
   const cred = await signInWithEmailAndPassword(a, email.trim(), password);
+  markHasAccountOnDevice();
   return toAuthUser(cred.user);
 }
 
@@ -74,6 +80,7 @@ export async function signInWithApple(): Promise<AuthUser> {
   provider.addScope('email');
   provider.addScope('name');
   const cred = await signInWithPopup(a, provider);
+  markHasAccountOnDevice();
   return toAuthUser(cred.user);
 }
 
@@ -81,6 +88,7 @@ export async function signInWithGoogle(): Promise<AuthUser> {
   const a = await auth();
   const { signInWithPopup, GoogleAuthProvider } = await import('firebase/auth');
   const cred = await signInWithPopup(a, new GoogleAuthProvider());
+  markHasAccountOnDevice();
   return toAuthUser(cred.user);
 }
 

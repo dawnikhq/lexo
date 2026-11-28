@@ -21,7 +21,7 @@ This is the step-by-step for turning Lexo from its offline demo brain into a ful
 2. Click **Get started** and pick the **Gemini Developer API** backend (fastest; no billing account required to start). It links/creates a Gemini API key **inside** Firebase — you never paste a Google AI Studio key into our code.
 3. That's it — the app calls `getAI(app, { backend: new GoogleAIBackend() })` with `InferenceMode.PREFER_ON_DEVICE`.
    - **On-device:** Chrome ≥ 138 with Gemini Nano (chrome://flags → "Prompt API for Gemini Nano" → Enabled; then chrome://components → "Optimization Guide On Device Model" → Check for update, or wait for the model to download). Judges on such machines see **🔒 On-device** badges.
-   - **Everyone else:** the same call transparently falls back to the cloud model (`VITE_FIREBASE_CLOUD_MODEL`, default `gemini-3.7-flash`). Badges read **☁️ Cloud**.
+   - **Everyone else:** the same call transparently falls back to the cloud model (`VITE_FIREBASE_CLOUD_MODEL`, default `gemini-3.8-flash`). Badges read **☁️ Cloud**.
 4. **App Check** (required for submission): AI Logic pane → **App Check** → register your web app with **Fraud Defense (formerly reCAPTCHA Enterprise)** — Classic reCAPTCHA v3 is deprecated, don't use it. Create the key in the Google Cloud console (Security → reCAPTCHA → Keys → Create key; Website; score-based; domains `lexo-five.vercel.app`, `lexo-dawnik.vercel.app`, `localhost`), then paste its **site key** into `VITE_RECAPTCHA_SITE_KEY`. Keep enforcement **Off** while testing; turn it **On** before submission once you've seen traffic flow.
 
 ## 4. Authentication (sign-ups)
@@ -102,8 +102,10 @@ service firebase.storage {
 
 **Local:** `cp .env.example .env.local` and fill all six `VITE_FIREBASE_*` + `VITE_RECAPTCHA_SITE_KEY`.
 
-**Vercel (production):** Project `lexo` → **Settings → Environment Variables** → add the same seven for the **Production** (and **Preview**) environment. Then trigger a redeploy. `VITE_FIREBASE_CLOUD_MODEL` defaults to `gemini-3.7-flash` — leave it unset unless you want a different model.
-(As of Nov 2026, `gemini-2.5-flash` is retired on the Gemini Developer API — requests are auto-routed to `gemini-3.5-flash-lite` on Dec 1, 2026 — so do not pin 2.5. Newer stable: `gemini-4-hydrogen` since Nov 12, 2026; `gemini-3.5-flash` since May 2026.)
+**Vercel (production):** Project `lexo` → **Settings → Environment Variables** → add the same seven for the **Production** (and **Preview**) environment. Then trigger a redeploy. `VITE_FIREBASE_CLOUD_MODEL` defaults to `gemini-3.8-flash` — leave it unset unless you want a different model.
+(As of Nov 2026 `gemini-2.5-flash` is retired — requests were auto-routed from Dec 1 — and `gemini-3.7-flash` is routed to 3.8-flash on the Gemini Developer API, so pin 3.8-flash. `gemini-3.5-flash` and `gemini-3.5-flash-lite` also work.)
+
+**App Check enforcement is mandatory for AI Logic since 2026-11-02** — requests without a valid App Check token are blocked, including builds already shipped. Register the web app under **App Check → Apps** with the same reCAPTCHA key set in Vercel (`VITE_RECAPTCHA_SITE_KEY`), make sure the key allows `lexo-five.vercel.app`, `lexo-dawnik.vercel.app` and `localhost`, and keep **Enforcement → Gemini Developer API (AI Logic): Enforced**. If requests are being rejected while you fix the key, you can temporarily choose **Delay enforcement** in the console (possible only until Jan 21, 2027) — don't leave it delayed.
 
 ## 8. Verify end-to-end (5 minutes)
 

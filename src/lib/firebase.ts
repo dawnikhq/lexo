@@ -18,10 +18,11 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId,
 );
 
-// Default: gemini-3.7-flash — the current stable free-tier model on the Gemini
-// Developer API (Firebase AI Logic, no Blaze needed). gemini-2.5-flash is retired
-// (Oct 2026) and from Dec 1, 2026 is auto-routed to gemini-3.5-flash-lite, so pin a 3.x.
-export const CLOUD_MODEL = (import.meta.env.VITE_FIREBASE_CLOUD_MODEL as string | undefined) || 'gemini-3.7-flash';
+// Default: gemini-3.8-flash — the stable successor Firebase names in its
+// Nov 2026 migration guidance (no shutdown date, free tier on the Gemini
+// Developer API, no Blaze needed). gemini-2.5-flash is retired; 3.7-flash is
+// routed to 3.8-flash on the Developer API anyway — pin the destination.
+export const CLOUD_MODEL = (import.meta.env.VITE_FIREBASE_CLOUD_MODEL as string | undefined) || 'gemini-3.8-flash';
 
 let app: FirebaseApp | null = null;
 let appCheck: AppCheck | null = null;

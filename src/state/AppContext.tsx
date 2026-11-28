@@ -130,6 +130,8 @@ interface AppContextValue {
   // auth (Firebase, when configured)
   authUser: AuthUser | null;
   authBusy: boolean;
+  /** True once the first auth-state callback has fired (session restored or known-absent). */
+  authResolved: boolean;
   signOut: () => Promise<void>;
   syncNow: () => Promise<'synced' | 'pulled' | 'pushed' | 'skipped' | 'failed'>;
   refreshFromCloud: () => void;
@@ -183,6 +185,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const arrivalAnnouncedRef = useRef(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [authResolved, setAuthResolved] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatPlaceId, setChatPlaceId] = useState<string | null>(null);
   const [chatSeed, setChatSeed] = useState<string | null>(null);
@@ -507,6 +510,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   /* ── Auth bootstrap: Firebase when configured, demo mode otherwise ── */
   useEffect(() => {
     const unsub = onAuthUser((user) => {
+      setAuthResolved(true);
       setAuthUser(user);
       if (user) {
         setAuthBusy(true);
@@ -752,6 +756,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     unscheduleVisit,
     authUser,
     authBusy,
+    authResolved,
     signOut,
     syncNow,
     refreshFromCloud,
