@@ -87,6 +87,7 @@ export default function ChatSheet() {
         source: answer.source,
         placeIds: answer.placeIds,
         sources: answer.sources,
+        debugReason: answer.debugReason,
         ts: Date.now(),
       };
       setMessages((prev) => {
@@ -192,6 +193,9 @@ export default function ChatSheet() {
                     <div className="mt-1.5 flex items-center gap-2">
                       {m.source && <InferenceTag source={m.source} />}
                     </div>
+                    {m.debugReason && (
+                      <p className="mt-1 max-w-md text-[9px] font-semibold leading-snug text-tangerine-deep/90">Why offline? {m.debugReason}</p>
+                    )}
                     {m.sources && m.sources.length > 0 && (
                       <div className="mt-1 flex max-w-md flex-wrap items-center gap-1">
                         <span className="text-[7.5px] font-extrabold uppercase tracking-[0.18em] text-ink-soft/80">Sources</span>

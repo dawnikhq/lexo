@@ -29,6 +29,8 @@ export interface LexoAnswer {
   placeIds?: string[];
   /** Web sources backing a grounded answer (Google Search grounding). */
   sources?: AnswerSource[];
+  /** Only when Firebase was configured but the cloud path failed — shown to the user, in plain words. */
+  debugReason?: string;
 }
 
 /* ── Persona ───────────────────────────────────────────────────────────── */
@@ -243,9 +245,10 @@ export async function chatWithLexo(
     return { ...answer, placeIds: recs?.ids };
   } catch (err) {
     // The badge will say "Offline Lexo" — make the real cause discoverable in devtools.
+    const reason = err instanceof Error ? (err.message || String(err)) : String(err);
     console.warn('[lexo-ai] cloud inference unavailable — serving curated offline reply. Check App Check (enforcement is mandatory since 2026-11-02) and the model in Firebase AI Logic. Cause:', err);
     const fallback = offlineChatReply(userText, { ...ctx, place });
-    return { ...fallback, placeIds: recs?.ids ?? fallback.placeIds };
+    return { ...fallback, placeIds: recs?.ids ?? fallback.placeIds, debugReason: reason };
   }
 }
 

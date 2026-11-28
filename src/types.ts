@@ -70,6 +70,8 @@ export interface ChatMessage {
   placeIds?: string[];
   /** Web sources backing a grounded answer (Google Search grounding). */
   sources?: AnswerSource[];
+  /** Why the cloud path failed, when it did — shown under the offline badge. */
+  debugReason?: string;
   ts: number;
 }
 
