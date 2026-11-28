@@ -63,7 +63,7 @@ npm run dev                  # http://localhost:5173
 | Variable | Purpose |
 | --- | --- |
 | `VITE_FIREBASE_API_KEY` … `VITE_FIREBASE_APP_ID` | Web app config (public client identifiers — not secrets) |
-| `VITE_FIREBASE_CLOUD_MODEL` | Cloud model for the hybrid fallback (default `gemini-2.5-flash`) |
+| `VITE_FIREBASE_CLOUD_MODEL` | Cloud model for the hybrid fallback (default `gemini-3.7-flash`) |
 | `VITE_RECAPTCHA_SITE_KEY` | **Firebase App Check** — required for the hackathon; activates automatically when present |
 
 On a Chrome build with Gemini Nano enabled (chrome://flags → Prompt API / `chrome://components` → optimization guide), Auto mode runs inference on-device; everywhere else it falls back to the cloud seamlessly. See `.env.example` for the full annotated template.
