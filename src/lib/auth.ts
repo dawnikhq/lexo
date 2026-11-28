@@ -20,8 +20,12 @@ function toAuthUser(u: User): AuthUser {
 async function auth() {
   const app = getFirebaseApp();
   if (!app) throw new Error('Firebase is not configured');
-  const { getAuth } = await import('firebase/auth');
-  return getAuth(app);
+  const { getAuth, setPersistence, browserLocalPersistence } = await import('firebase/auth');
+  const a = getAuth(app);
+  // Keep the session on this device until the person explicitly signs out —
+  // localStorage-backed, survives browser restarts and token refreshes.
+  try { await setPersistence(a, browserLocalPersistence); } catch { /* default persistence still applies */ }
+  return a;
 }
 
 /** Subscribe to auth state. Returns an unsubscribe function. No-ops when unconfigured. */
@@ -34,10 +38,9 @@ export function onAuthUser(cb: (user: AuthUser | null) => void): () => void {
   let cancelled = false;
   void (async () => {
     try {
-      const { getAuth, onAuthStateChanged } = await import('firebase/auth');
-      const app = getFirebaseApp();
-      if (!app || cancelled) return;
-      const a = getAuth(app);
+      const { onAuthStateChanged } = await import('firebase/auth');
+      const a = await auth(); // also pins browserLocalPersistence before any sign-in
+      if (cancelled) return;
       unsub = onAuthStateChanged(a, (u) => cb(u ? toAuthUser(u) : null));
     } catch {
       cb(null);

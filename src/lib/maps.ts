@@ -10,8 +10,10 @@
 //
 // The provider is persisted (lexo.mapProvider) and can switch automatically:
 // if Google is unreachable the app drops to the Lexo map, and vice versa.
-// Manual toggle is always available on the map. Attribution is rendered by
-// both engines (Google's chrome / maplibregl AttributionControl + style).
+// The Lexo (MapLibre GL) map is the default; Google stays available from the
+// retractable map-tools button and via the VITE_GOOGLE_MAPS_KEY full path.
+// Attribution is rendered by both engines (Google's chrome / maplibregl
+// AttributionControl + style).
 
 export const LEXO_BASE_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 export const LEXO_BASE_STYLE_ATTRIBUTION = '© OpenFreeMap · © OpenMapTiles · © OpenStreetMap';
@@ -87,18 +89,27 @@ export const googleMapsJsConfigured = Boolean(GOOGLE_MAPS_KEY);
 
 export type MapProvider = 'google' | 'maplibre';
 export const MAP_PROVIDER_KEY = 'lexo.mapProvider';
+/** Written only by an explicit tap on the Google/Lexo toggle — never by the automatic fallbacks. */
+export const MAP_PROVIDER_MANUAL_KEY = 'lexo.mapProvider.manual';
 
 export function loadMapProvider(): MapProvider {
   try {
-    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(MAP_PROVIDER_KEY) : null;
-    return v === 'maplibre' ? 'maplibre' : 'google'; // default: Google, per Lexo's launch choice
+    const store = typeof localStorage !== 'undefined' ? localStorage : null;
+    const v = store?.getItem(MAP_PROVIDER_KEY);
+    if (v === 'maplibre') return 'maplibre';
+    // A stored 'google' may be yesterday's default — keep it only if the person
+    // actually chose Google themselves; everything else moves to the Lexo map.
+    if (v === 'google' && store?.getItem(MAP_PROVIDER_MANUAL_KEY) === 'google') return 'google';
+    return 'maplibre';
   } catch {
-    return 'google';
+    return 'maplibre';
   }
 }
 
-export function persistMapProvider(p: MapProvider): void {
+export function persistMapProvider(p: MapProvider, opts?: { manual?: boolean }): void {
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(MAP_PROVIDER_KEY, p);
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(MAP_PROVIDER_KEY, p);
+    if (opts?.manual) localStorage.setItem(MAP_PROVIDER_MANUAL_KEY, p);
   } catch { /* private mode — provider just won't persist */ }
 }

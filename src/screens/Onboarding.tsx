@@ -3,6 +3,8 @@ import Mascot from '../components/Mascot';
 import { useApp } from '../state/AppContext';
 import { OPTIONS, optionLabel, adventureStyle, DISTANCE_LABEL, companyLabel } from '../data/onboarding';
 import { signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithApple, authConfigured, authErrorMessage } from '../lib/auth';
+import { navigate } from '../lib/router';
+import { createLocalCredential, verifyLocalCredential } from '../lib/localAccount';
 import LocationPicker from '../components/LocationPicker';
 import type { DiscoveryProfile } from '../types';
 
@@ -22,9 +24,11 @@ type Step =
   | 'reveal'
   | 'entering';
 
+// First-time visitors do the whole discovery interview FIRST, then create their
+// account at the reveal — signup is the last thing before the app, never a gate.
 const ORDER: Step[] = [
-  'welcome', 'account', 'arrived', 'location',
-  'attention', 'experiencesWanted', 'placeTypes', 'adventurousness', 'distancePref', 'company', 'needs', 'note', 'reveal', 'entering',
+  'welcome', 'location',
+  'attention', 'experiencesWanted', 'placeTypes', 'adventurousness', 'distancePref', 'company', 'needs', 'note', 'reveal', 'account', 'arrived', 'entering',
 ];
 
 
@@ -59,12 +63,22 @@ export default function Onboarding() {
   const selectedFor = (key: 'attention' | 'experiencesWanted' | 'placeTypes' | 'needs'): string[] =>
     (draft[key] as unknown as string[]) ?? [];
 
+  // 'arrived' follows the account step now — keep the short celebratory beat, then finish.
   useEffect(() => {
     if (step !== 'arrived') return;
-    const t = window.setTimeout(() => go('location'), 2600);
+    const t = window.setTimeout(() => go('entering'), 2600);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
+
+  // Already signed in (e.g. arrived via /signin, or Google above)? Don't ask again.
+  useEffect(() => {
+    if (step !== 'account' || !app.authUser) return;
+    const name = app.authUser.displayName?.trim() || draft.name || app.profile.name;
+    if (name !== draft.name) patchProfile({ name });
+    go('arrived');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, app.authUser]);
 
   useEffect(() => {
     if (step !== 'entering') return;
@@ -118,7 +132,7 @@ export default function Onboarding() {
               <span>Let’s explore</span>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="justify-self-end"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
             </button>
-            <button onClick={() => { setAccount((a) => ({ ...a, mode: 'signin' })); setEmailOpen(false); go('account'); }} className="tap mt-3 block text-[11px] font-medium text-ink-soft underline underline-offset-4 decoration-ink/20 hover:text-ink">
+            <button onClick={() => navigate('/signin')} className="tap mt-3 block text-[11px] font-medium text-ink-soft underline underline-offset-4 decoration-ink/20 hover:text-ink">
               I already have an account
             </button>
             <ul className="mt-7 hidden space-y-2.5 text-[12px] font-semibold text-ink-soft lg:block">
@@ -155,22 +169,18 @@ export default function Onboarding() {
           finish(account.name);
           return;
         }
-        // Demo build: hash locally (SHA-256) so we never store plaintext.
-        const bytes = new TextEncoder().encode(account.password);
-        const digest = await crypto.subtle.digest('SHA-256', bytes);
-        const hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        // Demo build: SHA-256 hash stored locally — never plaintext, never transmitted.
         if (account.mode === 'signup') {
-          localStorage.setItem('lexo:credential', JSON.stringify({ email: account.email.trim().toLowerCase(), name: account.name.trim(), hash, ts: Date.now() }));
+          await createLocalCredential(account.name, account.email, account.password);
+          finish(account.name);
         } else {
-          const saved = JSON.parse(localStorage.getItem('lexo:credential') || 'null') as { email?: string; name?: string; hash?: string } | null;
-          if (!saved || saved.email !== account.email.trim().toLowerCase() || saved.hash !== hash) {
+          const local = await verifyLocalCredential(account.email, account.password);
+          if (!local) {
             setError('That doesn’t match the account on this browser. Try again?');
             return;
           }
-          finish(saved.name);
-          return;
+          finish(local.name);
         }
-        finish(account.name);
       } catch (err) {
         setError(authErrorMessage(err));
       }
@@ -353,7 +363,7 @@ export default function Onboarding() {
     const style = adventureStyle(draft.adventurousness);
     return (
       <Screen background={IMG.night} position="50% 35%" overlay="linear-gradient(90deg, rgba(8,15,12,.82) 0%, rgba(8,15,12,.55) 48%, rgba(8,15,12,.18) 100%)" tone="dark">
-        <TopBar dark right={<SkipButton label="Skip" onClick={() => go('entering')} dark />} />
+        <TopBar dark right={<SkipButton label="Skip" onClick={() => go('account')} dark />} />
         <div className="flex min-h-0 flex-1 items-center px-6 py-8 sm:px-10 lg:px-16">
           <div className="max-w-2xl text-honey">
             <Mascot mood="happy" size={112} className="anim-bob" />
@@ -365,7 +375,7 @@ export default function Onboarding() {
               {draft.company.length > 0 && <RevealRow label="Usually exploring">{draft.company.map(companyLabel).join(' · ')}</RevealRow>}
               {draft.note.trim() && <RevealRow label="In your own words">“{draft.note.trim()}”</RevealRow>}
             </div>
-            <button onClick={() => go('entering')} className="tap mt-6 inline-flex items-center gap-3 rounded-full bg-tangerine py-4 pl-8 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(35,61,50,.75)] hover:bg-tangerine-deep">That sounds about right<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-950/15"><Arrow dark /></span></button>
+            <button onClick={() => go('account')} className="tap mt-6 inline-flex items-center gap-3 rounded-full bg-tangerine py-4 pl-8 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(35,61,50,.75)] hover:bg-tangerine-deep">That sounds about right<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-950/15"><Arrow dark /></span></button>
           </div>
         </div>
       </Screen>

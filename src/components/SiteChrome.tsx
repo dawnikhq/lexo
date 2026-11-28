@@ -20,7 +20,7 @@ export function SiteHeader() {
           {link('How it works', '/#how')}
           {link('FAQ', '/#faq')}
           {link('Privacy', '/privacy')}
-          <button onClick={() => navigate('/app')} className="tap ml-1 h-11 rounded-2xl bg-figma-sage px-5 text-[12px] font-bold text-ink transition-transform hover:-translate-y-0.5">
+          <button onClick={() => navigate('/signin')} className="tap ml-1 h-11 rounded-2xl bg-figma-sage px-5 text-[12px] font-bold text-ink transition-transform hover:-translate-y-0.5">
             Sign in
           </button>
         </nav>

@@ -16,6 +16,7 @@ import TripBanner from './components/TripBanner';
 import CoPilotSheet from './components/CoPilotSheet';
 import FieldNote from './screens/FieldNote';
 import Landing from './screens/Landing';
+import SignIn from './screens/SignIn';
 import Privacy from './screens/Privacy';
 import Terms from './screens/Terms';
 import { useRoute, navigate } from './lib/router';
@@ -54,6 +55,9 @@ function Shell() {
 
   if (route === '/') {
     return <Landing />;
+  }
+  if (route === '/signin') {
+    return <SignIn />;
   }
   if (route === '/privacy') {
     return <Privacy />;

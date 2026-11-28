@@ -40,7 +40,7 @@ export default function Landing() {
             Let’s explore
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
           </button>
-          <button onClick={enter} className="tap mt-3 block text-[11px] font-medium text-ink-soft underline underline-offset-4 decoration-ink/20 hover:text-ink">
+          <button onClick={() => navigate('/signin')} className="tap mt-3 block text-[11px] font-medium text-ink-soft underline underline-offset-4 decoration-ink/20 hover:text-ink">
             I already have an account
           </button>
           <ul className="mt-8 space-y-2.5 text-[12px] font-semibold text-ink-soft">

@@ -61,11 +61,12 @@ export default function MapScreen() {
     try { map.setStyle(LEXO_BASE_STYLE); } catch { window.location.reload(); }
   };
 
-  // Map provider: Google (default) ⇄ Lexo GL (MapLibre, key-less)
+  // Map provider: Lexo GL (default) ⇄ Google
   // Google leg: full Maps JavaScript API when VITE_GOOGLE_MAPS_KEY is set, otherwise the free Embed.
   const [provider, setProviderState] = useState<MapProvider>(() => loadMapProvider());
   const [googleJsFailed, setGoogleJsFailed] = useState(false);
-  const setProvider = (p: MapProvider) => { setProviderState(p); persistMapProvider(p); };
+  const [controlsOpen, setControlsOpen] = useState(false);
+  const setProvider = (p: MapProvider) => { setProviderState(p); persistMapProvider(p, { manual: true }); };
 
   const launchRef = useMemo(() => { const n = nearestCuratedPlace(refPoint); return { lat: n.place.lat, lng: n.place.lng }; }, [refPoint]);
   const guideRef = isLaunchCity || showGuide ? (isLaunchCity ? refPoint : launchRef) : refPoint;
@@ -85,7 +86,7 @@ export default function MapScreen() {
       .catch(() => {
         if (ctl.signal.aborted) return;
         setProviderState('maplibre');
-        persistMapProvider('maplibre');
+        persistMapProvider('maplibre'); // automatic — leaves any manual Google choice intact
         app.toast('Google Maps unreachable — switched to the Lexo map', '🗺️');
       })
       .finally(() => window.clearTimeout(timer));
@@ -564,35 +565,52 @@ export default function MapScreen() {
             <button onClick={() => setShowGuide(true)} className="tap pointer-events-auto mt-2 rounded-xl bg-tangerine px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-honey">Show all hand-checked pins</button>
           </div>
         )}
-        {activeTrip && tripDest && (
-          <button onClick={openNav} className="tap absolute right-4 top-24 z-[500] flex items-center gap-2 rounded-2xl border border-blue-400/60 bg-azure px-3 py-2 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white shadow backdrop-blur">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none" /></svg>
-            Trip to {tripDest.name.split(' ')[0]} →
-          </button>
-        )}
-
-        {/* Provider toggle — Google (default) ⇄ Lexo GL map */}
-        <div className="absolute bottom-[15.5rem] left-3 z-[506] flex overflow-hidden rounded-2xl border border-ink/12 shadow-xl backdrop-blur lg:bottom-6 lg:left-5" role="group" aria-label="Map provider">
-          <button onClick={() => setProvider('google')} aria-pressed={provider === 'google'} className={`tap flex items-center gap-1.5 px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.16em] ${provider === 'google' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>
-            <span aria-hidden className="grid h-3.5 w-3.5 place-items-center rounded-[4px] bg-[#4285F4] text-[7px] font-black leading-none text-white">G</span>Google
-          </button>
-          <button onClick={() => setProvider('maplibre')} aria-pressed={provider === 'maplibre'} className={`tap flex items-center gap-1.5 border-l border-ink/10 px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.16em] ${provider === 'maplibre' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>
-            <span aria-hidden>🧭</span>Lexo
+        {/* Map tools — every floating control behind one small, retractable button.
+            Collapsed by default so the map stays unobstructed. */}
+        <div className="absolute bottom-[15.5rem] right-3 z-[507] flex flex-col items-end gap-2 lg:bottom-6 lg:right-5">
+          {controlsOpen && (
+            <div className="flex flex-col items-end gap-2">
+              {activeTrip && tripDest && (
+                <button onClick={openNav} className="tap flex items-center gap-2 rounded-2xl border border-blue-400/60 bg-azure px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white shadow-xl backdrop-blur">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" fill="currentColor" stroke="none" /></svg>
+                  Trip to {tripDest.name.split(' ')[0]} →
+                </button>
+              )}
+              <div className="flex overflow-hidden rounded-2xl border border-ink/12 shadow-xl backdrop-blur" role="group" aria-label="Map provider">
+                <button onClick={() => setProvider('maplibre')} aria-pressed={provider === 'maplibre'} className={`tap flex items-center gap-1.5 px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.16em] ${provider === 'maplibre' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>
+                  <span aria-hidden>🧭</span>Lexo
+                </button>
+                <button onClick={() => setProvider('google')} aria-pressed={provider === 'google'} className={`tap flex items-center gap-1.5 border-l border-ink/10 px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.16em] ${provider === 'google' ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>
+                  <span aria-hidden className="grid h-3.5 w-3.5 place-items-center rounded-[4px] bg-[#4285F4] text-[7px] font-black leading-none text-white">G</span>Google
+                </button>
+              </div>
+              {!activeTrip && (
+                <button
+                  onClick={walkMode ? endWalk : startWalk}
+                  aria-pressed={walkMode}
+                  aria-label={walkMode ? 'End walking mode' : 'Start walking mode'}
+                  className={`tap flex items-center gap-2 rounded-2xl border px-4 py-2.5 shadow-xl backdrop-blur ${walkMode ? 'border-ink/20 bg-ink text-paper' : 'border-ink/12 bg-cream/95 text-ink'}`}
+                >
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="13" cy="4.5" r="1.5" fill="currentColor" stroke="none" /><path d="M13.5 8 10 20M10 11l-3 3M13.5 8l3 2.5 2.5.5M10 11l4.5-.5L17 14" /></svg>
+                  <span className="text-[9px] font-extrabold uppercase tracking-[0.18em]">{walkMode ? 'End walk' : 'Walk'}</span>
+                </button>
+              )}
+            </div>
+          )}
+          <button
+            onClick={() => setControlsOpen((v) => !v)}
+            aria-expanded={controlsOpen}
+            aria-label={controlsOpen ? 'Hide map tools' : 'Show map tools'}
+            title={controlsOpen ? 'Hide map tools' : 'Map tools'}
+            className="tap grid h-12 w-12 place-items-center rounded-full border border-ink/12 bg-cream/95 text-ink shadow-xl backdrop-blur transition-transform hover:-translate-y-0.5"
+          >
+            {controlsOpen ? (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M4 8h10M18 8h2M4 16h4M12 16h8" /><circle cx="16" cy="8" r="2" /><circle cx="10" cy="16" r="2" /></svg>
+            )}
           </button>
         </div>
-
-        {/* Walking companion toggle — floats above the bottom sheet */}
-        {!activeTrip && (
-          <button
-            onClick={walkMode ? endWalk : startWalk}
-            aria-pressed={walkMode}
-            aria-label={walkMode ? 'End walking mode' : 'Start walking mode'}
-            className={`tap absolute bottom-[16rem] right-3 z-[505] flex flex-col items-center gap-1 rounded-2xl border px-3 py-2.5 shadow-xl backdrop-blur ${walkMode ? 'border-ink/20 bg-ink text-paper' : 'border-ink/12 bg-cream/95 text-ink'}`}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="13" cy="4.5" r="1.5" fill="currentColor" stroke="none" /><path d="M13.5 8 10 20M10 11l-3 3M13.5 8l3 2.5 2.5.5M10 11l4.5-.5L17 14" /></svg>
-            <span className="text-[8px] font-extrabold uppercase tracking-[0.18em]">{walkMode ? 'End walk' : 'Walk'}</span>
-          </button>
-        )}
 
         {/* Bottom sheet — picked place + handoff (mobile) */}
         {showPins && selected && (

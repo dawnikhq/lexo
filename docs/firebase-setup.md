@@ -31,6 +31,7 @@ This is the step-by-step for turning Lexo from its offline demo brain into a ful
 3. Enable **Google** as a provider (Google Cloud will host the OAuth consent — accept the defaults for a hackathon; set app name "Lexo" and your DAWNIK email as support).
 4. Authorized domains: `localhost` is there by default — add `lexo-five.vercel.app` (and any custom domain) so the live app can sign users in.
 5. The app is already wired: `src/lib/auth.ts` + the account step in onboarding and Profile → Account & cloud. With env values present, "Create my account" creates a **real** Firebase user; passwords are hashed by Firebase, never by us.
+6. Sessions persist on the device (`browserLocalPersistence`) — people stay signed in across restarts and only leave when they tap **Sign out**, which clears the session and hands them back the website (`/`). Signing in again from the website (`/signin` or Profile) restores access without repeating onboarding.
 
 ### Apple sign-in (only if you want the Apple button live)
 
@@ -106,7 +107,7 @@ service firebase.storage {
 
 ## 8. Verify end-to-end (5 minutes)
 
-1. `npm run dev`, open the app, complete onboarding → at "Let's make this official" enter a real email + password → check **Authentication → Users** — you should see yourself there.
+1. `npm run dev`, open the app, complete onboarding → the sign-up step appears **after** the discovery questions → enter a real email + password → check **Authentication → Users** — you should see yourself there.
 2. Save a couple of places → **Firestore → users/{your-uid}** — profile + saved docs appear.
 3. Open any place → **Leave a field note** with a photo → check **Storage → notes/{uid}/** and the `fieldNotes` collection.
 4. Toggle Profile → **How Lexo thinks → Cloud only** and ask Chat something — the badge must read **☁️ Cloud**. Then **On-device** in a Nano-enabled Chrome → **🔒 On-device**. If Nano isn't present you'll see the automatic fallback instead (that's the hybrid design working, not failing).
