@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { useLiveSpots } from '../lib/useLiveSpots';
 import { liveKindIcon, liveKindLabel, searchLiveSpots, type LiveKind, type LiveSpot } from '../lib/live';
@@ -35,7 +35,43 @@ function FeelingIcon({ id }: { id: FeelingId }) {
  */
 export default function Explore() {
   const app = useApp();
-  const { refPoint, refLabel, refBBox } = app;
+  const { refPoint, refLabel, refBBox, prefs, setPrefs } = app;
+  // Explore used to anchor purely to a stale GPS snapshot saved at onboarding.
+  // Pull a fresh fix on mount instead (no prompt — only when permission was already
+  // granted), and let the user refresh it explicitly any time.
+  const [gpsFix, setGpsFix] = useState<{ lat: number; lng: number; at: number } | null>(null);
+  const [gpsState, setGpsState] = useState<'idle' | 'asking' | 'denied' | 'unsupported'>('idle');
+  const gpsTriedRef = useRef(false);
+  const refreshGps = useCallback((userInitiated: boolean) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) { setGpsState('unsupported'); return; }
+    if (!userInitiated && prefs.locationUsed !== 'device') return; // never prompt on mount
+    setGpsState('asking');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, at: Date.now() };
+        setGpsFix(fix);
+        setGpsState('idle');
+        // Keep the shared snapshot fresh so Home/Live-for-you benefit too
+        setPrefs((prev) => ({ ...prev, locationUsed: 'device', deviceCoords: { lat: fix.lat, lng: fix.lng } }));
+      },
+      () => setGpsState(userInitiated ? 'denied' : 'idle'),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefs.locationUsed]);
+  useEffect(() => {
+    if (gpsTriedRef.current) return;
+    gpsTriedRef.current = true;
+    refreshGps(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The anchor actually used for the live scan: fresh GPS when we have it,
+  // otherwise the searched/default anchor.
+  const liveAnchor = gpsFix ? { lat: gpsFix.lat, lng: gpsFix.lng } : refPoint;
+  const liveLabel = gpsFix ? 'Your location' : refLabel;
+  const liveBBox = gpsFix ? null : refBBox;
+
   const [query, setQuery] = useState('');
   const [intent, setIntent] = useState<FeelingId | null>(null);
   const [nameHits, setNameHits] = useState<LiveSpot[] | null>(null);
@@ -47,7 +83,7 @@ export default function Explore() {
     if (seed) { setQuery(seed); app.setChatSeed(null); }
   }, [app]);
 
-  const { spots, state } = useLiveSpots(refPoint, 90, refBBox);
+  const { spots, state } = useLiveSpots(liveAnchor, 90, liveBBox);
   const activeFeeling = intent ? FEELINGS.find((f) => f.id === intent) ?? null : null;
 
   // Live name search — ask OSM directly for places whose name matches, so a find
@@ -62,13 +98,13 @@ export default function Explore() {
     setNameSearch('searching');
     const ctl = new AbortController();
     const timer = setTimeout(() => {
-      searchLiveSpots(refPoint, q, { radiusKm: 120, signal: ctl.signal, bbox: refBBox })
+      searchLiveSpots(liveAnchor, q, { radiusKm: 120, signal: ctl.signal, bbox: liveBBox })
         .then((list) => { setNameHits(list); setNameSearch('done'); })
         .catch(() => { setNameHits([]); setNameSearch('error'); });
     }, 350);
     return () => { clearTimeout(timer); ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, refPoint.lat, refPoint.lng, refBBox ? refBBox.join(',') : '']);
+  }, [query, liveAnchor.lat, liveAnchor.lng, liveBBox ? liveBBox.join(',') : '']); // eslint-disable-line react-hooks/exhaustive-deps
 
   const results = useMemo(() => {
     let list = [...spots].sort((a, b) => a.km - b.km);
@@ -104,7 +140,12 @@ export default function Explore() {
               <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z" fill="var(--color-azure)" fillOpacity="0.22" stroke="var(--color-azure)" strokeWidth="1.8" strokeLinejoin="round" />
               <circle cx="12" cy="10" r="2.4" fill="var(--color-azure)" />
             </svg>
-            <span className="truncate">Live around {refLabel.replace(/,?\s*(South Africa|USA|United Kingdom|UK)$/i, '')}</span>
+            <span className="truncate">Live around {liveLabel.replace(/,?\s*(South Africa|USA|United Kingdom|UK)$/i, '')}</span>
+            {gpsFix
+              ? <span className="shrink-0 rounded-full bg-emerald-600/10 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">GPS · live</span>
+              : prefs.locationUsed === 'device'
+                ? <button onClick={() => refreshGps(true)} className="tap shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">{gpsState === 'asking' ? 'Locating…' : 'Snapshot GPS — tap to refresh'}</button>
+                : <button onClick={() => refreshGps(true)} className="tap shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-ink-soft">{gpsState === 'asking' ? 'Locating…' : 'Use my GPS →'}</button>}
           </span>
           <button onClick={() => app.openChat(null)} className="tap shrink-0 text-[12px] font-bold text-ink">Ask Lexo</button>
         </div>
@@ -164,7 +205,9 @@ export default function Explore() {
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
             {state === 'loading'
               ? 'Scanning OpenStreetMap…'
-              : `${results.length} live place${results.length === 1 ? '' : 's'} across your whole area${query.trim().length >= 3 ? (nameSearch === 'searching' ? ' · searching by name…' : ' · includes live name search') : ''}`}
+              : state === 'error'
+                ? 'Live radar unreachable — not 0 places, just no answer'
+                : `${results.length} live place${results.length === 1 ? '' : 's'} across your whole area${query.trim().length >= 3 ? (nameSearch === 'searching' ? ' · searching by name…' : ' · includes live name search') : ''}`}
           </p>
           <button onClick={() => app.openChat(null)} className="text-[10px] font-extrabold uppercase tracking-wider text-tangerine-deep">Ask Lexo →</button>
         </div>
@@ -194,6 +237,11 @@ export default function Explore() {
           ))}
         </div>
 
+        {gpsState === 'denied' && (
+          <p className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-50 px-4 py-2.5 text-[11px] font-semibold text-amber-900">
+            Location permission was declined earlier. Tap “Use my GPS” above and allow it — or keep browsing the anchored area.
+          </p>
+        )}
         {state === 'error' && (
           <div className="mt-8 flex flex-col items-center gap-3 text-center">
             <span className="text-4xl" aria-hidden>📡</span>
