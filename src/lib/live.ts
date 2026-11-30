@@ -375,9 +375,12 @@ export async function fetchLiveSpots(
     cache[cell] = { ts: Date.now(), radiusM, spots };
     writeCache(cache);
     return withDistance(spots, anchor);
-  } catch {
-    // Offline / endpoint down / aborted — fall back to whatever we cached.
-    return hit ? withDistance(hit.spots, anchor) : [];
+  } catch (err) {
+    // Offline / endpoint down / rate-limited — fall back to whatever we cached.
+    // With no cache there is NO honest fallback: surface the failure instead of
+    // rendering a fictional "0 live places".
+    if (hit) return withDistance(hit.spots, anchor);
+    throw err instanceof Error ? err : new Error('live radar unreachable');
   }
 }
 
