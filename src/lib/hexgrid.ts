@@ -22,7 +22,7 @@ export interface HexGrid {
  * GeoJSON is emitted in [lng, lat] order (maplibre convention); h3-js expects
  * [lat, lng] unless told otherwise, so the isGeoJson flag is used throughout.
  */
-export function buildHexGrid(center: LatLng, radiusKm = 25): HexGrid {
+export function buildHexGrid(center: LatLng, radiusKm = 90): HexGrid {
   const ring: [number, number][] = [];
   for (let i = 0; i < RING_SEGMENTS; i++) {
     const p = destinationPoint(center, (i / RING_SEGMENTS) * 360, radiusKm * 1000);

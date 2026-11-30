@@ -66,7 +66,7 @@ export function scoreLiveSpot(spot: LiveSpot, profile: DiscoveryProfile): LiveSc
   // The hand-checked categories feed the map, not the live radar; only used if present on profile extras.
   const kindHit = kinds.has(spot.kind) ? 3 : 0;
   const notable = spot.notable ? 1.5 : 0;
-  const distanceDrag = Math.min(spot.km / 12, 2); // far spots still surface, just gently
+  const distanceDrag = Math.min(spot.km / 30, 2); // whole-area sweep — far finds still surface, just gently
   return { score: kindHit + notable - distanceDrag, reason: reasonFor(profile, spot.kind) };
 }
 

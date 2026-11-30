@@ -17,7 +17,8 @@ function greeting(): string {
 /**
  * Home — real time or nothing.
  * Every pick Lexo displays here is a live, this-moment find near the anchor
- * (OpenStreetMap via the world-poi service), within a short drive, always
+ * (OpenStreetMap via the world-poi service), from across the whole anchored
+ * area — popular, quiet and unusual — always
  * labelled unverified. Nothing static, nothing from the other side of the
  * planet.
  */
@@ -80,7 +81,7 @@ export default function Home() {
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar pb-6 md:mx-auto md:w-full md:max-w-6xl lg:hidden">
         <WeatherStrip />
 
-        {/* Live, right now — real places within a short drive of you */}
+        {/* Live, right now — real places from across the whole area around you */}
         <LiveForYou limit={8} compact />
 
         {/* An afternoon mood — straight into a live conversation */}
@@ -96,7 +97,7 @@ export default function Home() {
         {/* Have an afternoon in mind? — full-width ink pill */}
         <div className="mt-4 px-4 md:px-6">
           <button
-            onClick={() => ask('I have an afternoon in mind — somewhere lovely, live, within a short drive of me. What should we do?')}
+            onClick={() => ask('I have an afternoon in mind — somewhere lovely, live, from across the whole area around me. What should we do?')}
             className="tap grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl bg-ink px-5 py-4 font-display text-[14.5px] font-bold text-honey transition-transform hover:-translate-y-0.5"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
@@ -106,7 +107,7 @@ export default function Home() {
         </div>
 
         <p className="mt-6 px-6 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
-          {usingDeviceLocation ? 'Live around your position' : `Anchored around ${refLabel}`} · Real-time OpenStreetMap · every pick is near you and within a drive · always on-device
+          {usingDeviceLocation ? 'Live around your position' : `Anchored around ${refLabel}`} · Real-time OpenStreetMap · every pick is a live find from across your whole area · always on-device
         </p>
       </main>
 
@@ -129,7 +130,7 @@ export default function Home() {
         </div>
 
         <button
-          onClick={() => ask('I have an afternoon in mind — somewhere lovely, live, within a short drive of me. What should we do?')}
+          onClick={() => ask('I have an afternoon in mind — somewhere lovely, live, from across the whole area around me. What should we do?')}
           className="tap grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl bg-ink px-5 py-4 font-display text-[13.5px] font-bold text-honey transition-transform hover:-translate-y-0.5"
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
@@ -138,7 +139,7 @@ export default function Home() {
         </button>
 
         <p className="mt-auto pt-2 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
-          {usingDeviceLocation ? 'Live around your position' : `Anchored around ${refLabel}`} · Real-time OpenStreetMap · every pick is near you and within a short drive · on-device
+          {usingDeviceLocation ? 'Live around your position' : `Anchored around ${refLabel}`} · Real-time OpenStreetMap · every pick is a live find from across your whole area · on-device
         </p>
       </div>
 

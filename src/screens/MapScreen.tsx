@@ -15,7 +15,7 @@ import { liveKindIcon, liveKindLabel } from '../lib/live';
  * key-less Embed by default and the full JavaScript API when
  * VITE_GOOGLE_MAPS_KEY is set (falls back to the Embed automatically on any
  * failure). Pins, when the JS path is live, are real-time OpenStreetMap
- * spots within a short drive of the anchor — nothing hand-checked, nothing
+ * spots from across the whole anchored area — nothing static, nothing
  * from the far side of the world.
  */
 export default function MapScreen() {
@@ -76,7 +76,7 @@ export default function MapScreen() {
       <aside className="hidden w-[400px] shrink-0 flex-col overflow-y-auto no-scrollbar border-r border-ink/8 bg-paper px-7 py-6 lg:flex xl:w-[440px]">
         <h1 className="font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] text-ink">Around you,<br />right now.</h1>
         <p className="mt-2 text-[12.5px] font-medium text-ink-soft">
-          Real-time places within a short drive of {refLabel} — straight from OpenStreetMap, live at the moment you look. Never hand-checked, never far away.
+          Real-time places from across the whole area around {refLabel} — straight from OpenStreetMap, live at the moment you look. Never hand-checked, never far away.
         </p>
         <div className="mt-4 flex w-fit items-center gap-2 rounded-full border border-[#1A73E8]/25 bg-[#1A73E8]/8 px-3 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-[#1A73E8]">
           <span aria-hidden className="relative grid h-2 w-2 place-items-center"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1A73E8]/60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#1A73E8]" /></span>
@@ -92,7 +92,7 @@ export default function MapScreen() {
             <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Live radar can’t reach OpenStreetMap from here. The map and your saved world still work — the radar catches up when you’re back online.</li>
           )}
           {liveState === 'empty' && (
-            <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Nothing named within 25 km on OpenStreetMap yet — likely under-mapped, not empty. Ask Lexo anyway.</li>
+            <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Nothing named anywhere in your area on OpenStreetMap yet — likely under-mapped, not empty. Ask Lexo anyway.</li>
           )}
           {topSpots.map((spot) => (
             <li key={spot.id}>

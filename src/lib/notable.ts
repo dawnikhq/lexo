@@ -65,7 +65,7 @@ export async function fetchNotableSpots(
   anchor: { lat: number; lng: number },
   opts: { radiusKm?: number; signal?: AbortSignal; minSitelinks?: number } = {},
 ): Promise<NotableSpot[]> {
-  const radiusKm = Math.min(Math.max(opts.radiusKm ?? 25, 2), 50);
+  const radiusKm = Math.min(Math.max(opts.radiusKm ?? 90, 2), 150);
   const minSitelinks = Math.max(2, Math.floor(opts.minSitelinks ?? 4));
   const cell = cellKey(anchor);
   const cache = readCache();
