@@ -5,15 +5,13 @@ import { PLACE_MAP } from '../data/places';
 import { loadHistory, creatorStats, loadNotes, loadScheduled, removeScheduled } from '../lib/storage';
 import { useEffect } from 'react';
 import Mascot from '../components/Mascot';
-import { aiModeLabel } from '../lib/storage';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithApple, authConfigured, authErrorMessage } from '../lib/auth';
 import LocationSheet from '../components/LocationSheet';
-import type { AiMode } from '../types';
 
 export default function Profile() {
   const app = useApp();
-  const { profile, setProfile, prefs, setPrefs, resetPersonalization, deleteAllData, toast, saved, collections } = app;
+  const { profile, setProfile, prefs, resetPersonalization, deleteAllData, toast, saved, collections } = app;
   const [editingInterests, setEditingInterests] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -260,7 +258,7 @@ export default function Profile() {
                 </div>
                 <div className="px-4 py-3">
                   {recent.length === 0 ? (
-                    <p className="text-[11.5px] font-semibold leading-snug text-honey/75">You haven’t left a field note yet. Visit a place, drop a photo and a few honest words — <span className="text-apricot-soft">+10 points</span> per note, <span className="text-apricot-soft">+15 more</span> when the AI marks it helpful.</p>
+                    <p className="text-[11.5px] font-semibold leading-snug text-honey/75">No field notes yet — open any place and leave the first one.</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {recent.map((n) => {
@@ -275,7 +273,6 @@ export default function Profile() {
                       })}
                     </ul>
                   )}
-                  <p className="mt-2 text-[8.5px] font-semibold leading-relaxed text-honey/45">Rewards for the most helpful creators arrive with Lexo’s creator program — DAWNIK is designing the reward plan. Your points are yours to keep either way. Open any place → Leave a field note.</p>
                 </div>
               </section>
             );
@@ -394,31 +391,6 @@ export default function Profile() {
             )}
           </section>
 
-          {/* AI inference — the hybrid control */}
-          <section className="mt-4 rounded-3xl border border-apricot/50 bg-apricot-soft/15 p-4">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">🧠 How Lexo thinks</p>
-            <p className="mt-1 text-[11px] font-semibold leading-snug text-ink-soft">Lexo thinks on this device whenever it can — your words never leave your phone. When a story needs more room, it asks the cloud instead — and the small badge on every answer tells you which one spoke.</p>
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Thinking mode">
-              {([
-                { id: 'auto', label: 'Auto', sub: 'On-device first' },
-                { id: 'on_device', label: 'On-device', sub: 'Never leaves' },
-                { id: 'cloud', label: 'Cloud', sub: 'Bigger brain' },
-              ] as { id: AiMode; label: string; sub: string }[]).map((o) => (
-                <button
-                  key={o.id}
-                  role="radio"
-                  aria-checked={prefs.aiMode === o.id}
-                  onClick={() => setPrefs({ ...prefs, aiMode: o.id })}
-                  className={`tap rounded-2xl border-2 px-2 py-2.5 text-center ${prefs.aiMode === o.id ? 'border-tangerine bg-cream shadow-sm' : 'border-ink/10 bg-cream/60'}`}
-                >
-                  <span className="block text-[12px] font-extrabold text-sage-900">{o.label}</span>
-                  <span className="block text-[8.5px] font-bold uppercase tracking-wide text-ink-soft">{o.sub}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-[9px] font-semibold text-ink-soft/85">{aiModeLabel(prefs.aiMode)} · {isFirebaseConfigured ? 'Ready across your devices' : 'Works fully offline — curated Lexo brain'}</p>
-          </section>
-
           {/* Privacy & data */}
           <section id="privacy-data" className="mt-4 rounded-3xl border border-ink/10 bg-cream p-4 scroll-mt-4">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-sage-800">Privacy & data</p>
@@ -452,7 +424,6 @@ export default function Profile() {
           <footer className="mt-5 flex flex-col items-center gap-1.5 text-center">
             <Mascot mood="welcome" size={44} still />
             <p className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-ink-soft/60">Lexo v0.1 · A more human way to experience the world</p>
-            <p className="max-w-[38ch] text-[9px] font-semibold leading-relaxed text-ink-soft/60">Built for the BuildHybrid AI Hackathon. Imagery © respective owners; see docs/CREDITS.md.</p>
           </footer>
         </div>
       </main>

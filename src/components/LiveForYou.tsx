@@ -9,7 +9,6 @@ type RankedSpot = LiveSpot & LiveScore;
  * For you, right now — live finds from OpenStreetMap across the whole
  * anchored area (popular, quiet and unusual), reordered by the onboarding
  * discovery profile (deterministic, on-device, never invented).
- * Azure framing + "Live · unverified" always.
  */
 export default function LiveForYou({ limit = 8, compact = false }: { limit?: number; compact?: boolean }) {
   const app = useApp();
@@ -44,7 +43,6 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
             <p aria-hidden className="text-lg leading-none">📡</p>
             <h2 className="font-display text-[17px] font-extrabold leading-tight text-ink">Live right now around {refLabel.split(',')[0]}</h2>
           </div>
-          <span className="rounded-full border border-[#1A73E8]/25 bg-[#1A73E8]/8 px-3 py-1 text-[7px] font-extrabold uppercase tracking-[0.16em] text-[#1A73E8]">Live · OpenStreetMap · unverified</span>
         </div>
 
         {state === 'loading' && (
@@ -58,7 +56,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
           <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Live radar can’t reach OpenStreetMap right now — the finds catch up when you’re back online.</p>
         )}
         {state === 'empty' && (
-          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">OpenStreetMap doesn’t know a named place anywhere in your area around {refLabel} yet — likely under-mapped, not empty. Ask me anyway.</p>
+          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Nothing named nearby yet.</p>
         )}
         {state === 'ready' && (
           <div className={`mt-2 grid grid-cols-2 gap-2 ${compact ? 'md:grid-cols-4' : 'md:grid-cols-3 lg:grid-cols-4'}`}>
@@ -79,7 +77,6 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
             ))}
           </div>
         )}
-        <p className="mt-1.5 px-0.5 text-[7px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">Live at openstreetmap.org · shown from your anchor — distances are straight-line</p>
       </div>
     </section>
   );

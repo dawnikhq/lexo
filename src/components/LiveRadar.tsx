@@ -83,7 +83,6 @@ export default function LiveRadar({ radiusKm = 90 }: { radiusKm?: number }) {
           <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#1A73E8]">📡 Live radar</p>
           <h2 className="mt-0.5 font-display text-[18px] font-extrabold leading-tight text-ink">Real places around you — picked for you, live.</h2>
         </div>
-        <span className="rounded-full border border-[#1A73E8]/30 bg-[#1A73E8]/8 px-3 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.16em] text-[#1A73E8]">OpenStreetMap · unverified</span>
       </div>
       <p className="mt-1.5 max-w-[62ch] text-[10.5px] font-semibold leading-snug text-ink-soft">
         Live from OpenStreetMap — never hand-checked, never invented. Hours, quality and safety unverified: look before you go. Notable finds carry the <span className="font-extrabold text-ink">✦ Wikipedia</span> tag.

@@ -69,7 +69,7 @@ export default function Notifications() {
             <div className="flex items-start gap-3 p-4">
               <Mascot mood="curious" size={52} className="shrink-0" />
               <div className="min-w-0">
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">📡 Live radar · real-time · unverified</p>
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">📡 Live radar</p>
                 <p className="mt-1 text-[13px] font-semibold leading-snug text-sage-900">{preview.text}</p>
               </div>
             </div>
@@ -82,7 +82,7 @@ export default function Notifications() {
           <div className="rounded-3xl border border-[#1A73E8]/35 bg-[#1A73E8]/5 p-4 text-center">
             <span className="text-3xl" aria-hidden>📡</span>
             <p className="mt-2 font-display text-lg font-bold text-sage-900">Live nudges only — always real-time.</p>
-            <p className="mt-1 text-[12px] font-semibold leading-relaxed text-ink-soft">Every nudge is pulled live from OpenStreetMap around {refLabel}, at the moment you ask. Real places you can drive to — unverified, and always labelled as such.</p>
+            <p className="mt-1 text-[12px] font-semibold leading-relaxed text-ink-soft">Every nudge is pulled from OpenStreetMap around {refLabel}, at the moment you ask.</p>
             <button onClick={previewLiveNudge} disabled={liveBusy} className="tap mt-3 inline-flex items-center gap-2 rounded-2xl border border-[#1A73E8]/40 bg-white/70 px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#1A73E8] disabled:opacity-60">
               {liveBusy ? 'Scanning OpenStreetMap…' : '📡 Preview a live nudge — real-time'}
             </button>

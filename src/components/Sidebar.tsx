@@ -4,10 +4,9 @@ import { TABS } from './BottomNav';
 import type { Tab } from '../state/AppContext';
 
 /** Desktop navigation rail — Aspen frame anatomy: wordmark + tagline, pill nav,
- *  spark "Ask Lexo" row, sage companion promo, honesty microcopy, user chip. */
+ *  spark "Ask Lexo" row, sage companion promo. */
 export default function Sidebar() {
-  const { tab, goTab, openChat, profile, authUser, signOut, toast } = useApp();
-  const firstName = profile.name.trim().split(/\s+/)[0] || 'Explorer';
+  const { tab, goTab, openChat } = useApp();
 
   return (
     <aside
@@ -60,34 +59,6 @@ export default function Sidebar() {
           </button>
         </div>
 
-        {/* Honesty microcopy */}
-        <p className="mt-3 flex items-center gap-1.5 px-2 text-[8.5px] font-semibold text-ink-soft/80">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3 5.5 6v5.5c0 4.4 2.8 7.6 6.5 9.5 3.7-1.9 6.5-5.1 6.5-9.5V6z" /><path d="m9.5 12 2 2 3.5-3.5" /></svg>
-          Your location. Your choice.
-        </p>
-
-        {/* User chip — frame: “Maya’s world ⌄” */}
-        <button onClick={() => goTab('profile')} className="tap mt-1 flex w-full items-center justify-between border-t border-ink/10 px-2 pb-0 pt-3 text-left" aria-label="Open your profile">
-          <span className="min-w-0">
-            <span className="block truncate text-[11px] font-bold text-ink">{firstName}’s world</span>
-            <span className="block text-[8px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">{authUser?.email ? 'Synced across devices' : 'On this device'}</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
-            {authUser && (
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => { e.stopPropagation(); void signOut().then(() => toast('Signed out — your world stays on this device', '👋')); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); void signOut(); } }}
-                aria-label="Sign out"
-                className="tap text-[8px] font-extrabold uppercase tracking-[0.16em] text-ink-soft underline underline-offset-2"
-              >
-                Sign out
-              </span>
-            )}
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-ink-soft"><path d="m6 9 6 6 6-6" /></svg>
-          </span>
-        </button>
       </div>
     </aside>
   );
