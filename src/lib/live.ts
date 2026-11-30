@@ -1,5 +1,10 @@
-// Live radar — real, notable places near ANY anchor on Earth, pulled on
+// Live radar — real places across ANY anchored area on Earth, pulled on
 // demand from OpenStreetMap (Overpass API). Free, key-less, global.
+//
+// Lexo doesn't look 25 km around a dot and call that the world. The scan
+// sweeps the WHOLE anchored location (the city/region the user picked or
+// is standing in) — popular finds, quiet ones, unusual ones — so the
+// mix is never 30 of the same kind.
 //
 // Honest contract (a product principle, not a footnote):
 //   · Live spots are NEVER presented as verified or hand-checked.
@@ -30,7 +35,7 @@ export interface LiveSpot {
 
 const CACHE_KEY = 'lexo.live.v1';
 const CACHE_TTL_MS = 6 * 3600 * 1000;
-const MAX_RESULTS = 24;
+const MAX_RESULTS = 30;
 
 const KIND_LABEL: Record<LiveKind, string> = {
   attraction: 'Attraction',
@@ -78,7 +83,7 @@ function writeCache(cache: CacheShape) {
 const withDistance = (spots: Omit<LiveSpot, 'km'>[], from: { lat: number; lng: number }): LiveSpot[] =>
   spots.map((s) => ({ ...s, km: haversineKm(from, s) })).sort((a, b) => a.km - b.km);
 
-export function peekCachedLiveSpots(from: { lat: number; lng: number }, withinKm = 30): LiveSpot[] {
+export function peekCachedLiveSpots(from: { lat: number; lng: number }, withinKm = 200): LiveSpot[] {
   const entry = readCache()[cellKey(from)];
   if (!entry) return [];
   return withDistance(entry.spots, from).filter((s) => s.km <= withinKm);
@@ -90,11 +95,11 @@ function buildQuery(radiusM: number, lat: number, lng: number): string {
   return `[out:json][timeout:25];
 (
   nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"](around:${radiusM},${qLat},${qLng});
-  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace)$"]["name"](around:${radiusM},${qLat},${qLng});
-  nwr["natural"~"^(peak|waterfall|cave_entrance|glacier|volcano|geyser)$"]["name"](around:${radiusM},${qLat},${qLng});
+  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace|monastery|abbey)$"]["name"](around:${radiusM},${qLat},${qLng});
+  nwr["natural"~"^(peak|waterfall|cave_entrance|glacier|volcano|geyser|beach|cliff|reef)$"]["name"](around:${radiusM},${qLat},${qLng});
   nwr["leisure"~"^(park|garden|nature_reserve)$"]["name"](around:${radiusM},${qLat},${qLng});
 );
-out center 80;`;
+out center 240;`;
 }
 
 interface OverpassElement {
@@ -119,6 +124,35 @@ function kindOf(tags: Record<string, string>): LiveKind {
   if (n) return 'natural';
   if (l) return 'park';
   return 'attraction';
+}
+
+const KIND_ORDER: LiveKind[] = ['attraction', 'museum', 'viewpoint', 'natural', 'park', 'historic', 'artwork'];
+
+/**
+ * Mix the sweep: round-robin across kinds so the radar blends popular finds
+ * (Wikipedia/wikidata-tagged), quiet ones and unusual ones — never 30 of the
+ * same thing. Within each kind, notable first, then nearest to the anchor.
+ */
+function diversify<T extends Omit<LiveSpot, 'km'> & { km: number }>(spots: T[], max: number): T[] {
+  const buckets = new Map<LiveKind, T[]>();
+  for (const spot of spots) {
+    const bucket = buckets.get(spot.kind);
+    if (bucket) bucket.push(spot); else buckets.set(spot.kind, [spot]);
+  }
+  for (const bucket of buckets.values()) {
+    bucket.sort((a, b) => Number(b.notable) - Number(a.notable) || a.km - b.km);
+  }
+  const order = [...KIND_ORDER.filter((k) => buckets.has(k)), ...[...buckets.keys()].filter((k) => !KIND_ORDER.includes(k))];
+  const out: T[] = [];
+  for (let pass = 0; out.length < max; pass++) {
+    let moved = false;
+    for (const kind of order) {
+      const bucket = buckets.get(kind);
+      if (bucket?.[pass]) { out.push(bucket[pass]); moved = true; if (out.length >= max) break; }
+    }
+    if (!moved) break;
+  }
+  return out;
 }
 
 const WORLD_POI_URL = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_WORLD_POI_URL ?? '').trim();
@@ -165,7 +199,7 @@ export async function fetchLiveSpots(
   anchor: { lat: number; lng: number },
   opts: { radiusKm?: number; signal?: AbortSignal } = {},
 ): Promise<LiveSpot[]> {
-  const radiusKm = Math.min(opts.radiusKm ?? 25, 50);
+  const radiusKm = Math.min(Math.max(opts.radiusKm ?? 90, 5), 120);
   const radiusM = Math.round(radiusKm * 1000);
   const cell = cellKey(anchor);
   const cache = readCache();
@@ -177,9 +211,12 @@ export async function fetchLiveSpots(
     if (WORLD_POI_URL) {
       const fromService = await fetchFromWorldPoiService(anchor, radiusKm, opts.signal).catch(() => null);
       if (fromService && fromService.length) {
-        cache[cell] = { ts: Date.now(), radiusM, spots: fromService };
+        const withKm = fromService.map((sp) => ({ ...sp, km: haversineKm(anchor, sp) }));
+        const picks = diversify(withKm, MAX_RESULTS);
+        const merged = picks.map(({ km: _km, ...rest }) => rest);
+        cache[cell] = { ts: Date.now(), radiusM, spots: merged };
         writeCache(cache);
-        return withDistance(fromService, anchor);
+        return withDistance(merged, anchor);
       }
       // empty or unreachable service → fall through to public Overpass
     }
@@ -215,11 +252,9 @@ export async function fetchLiveSpots(
       const prior = seen.get(key);
       if (!prior || (notable && !prior.notable)) seen.set(key, spot);
     }
-    // Notable first (Wikipedia-tagged), then by proximity to the anchor.
-    const spots = [...seen.values()]
-      .map((s) => ({ ...s, km: haversineKm(anchor, s) }))
-      .sort((a, b) => Number(b.notable) - Number(a.notable) || a.km - b.km)
-      .slice(0, MAX_RESULTS)
+    // The whole anchored area, mixed: popular + quiet + unusual, round-robin
+    // across kinds (notable first within each kind, then nearest).
+    const spots = diversify([...seen.values()].map((s) => ({ ...s, km: haversineKm(anchor, s) })), MAX_RESULTS)
       .map(({ km: _km, ...rest }) => rest);
 
     cache[cell] = { ts: Date.now(), radiusM, spots };

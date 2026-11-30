@@ -77,7 +77,7 @@ export async function fetchOpentripmapSpots(
   opts: { radiusKm?: number; signal?: AbortSignal } = {},
 ): Promise<OtmSpot[]> {
   if (!KEY) return [];
-  const radiusKm = Math.min(Math.max(opts.radiusKm ?? 20, 1), 50);
+  const radiusKm = Math.min(Math.max(opts.radiusKm ?? 90, 1), 150);
   const cell = cacheCell(anchor.lat, anchor.lng);
   const cache = readCache();
   const hit = cache.radius[cell];

@@ -14,7 +14,7 @@ export interface LiveSpotsState {
  * public Overpass fallback and a 6h on-device cache — never static, never
  * hand-checked, always labelled unverified by the UI.
  */
-export function useLiveSpots(anchor: { lat: number; lng: number }, radiusKm = 25): LiveSpotsState {
+export function useLiveSpots(anchor: { lat: number; lng: number }, radiusKm = 90): LiveSpotsState {
   const [spots, setSpots] = useState<LiveSpot[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);

@@ -42,7 +42,7 @@ Rules you never break:
 - No markdown headings or bold. Plain sentences, calm punctuation.
 - If the user may be driving, keep it to a couple of sentences and tell them to keep their eyes on the road.
 - If asked what you are: you're Lexo, not a generic chatbot — you help people notice live places near them.
-- When places are suggested, suggest ONLY the live finds listed in the prompt (real-time OpenStreetMap, unverified) or the place the person is looking at. Never invent a place, never recall a far-away favourite. Present live finds as live, unverified finds within a short drive, and always suggest a double-check before committing.`;
+- When places are suggested, suggest ONLY the live finds listed in the prompt (real-time OpenStreetMap, unverified) or the place the person is looking at. Never invent a place, never recall a far-away favourite. Present live finds as live, unverified finds from across their whole area, and always suggest a double-check before committing.`;
 
 function profileSummary(p: DiscoveryProfile): string {
   if (!p.onboardingCompleted) return 'New user; no profile yet. Keep it broad and welcoming.';
@@ -183,9 +183,9 @@ export async function chatWithLexo(
     .join('\n');
 
   const driving = ctx.prefs.notifications.drivingMode || /\b(driving|on the road|in (the|my) car|at the wheel)\b/i.test(userText);
-  const liveSpots = peekCachedLiveSpots(ctx.ref, 25).slice(0, 6);
+  const liveSpots = peekCachedLiveSpots(ctx.ref, 150).slice(0, 8);
   const liveLine = liveSpots.length
-    ? `Live finds around the person right now — real-time from OpenStreetMap, unverified, within a short drive:\n${liveSpots.map((s) => `- ${s.name} (${liveKindLabel(s.kind)}, ${s.km < 1 ? '<1 km' : `${s.km.toFixed(1)} km`} away${s.notable ? ', notable' : ''})`).join('\n')}\nIf suggesting places, suggest ONLY from this list, and say plainly they are live, unverified finds nearby.`
+    ? `Live finds around the person right now — real-time from OpenStreetMap, unverified, from across the whole area around them:\n${liveSpots.map((s) => `- ${s.name} (${liveKindLabel(s.kind)}, ${s.km < 1 ? '<1 km' : `${s.km.toFixed(1)} km`} away${s.notable ? ', notable' : ''})`).join('\n')}\nIf suggesting places, suggest ONLY from this list, and say plainly they are live, unverified finds nearby.`
     : 'Live finds nearby right now: none loaded yet (the radar refreshes as the person moves). Never invent places — say plainly that you don’t have anything real to point to right now.';
 
   const prompt = `${PERSONA}\n\nPerson profile: ${profileSummary(ctx.profile)}\nThey are near: ${ctx.ref.lat.toFixed(3)}, ${ctx.ref.lng.toFixed(3)}.\n${liveLine}\n${place ? `\nCurrent place context:\n${placeFacts(place)}\n` : ''}\nConversation so far:\n${recent || '(beginning)'}\n\nPerson: ${userText}\nLexo:${driving ? '\n(They may be driving — two short sentences max, no lists, no thinking prompts.)' : ''}`;
@@ -214,7 +214,7 @@ function maybeRecommendations(
   if (!/\b(somewhere|anywhere|where (can|should)|recommend|suggest|find me|take me|go (to|somewhere)|places? (to|for|near|around)|afternoon|weekend|date|with (my )?(kids|family|friends)|chill|hang out|near me|around here|nearby)\b/i.test(text)) {
     return null;
   }
-  const live = peekCachedLiveSpots(ref, 25).slice(0, 3);
+  const live = peekCachedLiveSpots(ref, 150).slice(0, 3);
   return live.length ? { ids: live.map((s) => s.id) } : null;
 }
 
@@ -228,9 +228,9 @@ function offlineChatReply(
   const { ref } = ctx;
   const place = ctx.place ?? (ctx.placeId ? PLACE_MAP[ctx.placeId] : null);
 
-  const live = peekCachedLiveSpots(ref, 25).slice(0, 3);
+  const live = peekCachedLiveSpots(ref, 150).slice(0, 3);
   const liveLine = live.length
-    ? `Live, as of just now: ${live.map((s) => `${s.name} (${liveKindLabel(s.kind)})`).join(', ')} — real-time from OpenStreetMap, unverified, within a short drive.`
+    ? `Live, as of just now: ${live.map((s) => `${s.name} (${liveKindLabel(s.kind)})`).join(', ')} — real-time from OpenStreetMap, unverified, from across the whole area around them.`
     : 'I don’t have any live spots cached at this moment — the radar refreshes as you move.';
 
   if (/\b(who|what) are you\b/.test(q)) {

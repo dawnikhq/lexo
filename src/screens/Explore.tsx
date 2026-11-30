@@ -28,9 +28,9 @@ function FeelingIcon({ id }: { id: FeelingId }) {
 
 /**
  * Explore — real places, real time, near you.
- * Everything shown is a live OpenStreetMap find within a short drive of the
+ * Everything shown is a live OpenStreetMap find from across the whole area around the
  * anchor, sorted by distance, filtered by feeling or search, always labelled
- * unverified. Nothing static, nothing hand-checked, nothing from the other
+ * unverified. Nothing static, nothing from a list written anywhere else
  * side of the world.
  */
 export default function Explore() {
@@ -101,7 +101,7 @@ export default function Explore() {
           </label>
           <button onClick={() => { app.setChatSeed('Surprise me with a live place near me I have not been — somewhere I will actually love.'); app.openChat(null); }} className="tap hidden h-13 shrink-0 rounded-full bg-ink px-6 py-3 font-display text-[13px] font-bold text-paper transition-transform hover:-translate-y-0.5 lg:block">Find my next discovery</button>
         </div>
-        <p className="mt-2 text-[8px] font-extrabold uppercase tracking-[0.2em] text-azure">Real-time · OpenStreetMap · unverified · within a short drive of {usingDeviceLocation ? 'your live position' : refLabel.split(',')[0]}{updatedAt ? ` · updated ${new Date(updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
+        <p className="mt-2 text-[8px] font-extrabold uppercase tracking-[0.2em] text-azure">Real-time · OpenStreetMap · unverified · from across the whole area around {usingDeviceLocation ? 'your live position' : refLabel.split(',')[0]}{updatedAt ? ` · updated ${new Date(updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-6xl md:px-6 lg:px-10">
@@ -136,7 +136,7 @@ export default function Explore() {
         {/* Result count */}
         <div className="mt-4 flex items-baseline justify-between">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-            {state === 'loading' ? 'Scanning OpenStreetMap…' : `${results.length} live place${results.length === 1 ? '' : 's'} within 25 km`}
+            {state === 'loading' ? 'Scanning OpenStreetMap…' : `${results.length} live place${results.length === 1 ? '' : 's'} across your whole area`}
           </p>
           <button onClick={() => app.openChat(null)} className="text-[10px] font-extrabold uppercase tracking-wider text-tangerine-deep">Ask Lexo →</button>
         </div>

@@ -212,7 +212,7 @@ export default function ChatSheet() {
                     {m.placeIds.map((id) => {
                       const p = PLACE_MAP[id];
                       if (!p) {
-                        // Live, real-time find from OpenStreetMap — real now, unverified, within a short drive
+                        // Live, real-time find from OpenStreetMap — real now, unverified, across the whole area
                         const live = peekCachedLiveSpots(refPoint, 25).find((spot) => spot.id === id);
                         if (!live) return null;
                         return (

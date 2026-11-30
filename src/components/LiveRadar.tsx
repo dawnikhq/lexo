@@ -13,7 +13,7 @@ import { opentripmapConfigured, fetchOpentripmapSpots, fetchOpentripmapPreview, 
  * guide: azure framing, "LIVE · unverified" everywhere, no star ratings,
  * no booking promises. Lexo says so out loud.
  */
-export default function LiveRadar({ radiusKm = 25 }: { radiusKm?: number }) {
+export default function LiveRadar({ radiusKm = 90 }: { radiusKm?: number }) {
   const app = useApp();
   const { refPoint, openChat, setChatSeed, prefs, profile } = app;
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');

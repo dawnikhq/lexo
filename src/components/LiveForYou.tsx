@@ -6,10 +6,10 @@ import { rankLiveSpots, type LiveScore } from '../lib/personalize';
 type RankedSpot = LiveSpot & LiveScore;
 
 /**
- * For you, right now — live finds from OpenStreetMap near the anchor,
- * reordered by the onboarding discovery profile (deterministic, on-device,
- * never invented). Azure framing + "Live · unverified" always; the
- * hand-checked world guide outranks these everywhere.
+ * For you, right now — live finds from OpenStreetMap across the whole
+ * anchored area (popular, quiet and unusual), reordered by the onboarding
+ * discovery profile (deterministic, on-device, never invented).
+ * Azure framing + "Live · unverified" always.
  */
 export default function LiveForYou({ limit = 8, compact = false }: { limit?: number; compact?: boolean }) {
   const app = useApp();
@@ -20,7 +20,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
   useEffect(() => {
     const ctl = new AbortController();
     setState('loading');
-    fetchLiveSpots(refPoint, { radiusKm: 25, signal: ctl.signal })
+    fetchLiveSpots(refPoint, { signal: ctl.signal })
       .then((list) => {
         const ranked = rankLiveSpots(list, profile).slice(0, limit);
         setSpots(ranked);
@@ -55,10 +55,10 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
           </div>
         )}
         {state === 'error' && (
-          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Live radar can’t reach OpenStreetMap right now — the world guide still works, and the radar catches up when you’re back online.</p>
+          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Live radar can’t reach OpenStreetMap right now — the finds catch up when you’re back online.</p>
         )}
         {state === 'empty' && (
-          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">OpenStreetMap doesn’t know a named place within 25 km of {refLabel} yet — likely under-mapped, not empty. Ask me anyway.</p>
+          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">OpenStreetMap doesn’t know a named place anywhere in your area around {refLabel} yet — likely under-mapped, not empty. Ask me anyway.</p>
         )}
         {state === 'ready' && (
           <div className={`mt-2 grid grid-cols-2 gap-2 ${compact ? 'md:grid-cols-4' : 'md:grid-cols-3 lg:grid-cols-4'}`}>
