@@ -155,8 +155,8 @@ export default function Home() {
           </section>
         )}
 
-        {/* For you, live — anywhere on Earth */}
-        {!isLaunchCity && <LiveForYou limit={8} compact />}
+        {/* For you, live — real positions near the anchor, everywhere on Earth */}
+        <LiveForYou limit={8} compact />
         <LiveEvents />
 
         {/* Hero — something caught my attention */}
@@ -246,7 +246,7 @@ export default function Home() {
           </section>
         )}
 
-        {!isLaunchCity && <LiveForYou limit={8} compact />}
+        <LiveForYou limit={8} compact />
         <LiveEvents />
 
         {isLaunchCity && hero && (

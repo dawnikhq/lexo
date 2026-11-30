@@ -124,6 +124,14 @@ function kindOf(tags: Record<string, string>): LiveKind {
 const WORLD_POI_URL = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_WORLD_POI_URL ?? '').trim();
 const VALID_KINDS: ReadonlySet<string> = new Set(['attraction', 'museum', 'viewpoint', 'historic', 'natural', 'park', 'artwork']);
 
+/** Combine a caller's abort signal with a hard timeout, so a slow service never hangs the UI. */
+function withTimeoutSignal(signal: AbortSignal | undefined, ms: number): AbortSignal | null {
+  const Static = AbortSignal as unknown as { timeout?: (n: number) => AbortSignal; any?: (xs: AbortSignal[]) => AbortSignal };
+  const timeout = Static.timeout?.(ms);
+  if (timeout && Static.any) return Static.any(signal ? [timeout, signal] : [timeout]);
+  return signal ?? timeout ?? null;
+}
+
 /** Try the self-hosted Supabase world_poi service first. Returns null on any failure. */
 async function fetchFromWorldPoiService(
   anchor: { lat: number; lng: number },
@@ -132,7 +140,8 @@ async function fetchFromWorldPoiService(
 ): Promise<Omit<LiveSpot, 'km'>[] | null> {
   const qLat = anchor.lat.toFixed(2), qLng = anchor.lng.toFixed(2);
   const res = await fetch(`${WORLD_POI_URL}?lat=${qLat}&lng=${qLng}&radius=${radiusKm}`, {
-    signal: signal ?? null,
+    // The service may cold-start into a slow Overpass call server-side — never let it hang forever.
+    signal: withTimeoutSignal(signal, 18_000),
     headers: { accept: 'application/json' },
   });
   if (!res.ok) return null;
@@ -178,7 +187,7 @@ export async function fetchLiveSpots(
     const res = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       body,
-      signal: opts.signal ?? null,
+      signal: withTimeoutSignal(opts.signal, 22_000),
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
     });
     if (!res.ok) throw new Error(`Overpass ${res.status}`);

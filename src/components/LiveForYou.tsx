@@ -20,7 +20,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
   useEffect(() => {
     const ctl = new AbortController();
     setState('loading');
-    fetchLiveSpots(refPoint, { radiusKm: 20, signal: ctl.signal })
+    fetchLiveSpots(refPoint, { radiusKm: 25, signal: ctl.signal })
       .then((list) => {
         const ranked = rankLiveSpots(list, profile).slice(0, limit);
         setSpots(ranked);
@@ -42,7 +42,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <p aria-hidden className="text-lg leading-none">📡</p>
-            <h2 className="font-display text-[17px] font-extrabold leading-tight text-ink">For you · live around {refLabel.split(',')[0]}</h2>
+            <h2 className="font-display text-[17px] font-extrabold leading-tight text-ink">Live right now around {refLabel.split(',')[0]}</h2>
           </div>
           <span className="rounded-full border border-[#1A73E8]/25 bg-[#1A73E8]/8 px-3 py-1 text-[7px] font-extrabold uppercase tracking-[0.16em] text-[#1A73E8]">Live · OpenStreetMap · unverified</span>
         </div>
@@ -58,7 +58,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
           <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Live radar can’t reach OpenStreetMap right now — the world guide still works, and the radar catches up when you’re back online.</p>
         )}
         {state === 'empty' && (
-          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">OpenStreetMap doesn’t know a named place within 20 km of {refLabel} yet — likely under-mapped, not empty. Ask me anyway.</p>
+          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">OpenStreetMap doesn’t know a named place within 25 km of {refLabel} yet — likely under-mapped, not empty. Ask me anyway.</p>
         )}
         {state === 'ready' && (
           <div className={`mt-2 grid grid-cols-2 gap-2 ${compact ? 'md:grid-cols-4' : 'md:grid-cols-3 lg:grid-cols-4'}`}>

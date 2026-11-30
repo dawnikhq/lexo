@@ -97,60 +97,9 @@ function getModel(mode: AiMode): GenerativeModel | null {
   return model;
 }
 
-/**
- * Cloud model with Google Search grounding. Nano (on-device) can't call
- * tools, so grounding is cloud-only; Auto and Cloud modes use it, and any
- * grounding failure quietly falls back to the ungrounded path in ask().
- */
-let groundedModel: GenerativeModel | null = null;
-function getGroundedModel(): GenerativeModel | null {
-  const fb = getFirebaseApp();
-  if (!fb) return null;
-  ensureAppCheck(fb);
-  if (groundedModel) return groundedModel;
-  const ai = getAI(fb, { backend: new GoogleAIBackend() });
-  groundedModel = getGenerativeModel(ai, {
-    model: CLOUD_MODEL,
-    tools: [{ googleSearch: {} }],
-  } as never);
-  return groundedModel;
-}
-
-interface RawGroundingChunk { web?: { uri?: string; title?: string } }
-
-function extractSources(response: unknown): AnswerSource[] | undefined {
-  try {
-    const candidates = (response as { candidates?: Array<{ groundingMetadata?: { groundingChunks?: RawGroundingChunk[] } }> }).candidates;
-    const meta = candidates?.[0]?.groundingMetadata;
-    const chunks = meta?.groundingChunks ?? [];
-    const seen = new Set<string>();
-    const sources: AnswerSource[] = [];
-    for (const c of chunks) {
-      const uri = (c.web?.uri ?? '').trim();
-      const title = (c.web?.title ?? '').trim() || new URL(uri).hostname.replace(/^www\./, '');
-      if (!uri || !/^https?:\/\//.test(uri) || seen.has(uri)) continue;
-      seen.add(uri);
-      sources.push({ uri, title: title.slice(0, 90) });
-      if (sources.length >= 4) break;
-    }
-    return sources.length ? sources : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-async function askGrounded(prompt: string): Promise<LexoAnswer> {
-  const model = getGroundedModel();
-  if (!model) throw new Error('Firebase not configured');
-  const result = await withTimeout(model.generateContent(prompt), 30_000);
-  const text = result.response.text().trim();
-  const sources = extractSources(result.response as unknown);
-  return { text, source: 'cloud', sources };
-}
-
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('Lexo timed out')), ms);
+    const t = setTimeout(() => reject(new Error(`Lexo timed out after ${Math.round(ms / 1000)}s — the model did not answer in time`)), ms);
     promise.then(
       (v) => { clearTimeout(t); resolve(v); },
       (e) => { clearTimeout(t); reject(e); },
@@ -238,10 +187,10 @@ export async function chatWithLexo(
   const prompt = `${PERSONA}\n\nPerson profile: ${profileSummary(ctx.profile)}\nThey are near: ${ctx.ref.lat.toFixed(3)}, ${ctx.ref.lng.toFixed(3)}.\n${place ? `\nCurrent place context:\n${placeFacts(place)}\n` : ''}\nConversation so far:\n${recent || '(beginning)'}\n\nPerson: ${userText}\nLexo:${driving ? '\n(They may be driving — two short sentences max, no lists, no thinking prompts.)' : ''}`;
 
   try {
-    const answer =
-      ctx.prefs.aiMode === 'on_device'
-        ? await ask(prompt, ctx.prefs.aiMode)
-        : await askGrounded(prompt).catch(() => ask(prompt, ctx.prefs.aiMode));
+    // One inference attempt only. The grounded-then-plain double attempt could
+    // hang ~52s before failing; a single fast attempt fails fast and hands the
+    // curated offline brain a clean turn.
+    const answer = await ask(prompt, ctx.prefs.aiMode);
     return { ...answer, placeIds: recs?.ids };
   } catch (err) {
     // The badge will say "Offline Lexo" — make the real cause discoverable in devtools.
