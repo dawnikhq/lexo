@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { haversineKm, formatDistance } from '../lib/geo';
+import { peekCachedLiveSpots, liveKindIcon, liveKindLabel } from '../lib/live';
 import { chatWithLexo } from '../lib/ai';
 import { loadChat, saveChat } from '../lib/storage';
 import { isFirebaseConfigured } from '../lib/firebase';
@@ -210,7 +211,26 @@ export default function ChatSheet() {
                   <div className="mt-2 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                     {m.placeIds.map((id) => {
                       const p = PLACE_MAP[id];
-                      if (!p) return null;
+                      if (!p) {
+                        // Live, real-time find from OpenStreetMap — real now, unverified, within a short drive
+                        const live = peekCachedLiveSpots(refPoint, 25).find((spot) => spot.id === id);
+                        if (!live) return null;
+                        return (
+                          <div key={id} className="w-60 shrink-0 rounded-3xl border border-[#1A73E8]/25 bg-white/80 card-shadow">
+                            <div className="flex items-center gap-2.5 p-3">
+                              <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#1A73E8]/10 text-2xl">{liveKindIcon(live.kind)}</span>
+                              <div className="min-w-0 flex-1">
+                                <p className="line-clamp-2 text-[12px] font-bold leading-snug text-ink">{live.name}</p>
+                                <p className="mt-0.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">Live · {liveKindLabel(live.kind)} · {live.km < 1 ? '<1 km' : `${live.km.toFixed(1)} km`} · unverified</p>
+                              </div>
+                            </div>
+                            <a href={`https://www.google.com/maps/search/?api=1&query=${live.lat},${live.lng}`} target="_blank" rel="noreferrer" className="tap flex items-center justify-between gap-2 border-t border-ink/8 px-3.5 py-2.5 text-left text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">
+                              Drive there — live
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
+                            </a>
+                          </div>
+                        );
+                      }
                       const km = haversineKm(refPoint, p);
                       return (
                         <div key={id} className="w-64 shrink-0 overflow-hidden rounded-3xl border border-ink/8 bg-cream card-shadow">

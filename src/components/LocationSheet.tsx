@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { AREAS } from '../data/places';
-import { nearestCuratedPlace } from '../lib/globalLocation';
 import LocationPicker from './LocationPicker';
 
 export default function LocationSheet({ onClose }: { onClose: () => void }) {
-  const { prefs, setPrefs, usingDeviceLocation, areaId, toast, refPoint } = useApp();
+  const { prefs, setPrefs, usingDeviceLocation, areaId, toast } = useApp();
   const [busy, setBusy] = useState(false);
   const selected = prefs.locationUsed === 'search' ? prefs.location : null;
 
@@ -32,13 +31,6 @@ export default function LocationSheet({ onClose }: { onClose: () => void }) {
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 },
     );
-  };
-
-  const anchorNearestCurated = () => {
-    const n = nearestCuratedPlace(refPoint);
-    setPrefs({ ...prefs, locationUsed: 'search', location: { id: n.place.id, label: `${n.place.name} (hand-checked)`, country: n.place.area, lat: n.place.lat, lng: n.place.lng, source: 'search' } });
-    toast('Anchored to the nearest hand-checked place 🧭');
-    onClose();
   };
 
   return (
@@ -75,7 +67,6 @@ export default function LocationSheet({ onClose }: { onClose: () => void }) {
                 <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-tangerine-deep">Currently anchored</p>
                 <p className="truncate text-[12px] font-extrabold text-sage-900">{selected.label}</p>
               </div>
-              <button onClick={anchorNearestCurated} className="tap shrink-0 rounded-xl border border-sage-800 bg-cream px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-sage-900">Nearest gem</button>
             </div>
           )}
 
@@ -103,7 +94,7 @@ export default function LocationSheet({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <p className="px-6 text-[10px] font-semibold leading-relaxed text-ink-soft/80">
-          The hand-checked guide roams with you — Machu Picchu to Moraine Lake. Wherever you anchor, Lexo never invents “hidden gems” it hasn’t stood in front of.
+          Wherever you anchor, Lexo shows you what’s actually there — live from OpenStreetMap, real places you can drive to, always labelled honestly.
         </p>
       </div>
     </div>
