@@ -51,7 +51,11 @@ const haversine = (lat1: number, lng1: number, lat2: number, lng2: number) => {
 };
 
 async function runOverpass(ql: string) {
-  const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: ql });
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+    body: 'data=' + encodeURIComponent(ql),
+  });
   if (!res.ok) return [];
   const json = await res.json();
   return (json.elements ?? []).filter((el: any) => el.tags?.name).map((el: any) => ({
@@ -71,29 +75,45 @@ async function runOverpass(ql: string) {
   })).filter((s: any) => Number.isFinite(s.lat));
 }
 
-const SWEEP_QUERY = (radiusM: number, lat: number, lng: number) => `[out:json][timeout:20];(
-  nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"](around:${radiusM},${lat},${lng});
-  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace|monastery|abbey)$"]["name"](around:${radiusM},${lat},${lng});
-  nwr["natural"~"^(peak|waterfall|volcano|cave_entrance|beach|cliff|reef|glacier|geyser)$"]["name"](around:${radiusM},${lat},${lng});
-  nwr["leisure"~"^(park|garden|nature_reserve|wildlife_park|wildlife_reserve)$"]["name"](around:${radiusM},${lat},${lng});
-  nwr["landuse"="conservation"]["name"](around:${radiusM},${lat},${lng});
+type BBox = [number, number, number, number]; // south, west, north, east
+const around = (radiusM: number, lat: number, lng: number, bbox: BBox | null) =>
+  bbox ? `(${bbox[0]},${bbox[1]},${bbox[2]},${bbox[3]})` : `(around:${radiusM},${lat},${lng})`;
+
+const SWEEP_QUERY = (where: string) => `[out:json][timeout:25];(
+  nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"]${where};
+  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace|monastery|abbey)$"]["name"]${where};
+  nwr["natural"~"^(peak|waterfall|volcano|cave_entrance|beach|cliff|reef|glacier|geyser)$"]["name"]${where};
+  nwr["leisure"~"^(park|garden|nature_reserve|wildlife_park|wildlife_reserve)$"]["name"]${where};
+  nwr["landuse"="conservation"]["name"]${where};
 );out center 240;`;
 
 const escapeOverpassRegex = (raw: string) => raw.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&').slice(0, 80);
 
-const NAME_QUERY = (radiusM: number, lat: number, lng: number, name: string) => {
+const NAME_QUERY = (where: string, name: string) => {
   const esc = escapeOverpassRegex(name);
-  return `[out:json][timeout:20];(
-  nwr["tourism"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
-  nwr["historic"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
-  nwr["natural"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
-  nwr["leisure"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
-  nwr["landuse"="conservation"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
+  return `[out:json][timeout:25];(
+  nwr["tourism"]["name"~"${esc}",i]${where};
+  nwr["historic"]["name"~"${esc}",i]${where};
+  nwr["natural"]["name"~"${esc}",i]${where};
+  nwr["leisure"]["name"~"${esc}",i]${where};
+  nwr["landuse"="conservation"]["name"~"${esc}",i]${where};
 );out center 60;`;
 }
 
-async function overpassFallback(lat: number, lng: number, radiusM: number) {
-  return runOverpass(SWEEP_QUERY(radiusM, lat, lng));
+async function overpassFallback(where: string) {
+  return runOverpass(SWEEP_QUERY(where));
+}
+
+/** Optional bbox=s,w,n,e — sweep the feature's actual footprint (states, parks, regions). */
+function parseBBox(url: URL): BBox | null {
+  const parts = (url.searchParams.get('bbox') ?? '').split(',').map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) return null;
+  const [s, w, n, e] = parts;
+  if (!(s < n && w < e)) return null;
+  // Cap the footprint: beyond ~5° in either span the query gets heavy and the
+  // anchor centroid is a more honest sweep anyway.
+  if (n - s > 5 || e - w > 5) return null;
+  return [s, w, n, e];
 }
 
 Deno.serve(async (req) => {
@@ -104,12 +124,14 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'lat & lng are required' }, { status: 400 });
   }
   const radiusM = Math.round(radiusKm * 1000);
+  const bbox = parseBBox(url);
+  const where = around(radiusM, lat, lng, bbox);
 
   // Name search — live answer for "can I actually find X?". Never served from
   // cache; straight to Overpass, deduped, notable-first, capped at 30.
   const q = (url.searchParams.get('q') ?? '').trim();
   if (q.length >= 2) {
-    const hits = (await runOverpass(NAME_QUERY(radiusM, lat, lng, q)))
+    const hits = (await runOverpass(NAME_QUERY(where, q)))
       .map((s: any) => ({ ...s, km: haversine(lat, lng, s.lat, s.lng) }))
       .sort((a: any, b: any) => Number(b.notable) - Number(a.notable) || a.km - b.km)
       .slice(0, 30);
@@ -140,7 +162,7 @@ Deno.serve(async (req) => {
   if (rows.length === 0) {
     // 2) live fallback — server egress, then persist for next time
     source = 'overpass';
-    const fresh = (await overpassFallback(lat, lng, radiusKm * 1000))
+    const fresh = (await overpassFallback(where))
       .map((s: any) => ({ ...s, km: haversine(lat, lng, s.lat, s.lng) }));
     rows = diversify(fresh, 40);
     if (fresh.length) {

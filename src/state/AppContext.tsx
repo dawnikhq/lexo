@@ -147,6 +147,8 @@ interface AppContextValue {
   // reference point for distances
   refPoint: LatLng;
   refLabel: string;
+  /** Footprint of the anchored feature (state, park, region) when the search result carried one — used to sweep the real area instead of a fixed radius. */
+  refBBox: [number, number, number, number] | null;
   areaId: string;
   usingDeviceLocation: boolean;
   /** True when a hand-checked place sits near the anchor. False anywhere else on Earth. */
@@ -662,6 +664,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [usingDeviceLocation, prefs.deviceCoords, anchored, area],
   );
   const refLabel = usingDeviceLocation ? 'Your location' : anchored?.label ?? area.label;
+  const refBBox = useMemo<[number, number, number, number] | null>(
+    () => (usingDeviceLocation ? null : anchored?.bbox ?? null),
+    [usingDeviceLocation, anchored],
+  );
   const isLaunchCity = useMemo(() => hasCuratedCoverage(refPoint), [refPoint]);
 
   const resetPersonalization = useCallback(() => {
@@ -713,6 +719,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast,
     refPoint,
     refLabel,
+    refBBox,
     areaId: prefs.areaId,
     usingDeviceLocation,
     isLaunchCity,

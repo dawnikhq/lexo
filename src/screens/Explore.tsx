@@ -35,7 +35,7 @@ function FeelingIcon({ id }: { id: FeelingId }) {
  */
 export default function Explore() {
   const app = useApp();
-  const { refPoint, refLabel } = app;
+  const { refPoint, refLabel, refBBox } = app;
   const [query, setQuery] = useState('');
   const [intent, setIntent] = useState<FeelingId | null>(null);
   const [nameHits, setNameHits] = useState<LiveSpot[] | null>(null);
@@ -47,7 +47,7 @@ export default function Explore() {
     if (seed) { setQuery(seed); app.setChatSeed(null); }
   }, [app]);
 
-  const { spots, state } = useLiveSpots(refPoint);
+  const { spots, state } = useLiveSpots(refPoint, 90, refBBox);
   const activeFeeling = intent ? FEELINGS.find((f) => f.id === intent) ?? null : null;
 
   // Live name search — ask OSM directly for places whose name matches, so a find
@@ -62,13 +62,13 @@ export default function Explore() {
     setNameSearch('searching');
     const ctl = new AbortController();
     const timer = setTimeout(() => {
-      searchLiveSpots(refPoint, q, { radiusKm: 120, signal: ctl.signal })
+      searchLiveSpots(refPoint, q, { radiusKm: 120, signal: ctl.signal, bbox: refBBox })
         .then((list) => { setNameHits(list); setNameSearch('done'); })
         .catch(() => { setNameHits([]); setNameSearch('error'); });
     }, 350);
     return () => { clearTimeout(timer); ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, refPoint.lat, refPoint.lng]);
+  }, [query, refPoint.lat, refPoint.lng, refBBox ? refBBox.join(',') : '']);
 
   const results = useMemo(() => {
     let list = [...spots].sort((a, b) => a.km - b.km);

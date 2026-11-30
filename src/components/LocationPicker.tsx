@@ -4,7 +4,7 @@ import { GLOBAL_SUGGESTIONS, searchLocations } from '../lib/globalLocation';
 import type { GlobalLocation } from '../types';
 
 /**
- * The "everywhere" picker — type any country, city or neighbourhood and
+ * The "everywhere" picker — type any country, state, city or natural area and
  * Lexo re-anchors around it. Online lookup via OpenStreetMap/Nominatim;
  * your exact movements still never leave the device.
  */
@@ -62,8 +62,8 @@ export default function LocationPicker({ onPicked, compact = false }: { onPicked
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search any city, country or place…"
-          aria-label="Search any city, country or place"
+          placeholder="Search any city, state, park or country…"
+          aria-label="Search any city, state, park or country"
           className="w-full bg-transparent text-[13px] font-semibold text-sage-900 outline-none placeholder:text-ink/35"
           autoComplete="off"
           autoCorrect="off"

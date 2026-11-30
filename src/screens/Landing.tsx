@@ -137,7 +137,7 @@ export default function Landing() {
           <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-ink md:text-4xl">Fair questions, straight answers.</h2>
           <div className="mt-8 grid gap-3 md:grid-cols-2">
             {[
-              { q: 'What cities does Lexo work in?', a: 'All of them, honestly. Wherever you anchor — Lagos, Abuja, Sydney, anywhere — the live radar shows real OpenStreetMap finds from across your whole area, labelled unverified, with Wikipedia story links where one exists.' },
+              { q: 'What does Lexo cover?', a: 'Anywhere OpenStreetMap has a name — a city, a state, a national park. Wherever you anchor — Lagos, Edo State, Yankari National Park — the live radar sweeps the whole footprint, not just the nearest kilometres, with Wikipedia story links where one exists.' },
               { q: 'Is the live data accurate?', a: 'It’s real, not verified. Live finds come straight from OpenStreetMap contributors — hours, access and quality unverified. Lexo shows the source, never hides it, and never upgrades a live find into a “hidden gem”.' },
               { q: 'Does Lexo work offline?', a: 'Your saved places and your interests live on your device, so yes — the core works offline. Live radar, weather, stories and account sync need a connection; they catch up when you’re back.' },
               { q: 'Where does my location go?', a: 'Nowhere you wouldn’t expect. Distance math happens on your device. When Lexo asks OpenStreetMap for what’s nearby, the request is rounded to about a kilometre — never a precise trail. Weather goes to Open-Meteo at your anchor. Details: /privacy.' },

@@ -20,8 +20,8 @@ import { liveKindIcon, liveKindLabel } from '../lib/live';
  */
 export default function MapScreen() {
   const app = useApp();
-  const { refPoint, refLabel, usingDeviceLocation, tripFix } = app;
-  const { spots, state: liveState } = useLiveSpots(refPoint, 25);
+  const { refPoint, refLabel, usingDeviceLocation, tripFix, refBBox } = app;
+  const { spots, state: liveState } = useLiveSpots(refPoint, 25, refBBox);
   const [googleJsFailed, setGoogleJsFailed] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
   const { activeTrip, openNav, walkMode, walkFix, startWalk, endWalk, setChatSeed, openChat } = app;

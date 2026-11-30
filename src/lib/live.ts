@@ -33,6 +33,12 @@ export interface LiveSpot {
   wikipedia?: string;
 }
 
+export type LiveBBox = [number, number, number, number]; // south, west, north, east
+/** Sweep the feature's actual footprint when we know it (state, park, reserve). */
+const bboxSpansOk = (b: LiveBBox) => (b[2] - b[0]) <= 5 && (b[3] - b[1]) <= 5 && b[0] < b[2] && b[1] < b[3];
+const whereClause = (radiusM: number, lat: number, lng: number, bbox?: LiveBBox | null) =>
+  bbox && bboxSpansOk(bbox) ? `(${bbox[0]},${bbox[1]},${bbox[2]},${bbox[3]})` : `(around:${radiusM},${Number(lat.toFixed(2))},${Number(lng.toFixed(2))})`;
+
 const CACHE_KEY = 'lexo.live.v1';
 const CACHE_TTL_MS = 6 * 3600 * 1000;
 const MAX_RESULTS = 30;
@@ -61,7 +67,8 @@ export const liveKindIcon = (k: LiveKind) => KIND_ICON[k];
 interface CacheEntry { ts: number; radiusM: number; spots: Omit<LiveSpot, 'km'>[] }
 type CacheShape = Record<string, CacheEntry>;
 
-const cellKey = (p: { lat: number; lng: number }) => `${p.lat.toFixed(1)},${p.lng.toFixed(1)}`;
+const cellKey = (p: { lat: number; lng: number }, bbox?: LiveBBox | null) =>
+  bbox && bboxSpansOk(bbox) ? `${bbox.map((n) => n.toFixed(1)).join(',')}` : `${p.lat.toFixed(1)},${p.lng.toFixed(1)}`;
 
 function readCache(): CacheShape {
   try {
@@ -90,15 +97,16 @@ export function peekCachedLiveSpots(from: { lat: number; lng: number }, withinKm
 }
 
 /** Builds the Overpass QL query — one round trip, no key, no account. */
-function buildQuery(radiusM: number, lat: number, lng: number): string {
+function buildQuery(radiusM: number, lat: number, lng: number, bbox?: LiveBBox | null): string {
   const qLat = Number(lat.toFixed(2)), qLng = Number(lng.toFixed(2)); // ~1km — never the precise anchor
+  const where = whereClause(radiusM, qLat, qLng, bbox);
   return `[out:json][timeout:25];
 (
-  nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"](around:${radiusM},${qLat},${qLng});
-  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace|monastery|abbey)$"]["name"](around:${radiusM},${qLat},${qLng});
-  nwr["natural"~"^(peak|waterfall|cave_entrance|glacier|volcano|geyser|beach|cliff|reef)$"]["name"](around:${radiusM},${qLat},${qLng});
-  nwr["leisure"~"^(park|garden|nature_reserve|wildlife_park|wildlife_reserve)$"]["name"](around:${radiusM},${qLat},${qLng});
-  nwr["landuse"="conservation"]["name"](around:${radiusM},${qLat},${qLng});
+  nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"]${where};
+  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace|monastery|abbey)$"]["name"]${where};
+  nwr["natural"~"^(peak|waterfall|cave_entrance|glacier|volcano|geyser|beach|cliff|reef)$"]["name"]${where};
+  nwr["leisure"~"^(park|garden|nature_reserve|wildlife_park|wildlife_reserve)$"]["name"]${where};
+  nwr["landuse"="conservation"]["name"]${where};
 );
 out center 240;`;
 }
@@ -190,9 +198,11 @@ async function fetchFromWorldPoiService(
   anchor: { lat: number; lng: number },
   radiusKm: number,
   signal?: AbortSignal,
+  bbox?: LiveBBox | null,
 ): Promise<Omit<LiveSpot, 'km'>[] | null> {
   const qLat = anchor.lat.toFixed(2), qLng = anchor.lng.toFixed(2);
-  const res = await fetch(`${WORLD_POI_URL}?lat=${qLat}&lng=${qLng}&radius=${radiusKm}`, {
+  const bboxQ = bbox && bboxSpansOk(bbox) ? `&bbox=${bbox.map((n) => n.toFixed(3)).join(',')}` : '';
+  const res = await fetch(`${WORLD_POI_URL}?lat=${qLat}&lng=${qLng}&radius=${radiusKm}${bboxQ}`, {
     // The service may cold-start into a slow Overpass call server-side — never let it hang forever.
     signal: withTimeoutSignal(signal, 18_000),
     headers: { accept: 'application/json' },
@@ -235,8 +245,9 @@ async function fetchFromOverpass(
   anchor: { lat: number; lng: number },
   radiusM: number,
   signal?: AbortSignal,
+  bbox?: LiveBBox | null,
 ): Promise<Omit<LiveSpot, 'km'>[]> {
-  const body = 'data=' + encodeURIComponent(buildQuery(radiusM, anchor.lat, anchor.lng));
+  const body = 'data=' + encodeURIComponent(buildQuery(radiusM, anchor.lat, anchor.lng, bbox));
   const res = await fetch('https://overpass-api.de/api/interpreter', {
     method: 'POST',
     body,
@@ -250,15 +261,15 @@ async function fetchFromOverpass(
 
 const escapeOverpassRegex = (raw: string) => raw.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&').slice(0, 80);
 
-const buildNameQuery = (radiusM: number, lat: number, lng: number, name: string): string => {
-  const qLat = Number(lat.toFixed(2)), qLng = Number(lng.toFixed(2));
+const buildNameQuery = (radiusM: number, lat: number, lng: number, name: string, bbox?: LiveBBox | null): string => {
   const esc = escapeOverpassRegex(name);
+  const where = whereClause(radiusM, lat, lng, bbox);
   return `[out:json][timeout:25];(
-  nwr["tourism"]["name"~"${esc}",i](around:${radiusM},${qLat},${qLng});
-  nwr["historic"]["name"~"${esc}",i](around:${radiusM},${qLat},${qLng});
-  nwr["natural"]["name"~"${esc}",i](around:${radiusM},${qLat},${qLng});
-  nwr["leisure"]["name"~"${esc}",i](around:${radiusM},${qLat},${qLng});
-  nwr["landuse"="conservation"]["name"~"${esc}",i](around:${radiusM},${qLat},${qLng});
+  nwr["tourism"]["name"~"${esc}",i]${where};
+  nwr["historic"]["name"~"${esc}",i]${where};
+  nwr["natural"]["name"~"${esc}",i]${where};
+  nwr["leisure"]["name"~"${esc}",i]${where};
+  nwr["landuse"="conservation"]["name"~"${esc}",i]${where};
 );
 out center 60;`;
 };
@@ -272,17 +283,19 @@ out center 60;`;
 export async function searchLiveSpots(
   from: { lat: number; lng: number },
   query: string,
-  opts: { radiusKm?: number; signal?: AbortSignal } = {},
+  opts: { radiusKm?: number; signal?: AbortSignal; bbox?: LiveBBox | null } = {},
 ): Promise<LiveSpot[]> {
   const q = query.trim();
   if (q.length < 2) return [];
   const radiusKm = Math.min(Math.max(opts.radiusKm ?? 120, 5), 150);
   const radiusM = Math.round(radiusKm * 1000);
   const qLat = from.lat.toFixed(2), qLng = from.lng.toFixed(2);
+  const bbox = opts.bbox ?? null;
+  const bboxQ = bbox && bboxSpansOk(bbox) ? `&bbox=${bbox.map((n) => n.toFixed(3)).join(',')}` : '';
 
   if (WORLD_POI_URL) {
     try {
-      const res = await fetch(`${WORLD_POI_URL}?lat=${qLat}&lng=${qLng}&radius=${radiusKm}&q=${encodeURIComponent(q)}`, {
+      const res = await fetch(`${WORLD_POI_URL}?lat=${qLat}&lng=${qLng}&radius=${radiusKm}${bboxQ}&q=${encodeURIComponent(q)}`, {
         signal: withTimeoutSignal(opts.signal, 15_000),
         headers: { accept: 'application/json' },
       });
@@ -292,7 +305,7 @@ export async function searchLiveSpots(
           const wanted = q.toLowerCase();
           const filtered = normalizeServiceSpots(json.spots).filter((s) =>
             s.name.toLowerCase().includes(wanted));
-          return withDistance(filtered, from).slice(0, MAX_RESULTS);
+          if (filtered.length) return withDistance(filtered, from).slice(0, MAX_RESULTS);
         }
       }
     } catch {
@@ -300,7 +313,7 @@ export async function searchLiveSpots(
     }
   }
 
-  const body = 'data=' + encodeURIComponent(buildNameQuery(radiusM, from.lat, from.lng, q));
+  const body = 'data=' + encodeURIComponent(buildNameQuery(radiusM, from.lat, from.lng, q, bbox));
   const res = await fetch('https://overpass-api.de/api/interpreter', {
     method: 'POST',
     body,
@@ -325,11 +338,12 @@ function mergeSpots(a: Omit<LiveSpot, 'km'>[], b: Omit<LiveSpot, 'km'>[]): Omit<
 
 export async function fetchLiveSpots(
   anchor: { lat: number; lng: number },
-  opts: { radiusKm?: number; signal?: AbortSignal } = {},
+  opts: { radiusKm?: number; signal?: AbortSignal; bbox?: LiveBBox | null } = {},
 ): Promise<LiveSpot[]> {
   const radiusKm = Math.min(Math.max(opts.radiusKm ?? 90, 5), 120);
   const radiusM = Math.round(radiusKm * 1000);
-  const cell = cellKey(anchor);
+  const bbox = opts.bbox ?? null;
+  const cell = cellKey(anchor, bbox);
   const cache = readCache();
   const hit = cache[cell];
   // A cached cell only counts if it covers at least the requested sweep —
@@ -340,18 +354,18 @@ export async function fetchLiveSpots(
   try {
     let merged: Omit<LiveSpot, 'km'>[] | null = null;
     if (WORLD_POI_URL) {
-      const fromService = await fetchFromWorldPoiService(anchor, radiusKm, opts.signal).catch(() => null);
+      const fromService = await fetchFromWorldPoiService(anchor, radiusKm, opts.signal, bbox).catch(() => null);
       if (fromService && fromService.length) {
         merged = fromService;
         // Sparse service cache (under-mapped areas, previously narrow sweeps):
         // top up with the broader direct sweep so nothing findable is hidden.
         if (fromService.length < 12) {
-          const topped = await fetchFromOverpass(anchor, radiusM, opts.signal).catch(() => null);
+          const topped = await fetchFromOverpass(anchor, radiusM, opts.signal, bbox).catch(() => null);
           if (topped?.length) merged = mergeSpots(merged, topped);
         }
       }
     }
-    if (!merged) merged = await fetchFromOverpass(anchor, radiusM, opts.signal);
+    if (!merged) merged = await fetchFromOverpass(anchor, radiusM, opts.signal, bbox);
 
     // The whole anchored area, mixed: popular + quiet + unusual, round-robin
     // across kinds (notable first within each kind, then nearest).
