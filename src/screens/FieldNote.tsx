@@ -232,7 +232,7 @@ export default function FieldNote({ placeId }: { placeId: string }) {
           <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] ${
             result.verdict === 'helpful' ? 'border-sage-400/60 bg-sage-100 text-sage-800' : result.verdict === 'misleading' ? 'border-red-300 bg-red-50 text-red-800' : 'border-apricot/70 bg-apricot-soft/40 text-tangerine-deep'
           }`}>
-            {result.verdict === 'helpful' ? '✓ Marked helpful' : result.verdict === 'misleading' ? 'Doesn’t match the facts' : '≈ Unverified — but saved'}
+            {result.verdict === 'helpful' ? '✓ Marked helpful' : result.verdict === 'misleading' ? 'Doesn’t match the facts' : '≈ Not confirmed — but saved'}
           </span>
           <p className="max-w-[36ch] text-[12px] font-semibold text-ink-soft">{result.reason}</p>
           <div className="rounded-2xl border border-apricot/50 bg-apricot-soft/20 px-5 py-3">

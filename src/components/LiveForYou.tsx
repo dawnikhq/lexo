@@ -36,7 +36,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
   };
 
   return (
-    <section className="mt-5 px-4" aria-label="Live places for you from OpenStreetMap">
+    <section className="mt-5 px-4" aria-label="Live places for you, from the live map">
       <div className="mx-auto w-full max-w-6xl">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -53,7 +53,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
           </div>
         )}
         {state === 'error' && (
-          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Live radar can’t reach OpenStreetMap right now — the finds catch up when you’re back online.</p>
+          <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Fresh finds couldn’t load right now — they catch up when you’re back online.</p>
         )}
         {state === 'empty' && (
           <p className="mt-2 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold text-ink-soft">Nothing named nearby yet.</p>

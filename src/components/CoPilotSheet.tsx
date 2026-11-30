@@ -106,7 +106,7 @@ export default function CoPilotSheet() {
             if (a.kind === 'live' && a.live) {
               return (
                 <article key={a.id} className="anim-fade-up rounded-2xl border border-[#1A73E8]/35 bg-[#1A73E8]/5 p-3">
-                  <p className="text-[8px] font-extrabold uppercase tracking-[0.22em] text-[#1A73E8]">📡 Live radar · not hand-checked</p>
+                  <p className="text-[8px] font-extrabold uppercase tracking-[0.22em] text-[#1A73E8]">📡 Live finds · not hand-checked</p>
                   <p className="mt-1 font-display text-[13.5px] font-bold leading-tight text-ink">{a.live.name}</p>
                   <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.14em] text-ink-soft">{liveKindLabel((a.live.kind as LiveKind) ?? 'attraction')}{a.live.wikipedia ? ' · ✦ on Wikipedia' : ''}</p>
                   <p className="mt-1.5 text-[11.5px] font-medium leading-snug text-ink">{a.text}</p>

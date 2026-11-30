@@ -77,15 +77,15 @@ export default function LiveRadar({ radiusKm = 90 }: { radiusKm?: number }) {
   };
 
   return (
-    <section className="mt-6" aria-label="Live radar — real places near you from OpenStreetMap">
+    <section className="mt-6" aria-label="Live finds — real places near you">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#1A73E8]">📡 Live radar</p>
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#1A73E8]">📡 Live finds nearby</p>
           <h2 className="mt-0.5 font-display text-[18px] font-extrabold leading-tight text-ink">Real places around you — picked for you, live.</h2>
         </div>
       </div>
       <p className="mt-1.5 max-w-[62ch] text-[10.5px] font-semibold leading-snug text-ink-soft">
-        Live from OpenStreetMap — never hand-checked, never invented. Hours, quality and safety unverified: look before you go. Notable finds carry the <span className="font-extrabold text-ink">✦ Wikipedia</span> tag.
+        Live from the open map — never hand-checked, never invented. Hours, quality and safety are unchecked: look before you go. Notable finds carry the <span className="font-extrabold text-ink">✦ Wikipedia</span> tag.
       </p>
 
       {state === 'loading' && (
@@ -97,12 +97,12 @@ export default function LiveRadar({ radiusKm = 90 }: { radiusKm?: number }) {
       )}
       {state === 'error' && (
         <p className="mt-3 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold leading-snug text-ink-soft">
-          Live radar can’t reach OpenStreetMap right now — likely offline. The world guide above still works fully offline; the radar catches up when you’re back.
+          Fresh finds couldn’t load right now — likely offline. The world guide above still works fully offline; finds catch up when you’re back.
         </p>
       )}
       {state === 'empty' && (
         <p className="mt-3 rounded-2xl border border-ink/8 bg-cream px-4 py-3 text-[11px] font-semibold leading-snug text-ink-soft">
-          OpenStreetMap doesn’t know a named, notable place within {radiusKm} km of {prefs.location?.label ?? 'this anchor'} yet — a sign the map here is under-mapped, not that there’s nothing worth seeing. Try a bigger anchor city, or ask me anyway.
+          Nothing named within {radiusKm} km of {prefs.location?.label ?? 'this anchor'} yet — this part of the map is under-charted, not empty. Try a bigger anchor city, or ask me anyway.
         </p>
       )}
       {state === 'ready' && (
@@ -133,7 +133,7 @@ export default function LiveRadar({ radiusKm = 90 }: { radiusKm?: number }) {
       )}
       {otmOnly.length > 0 && (
         <div className="mt-3 rounded-2xl border border-ink/8 bg-cream p-3">
-          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Worth a look · OpenTripMap tourist-rated · unverified</p>
+          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Worth a look · OpenTripMap tourist-rated · unchecked</p>
           <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {otmOnly.slice(0, 6).map((spot) => {
               const preview = otmPreviews[spot.xid];
@@ -157,7 +157,7 @@ export default function LiveRadar({ radiusKm = 90 }: { radiusKm?: number }) {
       )}
       {notableOnly.length > 0 && (
         <div className="mt-3 rounded-2xl border border-ink/8 bg-cream p-3">
-          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Notable nearby · live from Wikidata · ranked by language coverage · unverified</p>
+          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Notable nearby · live from Wikidata · ranked by language coverage · unchecked</p>
           <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {notableOnly.slice(0, 10).map((n) => (
               <a key={n.id} href={n.wikiUrl} target="_blank" rel="noreferrer" className="tap w-44 shrink-0 rounded-2xl border border-ink/8 bg-white p-2.5 text-left">
@@ -170,12 +170,12 @@ export default function LiveRadar({ radiusKm = 90 }: { radiusKm?: number }) {
               </a>
             ))}
           </div>
-          <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">Notability = how many language Wikipedias cover it. Hours, access and quality still unverified.</p>
+          <p className="mt-1 text-[7px] font-semibold uppercase tracking-[0.16em] text-ink-soft/70">Notability = how many language Wikipedias cover it. Hours, access and quality still unchecked.</p>
         </div>
       )}
       {stories && stories.length > 0 && (
         <div className="mt-3 rounded-2xl border border-ink/8 bg-cream p-3">
-          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Stories nearby · live from Wikipedia · unverified</p>
+          <p className="text-[8px] font-extrabold uppercase tracking-[0.2em] text-ink-soft">Stories nearby · live from Wikipedia · unchecked</p>
           <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {stories.map((story) => {
               const summary = summaries[story.pageId];

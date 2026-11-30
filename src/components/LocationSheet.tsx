@@ -94,7 +94,7 @@ export default function LocationSheet({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <p className="px-6 text-[10px] font-semibold leading-relaxed text-ink-soft/80">
-          Wherever you anchor, Lexo shows you what’s actually there — live from OpenStreetMap, real places you can drive to, always labelled honestly.
+          Wherever you anchor, Lexo shows you what’s actually there — live from the open map, real places you can drive to, always labelled honestly.
         </p>
       </div>
     </div>

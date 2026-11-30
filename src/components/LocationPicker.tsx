@@ -100,7 +100,7 @@ export default function LocationPicker({ onPicked, compact = false }: { onPicked
           ))}
         </div>
       )}
-      {!compact && <p className="mt-1.5 px-1 text-[9px] font-semibold leading-snug text-ink-soft/75">Search works online via OpenStreetMap · Lexo doesn’t upload your movements — only the place you choose to anchor around.</p>}
+      {!compact && <p className="mt-1.5 px-1 text-[9px] font-semibold leading-snug text-ink-soft/75">Search works online, powered by the open map · Lexo doesn’t upload your movements — only the place you choose to anchor around.</p>}
     </div>
   );
 }

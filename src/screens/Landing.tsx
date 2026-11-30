@@ -82,7 +82,7 @@ export default function Landing() {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[
               { n: '01', title: 'Say where you are', body: 'Turn on location, or type any city on Earth — Lagos, Abuja, Sydney, your hometown. Your exact movements never leave your device; searches are rounded to a kilometre.' },
-              { n: '02', title: 'Get picked for you', body: 'Lexo scans live OpenStreetMap data around your anchor right now and ranks real, drive-to places against your onboarding profile — labelled as unverified, because they are, honestly.' },
+              { n: '02', title: 'Get picked for you', body: 'Lexo scans the live map around your anchor right now and ranks real, drive-to places against your onboarding profile — labelled live and unchecked, because they are, honestly.' },
               { n: '03', title: 'Go, with the story', body: 'Each find comes with its Wikipedia story where one exists — opened by you, never rewritten by us. Navigate with one tap to live Google directions; keep the field notes for yourself or share them.' },
             ].map((step) => (
               <div key={step.n} className="rounded-[28px] border border-ink/8 bg-paper p-6 card-shadow">
@@ -102,7 +102,7 @@ export default function Landing() {
             <p className="text-[8.5px] font-bold uppercase tracking-[0.3em] text-ink-soft">Honest coverage, on purpose</p>
             <h2 className="mt-3 font-display text-3xl font-bold leading-[1.05] tracking-[-0.02em] text-ink md:text-4xl">Everywhere,<br />honestly live.</h2>
             <p className="mt-4 max-w-md text-[13px] font-medium leading-relaxed text-ink-soft">
-              Lexo doesn’t curate a static list of faraway favourites. Every place it suggests is a live find from OpenStreetMap from across the whole area wherever you’re anchored — Lagos, Abuja, Sydney, London — marked <span className="font-bold text-ink">“Live · unverified”</span>, with its Wikipedia story attached where one exists. It never invents a hidden gem, and it never pretends to have.
+              Lexo doesn’t curate a static list of faraway favourites. Every place it suggests is a live find from the open map (OpenStreetMap) from across the whole area wherever you’re anchored — Lagos, Abuja, Sydney, London — marked <span className="font-bold text-ink">“Live · unchecked”</span>, with its Wikipedia story attached where one exists. It never invents a hidden gem, and it never pretends to have.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {['Lagos, Nigeria', 'Abuja, Nigeria', 'Cape Town, South Africa', 'Sydney, Australia'].map((city) => (
@@ -114,11 +114,11 @@ export default function Landing() {
             <p className="text-[8.5px] font-extrabold uppercase tracking-[0.26em] text-apricot-soft">What you get, wherever you are</p>
             <ul className="mt-4 space-y-3 text-[13px] font-medium leading-snug text-honey/95">
               {[
-                'Live radar anywhere on Earth: real OSM finds from across your whole area, labelled unverified',
+                'Live finds anywhere on Earth: real, drive-to finds from across your whole area, unchecked',
                 'Wikipedia-tagged stories wherever one exists — opened by you, never rewritten',
                 'Weather right now at your anchor — Open-Meteo, live',
                 'A co-pilot that rides along on the drive, and field notes when you get there',
-                'Works offline for your saved world and interests; live radar catches up when you’re back',
+                'Works offline for your saved world and interests; live finds catch up when you’re back',
               ].map((line) => (
                 <li key={line} className="flex items-start gap-2.5">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="#EE874C" aria-hidden className="mt-0.5 shrink-0"><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
@@ -137,11 +137,11 @@ export default function Landing() {
           <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-ink md:text-4xl">Fair questions, straight answers.</h2>
           <div className="mt-8 grid gap-3 md:grid-cols-2">
             {[
-              { q: 'What does Lexo cover?', a: 'Anywhere OpenStreetMap has a name — a city, a state, a national park. Wherever you anchor — Lagos, Edo State, Yankari National Park — the live radar sweeps the whole footprint, not just the nearest kilometres, with Wikipedia story links where one exists.' },
-              { q: 'Is the live data accurate?', a: 'It’s real, not verified. Live finds come straight from OpenStreetMap contributors — hours, access and quality unverified. Lexo shows the source, never hides it, and never upgrades a live find into a “hidden gem”.' },
-              { q: 'Does Lexo work offline?', a: 'Your saved places and your interests live on your device, so yes — the core works offline. Live radar, weather, stories and account sync need a connection; they catch up when you’re back.' },
-              { q: 'Where does my location go?', a: 'Nowhere you wouldn’t expect. Distance math happens on your device. When Lexo asks OpenStreetMap for what’s nearby, the request is rounded to about a kilometre — never a precise trail. Weather goes to Open-Meteo at your anchor. Details: /privacy.' },
-              { q: 'Who writes the stories?', a: 'Wikipedia — real articles, clearly marked, opened by you, never rewritten by us. Field notes from the Lexo community (when you write one) get clearly marked as personal, unverified accounts of a visit.' },
+              { q: 'What does Lexo cover?', a: 'Anywhere the open map (OpenStreetMap) has a name — a city, a state, a national park. Wherever you anchor — Lagos, Edo State, Yankari National Park — Lexo sweeps the whole footprint, not just the nearest kilometres, with Wikipedia story links where one exists.' },
+              { q: 'Is the live data accurate?', a: 'It’s real, not verified. Live finds come straight from open map contributors (OpenStreetMap) — hours, access and quality are unchecked. Lexo shows the source, never hides it, and never upgrades a live find into a “hidden gem”.' },
+              { q: 'Does Lexo work offline?', a: 'Your saved places and your interests live on your device, so yes — the core works offline. Live finds, weather, stories and account sync need a connection; they catch up when you’re back.' },
+              { q: 'Where does my location go?', a: 'Nowhere you wouldn’t expect. Distance math happens on your device. When Lexo asks the map for what’s nearby, the request is rounded to about a kilometre — never a precise trail. Weather goes to Open-Meteo at your anchor. Details: /privacy.' },
+              { q: 'Who writes the stories?', a: 'Wikipedia — real articles, clearly marked, opened by you, never rewritten by us. Field notes from the Lexo community (when you write one) get clearly marked as personal, unchecked accounts of a visit.' },
               { q: 'What does Lexo cost?', a: 'Lexo is free to use today. If that ever changes you’ll hear it from Lexo — plainly — before anything touches your wallet.' },
             ].map(({ q, a }) => (
               <details key={q} className="group rounded-3xl border border-ink/8 bg-paper p-5 open:card-shadow">

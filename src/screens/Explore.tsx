@@ -176,7 +176,7 @@ export default function Explore() {
         {!searching && (
           <section className="mt-4">
             <h2 className="font-display text-[19px] font-bold tracking-[-0.01em] text-ink">Go by feeling</h2>
-            <p className="mt-0.5 text-[10.5px] font-medium text-ink-soft">Same live radar, different mood — picks near you, right now.</p>
+            <p className="mt-0.5 text-[10.5px] font-medium text-ink-soft">Same live feed, different mood — picks near you, right now.</p>
             <div className="mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               {FEELINGS.map((f) => {
                 const active = intent === f.id;
@@ -204,9 +204,9 @@ export default function Explore() {
         <div className="mt-4 flex items-baseline justify-between">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
             {state === 'loading'
-              ? 'Scanning OpenStreetMap…'
+              ? 'Sniffing around for fresh finds…'
               : state === 'error'
-                ? 'Live radar unreachable — not 0 places, just no answer'
+                ? 'Fresh finds couldn’t load — not 0 places, just no answer'
                 : `${results.length} live place${results.length === 1 ? '' : 's'} across your whole area${query.trim().length >= 3 ? (nameSearch === 'searching' ? ' · searching by name…' : ' · includes live name search') : ''}`}
           </p>
           <button onClick={() => app.openChat(null)} className="text-[10px] font-extrabold uppercase tracking-wider text-tangerine-deep">Ask Lexo →</button>
@@ -223,7 +223,7 @@ export default function Explore() {
             <div key={spot.id} className="flex flex-col overflow-hidden rounded-3xl border border-[#1A73E8]/15 bg-white/70">
               <div className="flex items-center justify-between gap-2 px-3 pt-3">
                 <span aria-hidden className="grid h-10 w-10 place-items-center rounded-2xl bg-[#1A73E8]/8 text-xl">{liveKindIcon(spot.kind)}</span>
-                <span className="rounded-full bg-[#1A73E8]/10 px-2 py-1 text-[6.5px] font-extrabold uppercase tracking-[0.12em] text-[#1A73E8]">Live · unverified</span>
+                <span className="rounded-full bg-[#1A73E8]/10 px-2 py-1 text-[6.5px] font-extrabold uppercase tracking-[0.12em] text-[#1A73E8]">Live · unchecked</span>
               </div>
               <div className="flex min-w-0 flex-1 flex-col px-3 pb-3">
                 <p className="mt-1.5 line-clamp-2 font-display text-[13px] font-bold leading-snug text-ink">{spot.name}</p>
@@ -245,8 +245,8 @@ export default function Explore() {
         {state === 'error' && (
           <div className="mt-8 flex flex-col items-center gap-3 text-center">
             <span className="text-4xl" aria-hidden>📡</span>
-            <p className="font-display text-lg font-bold text-sage-900">Live radar can’t reach OpenStreetMap.</p>
-            <p className="max-w-[38ch] text-[12px] font-semibold text-ink-soft">Check your connection — the radar catches up as soon as it’s back. Meanwhile, ask Lexo anything.</p>
+            <p className="font-display text-lg font-bold text-sage-900">Fresh finds couldn’t load right now.</p>
+            <p className="max-w-[38ch] text-[12px] font-semibold text-ink-soft">Check your connection — fresh finds catch up as soon as you’re back. Meanwhile, ask Lexo anything.</p>
             <button onClick={() => app.openChat(null)} className="tap mt-1 rounded-2xl bg-ink px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-paper">Ask Lexo instead →</button>
           </div>
         )}
@@ -254,7 +254,7 @@ export default function Explore() {
           <div className="mt-10 flex flex-col items-center gap-3 text-center">
             <span className="text-4xl" aria-hidden>🗺️</span>
             <p className="font-display text-lg font-bold text-sage-900">{searching ? 'Nothing matches that — yet.' : 'Nothing named nearby — yet.'}</p>
-            <p className="max-w-[36ch] text-[12px] font-semibold text-ink-soft">OpenStreetMap is quiet here, or the filter is too tight. Widen it — live name search asks OSM directly, so refresh or try fewer words.</p>
+            <p className="max-w-[36ch] text-[12px] font-semibold text-ink-soft">This part of the map is quiet, or the filter is too tight. Widen it — we ask the map directly for the name, so try fewer words or refresh.</p>
             <button onClick={() => { setQuery(''); setIntent(null); }} className="tap mt-1 rounded-2xl bg-ink px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-paper">Widen the search</button>
           </div>
         )}

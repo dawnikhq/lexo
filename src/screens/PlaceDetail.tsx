@@ -199,7 +199,7 @@ export default function PlaceDetail({ placeId }: { placeId: string }) {
                     <p className="font-display text-[30px] font-black leading-none text-sage-900">{grade.score}<span className="text-[15px] text-ink-soft">/10</span></p>
                     <div>
                       <p className="text-[11px] font-extrabold text-sage-800">{grade.label}</p>
-                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">{tally.helpful} helpful · {tally.unverified} unverified{tally.misleading ? ` · ${tally.misleading} flagged` : ''} · AI-graded</p>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink-soft">{tally.helpful} helpful · {tally.unverified} not confirmed{tally.misleading ? ` · ${tally.misleading} flagged` : ''} · AI-checked</p>
                       {rating.avg != null && (
                         <p className="mt-0.5 text-[11px] font-extrabold text-tangerine-deep">★ {rating.avg.toFixed(1)}/5 <span className="font-bold text-ink-soft">from {rating.count} rating{rating.count === 1 ? '' : 's'}</span></p>
                       )}

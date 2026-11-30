@@ -221,7 +221,7 @@ export default function ChatSheet() {
                               <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#1A73E8]/10 text-2xl">{liveKindIcon(live.kind)}</span>
                               <div className="min-w-0 flex-1">
                                 <p className="line-clamp-2 text-[12px] font-bold leading-snug text-ink">{live.name}</p>
-                                <p className="mt-0.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">Live · {liveKindLabel(live.kind)} · {live.km < 1 ? '<1 km' : `${live.km.toFixed(1)} km`} · unverified</p>
+                                <p className="mt-0.5 text-[8px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">Live · {liveKindLabel(live.kind)} · {live.km < 1 ? '<1 km' : `${live.km.toFixed(1)} km`} · unchecked</p>
                               </div>
                             </div>
                             <a href={`https://www.google.com/maps/search/?api=1&query=${live.lat},${live.lng}`} target="_blank" rel="noreferrer" className="tap flex items-center justify-between gap-2 border-t border-ink/8 px-3.5 py-2.5 text-left text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#1A73E8]">
