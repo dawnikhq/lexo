@@ -22,3 +22,32 @@ export function hasAccountOnDevice(): boolean {
     return false;
   }
 }
+
+const PENDING_ENTER = 'lexo.pendingEnter';
+
+/** Onboarding finished and the user was handed to /signin — entering the app
+ *  should complete onboarding (not bounce them back into the questions). */
+export function markPendingEnter(): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(PENDING_ENTER, '1');
+  } catch { /* private mode — degrades to plain sign-in flow */ }
+}
+
+export function hasPendingEnter(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(PENDING_ENTER) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function takePendingEnter(): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    const pending = localStorage.getItem(PENDING_ENTER) === '1';
+    localStorage.removeItem(PENDING_ENTER);
+    return pending;
+  } catch {
+    return false;
+  }
+}

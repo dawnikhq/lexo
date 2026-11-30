@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 import Mascot from '../components/Mascot';
 import { useApp } from '../state/AppContext';
 import { OPTIONS, optionLabel, adventureStyle, DISTANCE_LABEL, companyLabel } from '../data/onboarding';
-import { signInWithEmail, signUpWithEmail, signInWithGoogle, signInWithApple, authConfigured, authErrorMessage } from '../lib/auth';
 import { navigate } from '../lib/router';
-import { createLocalCredential, verifyLocalCredential } from '../lib/localAccount';
+import { markPendingEnter } from '../lib/accountFlag';
 import LocationPicker from '../components/LocationPicker';
 import type { DiscoveryProfile } from '../types';
 
@@ -24,11 +23,12 @@ type Step =
   | 'reveal'
   | 'entering';
 
-// First-time visitors do the whole discovery interview FIRST, then create their
-// account at the reveal — signup is the last thing before the app, never a gate.
+// First-time visitors do the whole discovery interview FIRST, then land on the
+// sign-in/sign-up screen — answering (or skipping) every question is the price
+// of the door, and auth is the last thing before the app, never a gate.
 const ORDER: Step[] = [
   'welcome', 'location',
-  'attention', 'experiencesWanted', 'placeTypes', 'adventurousness', 'distancePref', 'company', 'needs', 'note', 'reveal', 'account', 'arrived', 'entering',
+  'attention', 'experiencesWanted', 'placeTypes', 'adventurousness', 'distancePref', 'company', 'needs', 'note', 'reveal', 'arrived', 'entering',
 ];
 
 
@@ -41,15 +41,19 @@ const IMG = {
 export default function Onboarding() {
   const app = useApp();
   const [step, setStep] = useState<Step>('welcome');
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null); // kept for future question-level errors
   const [locState, setLocState] = useState<'idle' | 'busy' | 'granted' | 'denied' | 'unsupported'>('idle');
-  const [account, setAccount] = useState({ name: app.profile.name || '', email: '', password: '', mode: 'signup' as 'signup' | 'signin' });
-  const [emailOpen, setEmailOpen] = useState(false);
 
   const stepIndex = ORDER.indexOf(step);
   const go = (s: Step) => { setError(null); setStep(s); };
   const next = () => go(ORDER[Math.min(stepIndex + 1, ORDER.length - 1)]);
   const back = () => go(ORDER[Math.max(stepIndex - 1, 0)]);
+  // Profile reveal is the end of the interview — hand off to the auth screen.
+  const enterApp = () => {
+    if (app.authUser) { go('arrived'); return; }
+    markPendingEnter();
+    navigate('/signin');
+  };
 
   const draft = app.profile;
   const patchProfile = (patch: Partial<DiscoveryProfile>) =>
@@ -63,22 +67,13 @@ export default function Onboarding() {
   const selectedFor = (key: 'attention' | 'experiencesWanted' | 'placeTypes' | 'needs'): string[] =>
     (draft[key] as unknown as string[]) ?? [];
 
-  // 'arrived' follows the account step now — keep the short celebratory beat, then finish.
+  // 'arrived' is the short celebratory beat — keep it, then finish.
   useEffect(() => {
     if (step !== 'arrived') return;
     const t = window.setTimeout(() => go('entering'), 2600);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
-
-  // Already signed in (e.g. arrived via /signin, or Google above)? Don't ask again.
-  useEffect(() => {
-    if (step !== 'account' || !app.authUser) return;
-    const name = app.authUser.displayName?.trim() || draft.name || app.profile.name;
-    if (name !== draft.name) patchProfile({ name });
-    go('arrived');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, app.authUser]);
 
   useEffect(() => {
     if (step !== 'entering') return;
@@ -125,7 +120,7 @@ export default function Onboarding() {
             <span aria-hidden className="mt-4 block h-1 w-12 rounded-full bg-ember" />
             <p className="mt-4 text-[12.5px] font-semibold leading-relaxed text-ink">Find lovely places. Hear their stories.<br />Let a little curiosity lead the way.</p>
             <button
-              onClick={() => { setAccount((a) => ({ ...a, mode: 'signup' })); setEmailOpen(false); next(); }}
+              onClick={() => next()}
               className="tap mt-6 grid h-14 w-full max-w-xs grid-cols-[1fr_auto_1fr] items-center rounded-2xl bg-ink px-5 font-display text-[16px] font-bold text-paper transition-transform hover:-translate-y-0.5"
             >
               <span />
@@ -146,93 +141,6 @@ export default function Onboarding() {
           </div>
         </div>
       </div>
-    );
-  }
-
-  if (step === 'account') {
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(account.email);
-    const nameOk = account.mode === 'signin' || account.name.trim().length >= 2;
-    const passOk = account.password.length >= 6;
-    const ready = emailOk && nameOk && passOk;
-    const finish = (displayName?: string | null) => {
-      const fallbackName = displayName?.trim() || account.name.trim() || account.email.split('@')[0] || draft.name;
-      patchProfile({ name: fallbackName });
-      go('arrived');
-    };
-    const submitEmail = async () => {
-      setError(null);
-      if (!ready) { setError(account.mode === 'signup' ? 'Give me a name, a real email and a 6+ character password, and we’re in.' : 'Email and a 6+ character password, please.'); return; }
-      try {
-        if (authConfigured) {
-          if (account.mode === 'signup') await signUpWithEmail(account.name, account.email, account.password);
-          else await signInWithEmail(account.email, account.password);
-          finish(account.name);
-          return;
-        }
-        // Demo build: SHA-256 hash stored locally — never plaintext, never transmitted.
-        if (account.mode === 'signup') {
-          await createLocalCredential(account.name, account.email, account.password);
-          finish(account.name);
-        } else {
-          const local = await verifyLocalCredential(account.email, account.password);
-          if (!local) {
-            setError('That doesn’t match the account on this browser. Try again?');
-            return;
-          }
-          finish(local.name);
-        }
-      } catch (err) {
-        setError(authErrorMessage(err));
-      }
-    };
-    const oauth = async (provider: 'google' | 'apple') => {
-      setError(null);
-      if (!authConfigured) {
-        setError(`${provider === 'google' ? 'Google' : 'Apple'} sign-in switches on after the account service is connected. This preview build can use email below.`);
-        return;
-      }
-      try {
-        const user = provider === 'google' ? await signInWithGoogle() : await signInWithApple();
-        finish(user.displayName);
-      } catch (err) {
-        setError(authErrorMessage(err));
-      }
-    };
-    return (
-      <Screen background={IMG.day} position="62% 25%" overlay="linear-gradient(90deg, rgba(251,247,239,.28) 0%, rgba(251,247,239,.08) 42%, rgba(251,247,239,.82) 100%), linear-gradient(0deg, rgba(251,247,239,.75) 0%, rgba(251,247,239,0) 38%)" tone="light">
-        <TopBar right={<SkipButton label="Skip for now" onClick={() => go('location')} />} />
-        <div className="flex min-h-0 flex-1 items-center justify-center px-5 py-6 sm:justify-end sm:px-10 lg:px-16">
-          <div className="w-full max-w-md rounded-[2rem] border border-white/60 bg-paper/82 p-6 shadow-[0_30px_80px_-35px_rgba(26,43,32,.7)] backdrop-blur-xl sm:p-7">
-            <p className="text-[9px] font-extrabold uppercase tracking-[0.28em] text-tangerine-deep">Account</p>
-            <h1 className="mt-2 font-display text-4xl font-black leading-[0.98] tracking-tight text-sage-950 sm:text-5xl">I’d love to keep <span className="text-tangerine-deep">discovering</span> things with you.</h1>
-            <p className="mt-3 text-[13px] font-semibold leading-snug text-sage-800">Create an account so your saved places, interests and discoveries stay with you wherever you go.</p>
-
-            <div className="mt-5 space-y-2.5">
-              <button onClick={() => void oauth('google')} className="tap flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-ink/10 bg-white text-[13px] font-extrabold text-sage-900 shadow-sm hover:border-sage-500"><GoogleMark />Continue with Google</button>
-              <button onClick={() => void oauth('apple')} className="tap flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-sage-950 text-[13px] font-extrabold text-white hover:bg-sage-800"><AppleMark />Continue with Apple</button>
-              <button onClick={() => setEmailOpen((v) => !v)} aria-expanded={emailOpen} className="tap flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-sage-800 bg-paper text-[13px] font-extrabold text-sage-900 hover:bg-sage-50"><EnvelopeMark />Continue with email</button>
-            </div>
-
-            {emailOpen && (
-              <form className="mt-4 space-y-2.5" onSubmit={(e) => { e.preventDefault(); void submitEmail(); }}>
-                <div className="grid grid-cols-2 rounded-2xl border border-ink/10 bg-parchment p-1" role="tablist" aria-label="Sign up or sign in">
-                  {(['signup', 'signin'] as const).map((m) => (
-                    <button key={m} type="button" role="tab" aria-selected={account.mode === m} onClick={() => setAccount((a) => ({ ...a, mode: m }))} className={`tap rounded-xl py-2.5 text-[10px] font-extrabold uppercase tracking-[0.18em] ${account.mode === m ? 'bg-sage-950 text-honey' : 'text-ink-soft'}`}>{m === 'signup' ? 'Sign up' : 'Sign in'}</button>
-                  ))}
-                </div>
-                {account.mode === 'signup' && <input value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} placeholder="Full name" autoComplete="name" aria-label="Full name" className="h-12 w-full rounded-2xl border-2 border-ink/10 bg-white px-4 text-[13px] font-semibold outline-none focus:border-sage-600" />}
-                <input type="email" value={account.email} onChange={(e) => setAccount({ ...account, email: e.target.value })} placeholder="Email" autoComplete="email" aria-label="Email" required className="h-12 w-full rounded-2xl border-2 border-ink/10 bg-white px-4 text-[13px] font-semibold outline-none focus:border-sage-600" />
-                <input type="password" value={account.password} onChange={(e) => setAccount({ ...account, password: e.target.value })} placeholder={account.mode === 'signup' ? '6+ character password' : 'Password'} autoComplete={account.mode === 'signup' ? 'new-password' : 'current-password'} aria-label="Password" required className="h-12 w-full rounded-2xl border-2 border-ink/10 bg-white px-4 text-[13px] font-semibold outline-none focus:border-sage-600" />
-                {error && <p role="alert" className="rounded-2xl bg-tangerine/15 px-4 py-2.5 text-[11.5px] font-bold leading-snug text-tangerine-deep">{error}</p>}
-                <button type="submit" disabled={!ready} className="tap h-12 w-full rounded-2xl bg-tangerine text-[12px] font-extrabold uppercase tracking-[0.16em] text-honey transition-opacity enabled:hover:bg-tangerine-deep disabled:opacity-40">{account.mode === 'signup' ? 'Create my account' : 'Sign in'}</button>
-                <p className="text-center text-[10px] font-semibold text-ink-soft/80">{authConfigured ? 'Secured with your Lexo account.' : 'Preview build: the account lives only in this browser — nothing is transmitted.'}</p>
-              </form>
-            )}
-            {!emailOpen && error && <p role="alert" className="mt-3 rounded-2xl bg-tangerine/15 px-4 py-2.5 text-[11.5px] font-bold leading-snug text-tangerine-deep">{error}</p>}
-            <button onClick={() => { setAccount((a) => ({ ...a, mode: a.mode === 'signup' ? 'signin' : 'signup' })); setEmailOpen(true); }} className="tap mt-4 block w-full text-center text-[11.5px] font-bold text-sage-800">{account.mode === 'signup' ? 'Already have an account? ' : 'New to Lexo? '}<span className="font-extrabold underline underline-offset-4 decoration-tangerine/50">{account.mode === 'signup' ? 'Sign in' : 'Create an account'}</span></button>
-          </div>
-        </div>
-      </Screen>
     );
   }
 
@@ -363,7 +271,7 @@ export default function Onboarding() {
     const style = adventureStyle(draft.adventurousness);
     return (
       <Screen background={IMG.night} position="50% 35%" overlay="linear-gradient(90deg, rgba(8,15,12,.82) 0%, rgba(8,15,12,.55) 48%, rgba(8,15,12,.18) 100%)" tone="dark">
-        <TopBar dark right={<SkipButton label="Skip" onClick={() => go('account')} dark />} />
+        <TopBar dark right={<SkipButton label="Skip" onClick={enterApp} dark />} />
         <div className="flex min-h-0 flex-1 items-center px-6 py-8 sm:px-10 lg:px-16">
           <div className="max-w-2xl text-honey">
             <Mascot mood="happy" size={112} className="anim-bob" />
@@ -375,7 +283,7 @@ export default function Onboarding() {
               {draft.company.length > 0 && <RevealRow label="Usually exploring">{draft.company.map(companyLabel).join(' · ')}</RevealRow>}
               {draft.note.trim() && <RevealRow label="In your own words">“{draft.note.trim()}”</RevealRow>}
             </div>
-            <button onClick={() => go('account')} className="tap mt-6 inline-flex items-center gap-3 rounded-full bg-tangerine py-4 pl-8 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(35,61,50,.75)] hover:bg-tangerine-deep">That sounds about right<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-950/15"><Arrow dark /></span></button>
+            <button onClick={enterApp} className="tap mt-6 inline-flex items-center gap-3 rounded-full bg-tangerine py-4 pl-8 pr-5 font-display text-lg font-black text-honey shadow-[0_16px_40px_-14px_rgba(35,61,50,.75)] hover:bg-tangerine-deep">That sounds about right<span aria-hidden className="grid h-8 w-8 place-items-center rounded-full bg-sage-950/15"><Arrow dark /></span></button>
           </div>
         </div>
       </Screen>
@@ -542,19 +450,8 @@ function RevealRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-function GoogleMark() {
-  return (
-    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden><path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.3-2.2H12v4.3h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.8 3c2.3-2.2 3.6-5.3 3.6-8.9z" /><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.8-3c-1 .7-2.4 1.2-4 1.2-3.1 0-5.7-2-6.6-4.8H1.5v3.1C3.6 21.2 7.4 24 12 24z" /><path fill="#FBBC05" d="M5.4 14.5c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H1.5C.9 8.5.5 10.2.5 12s.4 3.5 1 5z" /><path fill="#EB4335" d="M12 4.6c2.2 0 3.7 1 4.6 1.8l3.3-3.2C17.8 1 15.2 0 12 0 7.4 0 3.6 2.9 1.5 7L5.4 9.9C6.3 7.1 8.9 4.6 12 4.6z" /></svg>
-  );
-}
 
-function AppleMark() {
-  return <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="currentColor"><path d="M16.365 1.43c0 1.14-.49 2.32-1.23 3.13-.74.81-1.95 1.44-2.96 1.36-.1-1.1.43-2.28 1.16-3.08.74-.8 1.99-1.39 3.03-1.41zM19.93 17.03c-.56 1.28-.83 1.85-1.56 2.99-1.02 1.6-2.46 3.59-4.25 3.6-1.59.02-2-.99-4.16-.98-2.16.01-2.62 1-4.2.98-1.79-.01-3.15-1.8-4.17-3.39C.36 17.18.16 12.76 2 9.6c1.3-2.24 3.35-3.55 5.28-3.55 1.96 0 3.2 1.07 4.83 1.07 1.58 0 2.54-1.07 4.8-1.07 1.71 0 3.52.93 4.68 2.53-4.11 2.25-3.44 8.1 2.34 8.45z"/></svg>;
-}
 
-function EnvelopeMark() {
-  return <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg>;
-}
 
 function PinMark() {
   return <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>;

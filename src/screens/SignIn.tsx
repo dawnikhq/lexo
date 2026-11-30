@@ -4,42 +4,63 @@ import { useApp } from '../state/AppContext';
 import { navigate } from '../lib/router';
 import {
   signInWithEmail,
+  signUpWithEmail,
   signInWithGoogle,
   signInWithApple,
   authConfigured,
   authErrorMessage,
 } from '../lib/auth';
-import { verifyLocalCredential } from '../lib/localAccount';
+import { verifyLocalCredential, createLocalCredential } from '../lib/localAccount';
+import { hasPendingEnter, takePendingEnter } from '../lib/accountFlag';
 
 /**
- * Stand-alone sign-in for people who already have a Lexo account.
- * First-time visitors are sent through onboarding instead (/app) —
- * that's where accounts are created. On success you land straight in the app.
+ * The one account screen for the whole product. New visitors reach it AFTER
+ * the onboarding interview (Landing → questions → here) — auth is the last
+ * thing before the app. People who already have an account reach it from the
+ * website or the gate, and land straight in the app on success.
  */
 export default function SignIn() {
   const app = useApp();
+  const [mode, setMode] = useState<'signin' | 'signup'>(() => (hasPendingEnter() ? 'signup' : 'signin'));
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Entering the app after auth: first-timers finish onboarding here.
+  const enterApp = () => {
+    if (takePendingEnter()) app.completeOnboarding();
+    navigate('/app');
+  };
+
   // Already signed in? There's nothing to do here — hand them the app.
   useEffect(() => {
-    if (app.authUser) navigate('/app');
+    if (app.authUser) enterApp();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.authUser]);
 
-  const ready = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && password.length >= 6;
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  const nameOk = mode === 'signin' || name.trim().length >= 2;
+  const ready = emailOk && password.length >= 6 && nameOk;
 
   const submit = async () => {
     setError(null);
     if (!ready) {
-      setError('Email and a 6+ character password, please.');
+      setError(mode === 'signup'
+        ? 'Give me a name, a real email and a 6+ character password, and we’re in.'
+        : 'Email and a 6+ character password, please.');
       return;
     }
     setBusy(true);
     try {
-      if (authConfigured) {
+      if (mode === 'signup') {
+        if (authConfigured) {
+          await signUpWithEmail(name.trim(), email, password);
+        } else {
+          await createLocalCredential(name.trim(), email, password);
+        }
+      } else if (authConfigured) {
         await signInWithEmail(email, password);
       } else {
         const local = await verifyLocalCredential(email, password);
@@ -48,7 +69,7 @@ export default function SignIn() {
           return;
         }
       }
-      navigate('/app');
+      enterApp();
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
@@ -66,13 +87,15 @@ export default function SignIn() {
     try {
       if (provider === 'google') await signInWithGoogle();
       else await signInWithApple();
-      navigate('/app');
+      enterApp();
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
   };
+
+  const isSignup = mode === 'signup';
 
   return (
     <div className="relative flex h-full w-full flex-col overflow-y-auto bg-paper text-ink">
@@ -101,8 +124,8 @@ export default function SignIn() {
             <div className="flex items-center gap-4">
               <Mascot mood="welcome" size={72} className="shrink-0" />
               <div className="min-w-0">
-                <p className="font-display text-[19px] font-bold leading-snug tracking-[-0.01em] text-ink">Good to see you again.</p>
-                <p className="mt-1 text-[11px] font-medium leading-snug text-ink-soft">Your saved places, your interests and your notes are right where you left them.</p>
+                <p className="font-display text-[19px] font-bold leading-snug tracking-[-0.01em] text-ink">{isSignup ? 'Your discovery profile is ready.' : 'Good to see you again.'}</p>
+                <p className="mt-1 text-[11px] font-medium leading-snug text-ink-soft">{isSignup ? 'One account and your interests, saved places and notes stay with you everywhere.' : 'Your saved places, your interests and your notes are right where you left them.'}</p>
               </div>
             </div>
           </div>
@@ -110,10 +133,10 @@ export default function SignIn() {
 
         {/* Form side */}
         <div className="mx-auto w-full max-w-md">
-          <p className="text-[8.5px] font-bold uppercase tracking-[0.3em] text-ink-soft">Sign in</p>
-          <h1 className="mt-3 font-display text-[clamp(2rem,8vw,3.25rem)] font-bold leading-[1.02] tracking-[-0.03em] text-ink">Welcome<br />back.</h1>
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.3em] text-ink-soft">{isSignup ? 'Create your account' : 'Sign in'}</p>
+          <h1 className="mt-3 font-display text-[clamp(2rem,8vw,3.25rem)] font-bold leading-[1.02] tracking-[-0.03em] text-ink">{isSignup ? <>Welcome<br />to Lexo.</> : <>Welcome<br />back.</>}</h1>
           <span aria-hidden className="mt-4 block h-1 w-12 rounded-full bg-ember" />
-          <p className="mt-4 text-[13px] font-medium leading-relaxed text-ink-soft">Pick up right where you left off — the places you saved, the neighbourhoods you love and the notes you wrote are all waiting.</p>
+          <p className="mt-4 text-[13px] font-medium leading-relaxed text-ink-soft">{isSignup ? 'You answered the whole interview — the last step is this: keep your profile, saved places and notes somewhere that follows you.' : 'Pick up right where you left off — the places you saved, the neighbourhoods you love and the notes you wrote are all waiting.'}</p>
 
           <div className="mt-6 space-y-2.5">
             <button onClick={() => void oauth('google')} disabled={busy} className="tap flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl border border-ink/10 bg-white text-[13px] font-extrabold text-sage-900 shadow-sm transition-colors hover:border-sage-500 disabled:opacity-60">
@@ -133,6 +156,18 @@ export default function SignIn() {
           </div>
 
           <form className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+            {isSignup && (
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Full name"
+                autoComplete="name"
+                aria-label="Full name"
+                required
+                className="h-12 w-full rounded-2xl border-2 border-ink/10 bg-white px-4 text-[13px] font-semibold outline-none transition-colors focus:border-sage-600"
+              />
+            )}
             <input
               type="email"
               value={email}
@@ -147,15 +182,15 @@ export default function SignIn() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              autoComplete="current-password"
+              placeholder={isSignup ? '6+ character password' : 'Password'}
+              autoComplete={isSignup ? 'new-password' : 'current-password'}
               aria-label="Password"
               required
               className="h-12 w-full rounded-2xl border-2 border-ink/10 bg-white px-4 text-[13px] font-semibold outline-none transition-colors focus:border-sage-600"
             />
             {error && <p role="alert" className="rounded-2xl bg-tangerine/15 px-4 py-2.5 text-[11.5px] font-bold leading-snug text-tangerine-deep">{error}</p>}
             <button type="submit" disabled={!ready || busy} className="tap h-12 w-full rounded-2xl bg-tangerine text-[12px] font-extrabold uppercase tracking-[0.16em] text-honey transition-opacity enabled:hover:bg-tangerine-deep disabled:opacity-40">
-              {busy ? 'One moment…' : 'Sign in'}
+              {busy ? 'One moment…' : isSignup ? 'Create my account' : 'Sign in'}
             </button>
             <p className="text-center text-[10px] font-semibold text-ink-soft/80">
               {authConfigured ? 'Secured with your Lexo account.' : 'Preview build: the account lives only in this browser — nothing is transmitted.'}
@@ -163,10 +198,19 @@ export default function SignIn() {
           </form>
 
           <p className="mt-5 text-center text-[12px] font-bold text-sage-800">
-            New to Lexo?{' '}
-            <button onClick={() => navigate('/app')} className="tap underline underline-offset-4 decoration-tangerine/50">
-              Create your account →
-            </button>
+            {isSignup ? (
+              <>Already have an account?{' '}
+                <button onClick={() => { setMode('signin'); setError(null); }} className="tap underline underline-offset-4 decoration-tangerine/50">
+                  Sign in →
+                </button>
+              </>
+            ) : (
+              <>New to Lexo?{' '}
+                <button onClick={() => { setMode('signup'); setError(null); }} className="tap underline underline-offset-4 decoration-tangerine/50">
+                  Create your account →
+                </button>
+              </>
+            )}
           </p>
         </div>
       </div>
