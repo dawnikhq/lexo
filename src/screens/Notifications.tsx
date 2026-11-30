@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useApp } from '../state/AppContext';
-import { rankPlaces, nudgeCopy } from '../lib/discovery';
 import { fetchLiveSpots, liveOfflineLine, type LiveKind } from '../lib/live';
 import Mascot from '../components/Mascot';
-import { dismissPlace } from '../lib/storage';
 
 function a_live(live: { name: string; kind: LiveKind; lat: number; lng: number }) {
   return (
@@ -28,29 +26,14 @@ function nudgesUsedToday(nudgesToday: string): number {
 
 export default function Notifications() {
   const app = useApp();
-  const { prefs, setPrefs, refPoint, refLabel, profile, toast, closeOverlay, openOverlay, isLaunchCity } = app;
-  const [preview, setPreview] = useState<{ placeId?: string; live?: { name: string; kind: LiveKind; lat: number; lng: number; wikipedia?: string }; text: string } | null>(null);
+  const { prefs, setPrefs, refPoint, refLabel, toast, closeOverlay } = app;
+  const [preview, setPreview] = useState<{ live: { name: string; kind: LiveKind; lat: number; lng: number; wikipedia?: string }; text: string } | null>(null);
   const [liveBusy, setLiveBusy] = useState(false);
   const n = prefs.notifications;
   const usedToday = nudgesUsedToday(n.nudgesToday);
   const quietNow = isQuietNow(n.quietStart, n.quietEnd);
 
-  const topPick = useMemo(() => {
-    if (!isLaunchCity) return null;
-    const r = rankPlaces(profile, prefs, refPoint, { limit: 6, includeAdventure: false }).find((p) => !prefs.dismissedIds.includes(p.id));
-    return r ?? null;
-  }, [profile, prefs, refPoint, isLaunchCity]);
-
   const setN = (patch: Partial<typeof n>) => setPrefs({ ...prefs, notifications: { ...n, ...patch } });
-
-  const previewNudge = () => {
-    if (!topPick) return;
-    const text = nudgeCopy(topPick.name, topPick.km, Math.floor(Math.random() * 4));
-    setPreview({ placeId: topPick.id, text });
-    if (n.enabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      try { new Notification('Lexo', { body: text, icon: '/icon.svg' }); } catch { /* preview already visible in-app */ }
-    }
-  };
 
   const previewLiveNudge = () => {
     setLiveBusy(true);
@@ -86,38 +69,24 @@ export default function Notifications() {
             <div className="flex items-start gap-3 p-4">
               <Mascot mood="curious" size={52} className="shrink-0" />
               <div className="min-w-0">
-                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">{preview.live ? '📡 Live radar · unverified' : 'A thoughtful tap on the shoulder'}</p>
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.2em] text-tangerine-deep">📡 Live radar · real-time · unverified</p>
                 <p className="mt-1 text-[13px] font-semibold leading-snug text-sage-900">{preview.text}</p>
               </div>
             </div>
             <div className="flex gap-2 border-t border-sage-200 p-3">
-              {preview.live ? (
-                a_live(preview.live)
-              ) : (
-                <button onClick={() => { closeOverlay(); openOverlay({ kind: 'place', id: preview.placeId! }); }} className="tap flex-1 rounded-xl bg-sage-800 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-honey">Show me</button>
-              )}
-              <button onClick={() => { if (preview?.placeId) { const ids = dismissPlace(preview.placeId); setPrefs({ ...prefs, dismissedIds: ids }); } setPreview(null); toast('Fair enough — I’ll keep looking', '🤝'); }} className="tap flex-1 rounded-xl border border-sage-300 bg-cream py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-sage-800">Not for me</button>
+              {a_live(preview.live)}
+              <button onClick={() => { setPreview(null); toast('Fair enough — I’ll keep looking', '🤝'); }} className="tap flex-1 rounded-xl border border-sage-300 bg-cream py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-sage-800">Not for me</button>
             </div>
           </div>
         ) : (
-          !isLaunchCity ? (
-            <div className="rounded-3xl border border-apricot/45 bg-apricot-soft/25 p-4 text-center">
-              <span className="text-3xl" aria-hidden>🌍</span>
-              <p className="mt-2 font-display text-lg font-bold text-sage-900">No nudges until one is hand-checked nearby.</p>
-              <p className="mt-1 text-[12px] font-semibold leading-relaxed text-ink-soft">You’re anchored around {refLabel}. Lexo won’t invent a “place nearby” it hasn’t hand-checked. Anchor near any hand-checked place — or let the live radar tap you on the shoulder with something real from OpenStreetMap.</p>
-              <button onClick={previewLiveNudge} disabled={liveBusy} className="tap mt-3 inline-flex items-center gap-2 rounded-2xl border border-[#1A73E8]/40 bg-white/70 px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#1A73E8] disabled:opacity-60">
-                {liveBusy ? 'Scanning OpenStreetMap…' : '📡 Preview a live nudge — unverified'}
-              </button>
-            </div>
-          ) : (
-            <button onClick={previewNudge} className="tap flex w-full items-center gap-3 rounded-3xl border-2 border-dashed border-sage-400 bg-sage-50 p-4 text-left">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sage-800 text-xl text-honey">🔔</span>
-              <span>
-                <span className="block text-[13px] font-extrabold text-sage-900">Preview a nudge</span>
-                <span className="block text-[10.5px] font-semibold text-ink-soft">See what a thoughtful tap-on-the-shoulder feels like</span>
-              </span>
+          <div className="rounded-3xl border border-[#1A73E8]/35 bg-[#1A73E8]/5 p-4 text-center">
+            <span className="text-3xl" aria-hidden>📡</span>
+            <p className="mt-2 font-display text-lg font-bold text-sage-900">Live nudges only — always real-time.</p>
+            <p className="mt-1 text-[12px] font-semibold leading-relaxed text-ink-soft">Every nudge is pulled live from OpenStreetMap around {refLabel}, at the moment you ask. Real places you can drive to — unverified, and always labelled as such.</p>
+            <button onClick={previewLiveNudge} disabled={liveBusy} className="tap mt-3 inline-flex items-center gap-2 rounded-2xl border border-[#1A73E8]/40 bg-white/70 px-4 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#1A73E8] disabled:opacity-60">
+              {liveBusy ? 'Scanning OpenStreetMap…' : '📡 Preview a live nudge — real-time'}
             </button>
-          )
+          </div>
         )}
 
         {/* Master switch */}

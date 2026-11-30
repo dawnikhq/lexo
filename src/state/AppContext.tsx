@@ -43,7 +43,7 @@ import {
 import { haversineKm } from '../lib/geo';
 import { onAuthUser, signOutUser as firebaseSignOut, type AuthUser } from '../lib/auth';
 import { syncOnSignIn, pushAll, pushAllNotes } from '../lib/sync';
-import { scanCoPilot, scanWalkCallouts, walkOfflineLine, milestoneLine, isVoiceWorthy, coPilotOfflineLine, type CoPilotCandidate } from '../lib/tripCompanion';
+import { scanCoPilot, milestoneLine, isVoiceWorthy, coPilotOfflineLine, type CoPilotCandidate } from '../lib/tripCompanion';
 import { peekCachedLiveSpots, fetchLiveSpots, liveOfflineLine, type LiveSpot } from '../lib/live';
 import { getCoPilotLine } from '../lib/ai';
 import { PLACE_MAP } from '../data/places';
@@ -364,27 +364,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [pushAnnouncement]);
 
-  /** Walking callout: card for every curated place nearby; voice only for high-rated ones. */
-  const announceWalkCallout = useCallback((candidate: CoPilotCandidate) => {
-    announcedWalkRef.current.add(candidate.place.id);
-    const place = candidate.place;
-    const spoken = isVoiceWorthy(place);
-    const rating = placeRating(place.id);
-    const quote = bestVisitQuote(place.id);
-    const offline = walkOfflineLine(place, candidate.km);
-    void Promise.race([
-      getCoPilotLine(place, 'your walk', loadProfile(), loadPrefs().aiMode, { ratingAvg: rating.avg, ratingCount: rating.count, visitorQuote: quote, activity: 'walk' }),
-      new Promise<{ text: string; source: 'offline' }>((resolve) => setTimeout(() => resolve({ text: offline, source: 'offline' }), 6000)),
-    ]).then((line) => {
-      setWalkCards((prev) => [...prev.slice(-5), {
-        id: crypto.randomUUID?.() ?? `walk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        placeId: place.id,
-        text: line.text,
-        source: line.source,
-        ts: Date.now(),
-      }]);
-      if (voiceOn && spoken) speak(line.text);
-    });
+  /** Walking callout: a live, this-moment spot nearby — never static, never hand-checked. */
+  const announceWalkLiveSpot = useCallback((spot: LiveSpot) => {
+    announcedWalkRef.current.add(spot.id);
+    const line = liveOfflineLine(spot);
+    setWalkCards((prev) => [...prev.slice(-5), {
+      id: crypto.randomUUID?.() ?? `walk-live-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      placeId: spot.id,
+      text: line,
+      source: 'offline',
+      ts: Date.now(),
+    }]);
+    if (voiceOn && !loadPrefs().notifications.drivingMode) speak(line);
   }, [voiceOn]);
 
   /* ── Active trip: geolocation watch ── */
@@ -478,22 +469,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const moved = last ? haversineKm(last, fix) : Infinity;
         if (moved >= 0.12) {
           walkScanRef.current = { lat: fix.lat, lng: fix.lng };
-          for (const candidate of scanWalkCallouts({ lat: fix.lat, lng: fix.lng }, 1.5, announcedWalkRef.current)) {
-            announceWalkCallout(candidate);
-          }
           if (!livePrefetchedRef.current) {
             livePrefetchedRef.current = true;
             void fetchLiveSpots({ lat: fix.lat, lng: fix.lng }).catch(() => {});
           }
-          const liveNear = peekCachedLiveSpots({ lat: fix.lat, lng: fix.lng }, 1.5).filter((spot) => !announcedLiveRef.current.has(spot.id));
-          if (liveNear.length > 0) announceLiveSpot(liveNear[0], true);
+          const liveNear = peekCachedLiveSpots({ lat: fix.lat, lng: fix.lng }, 1.5).filter((spot) => !announcedWalkRef.current.has(spot.id));
+          if (liveNear.length > 0) announceWalkLiveSpot(liveNear[0]);
         }
       },
       () => { /* location denied — the near-me list falls back to the area anchor */ },
       { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 },
     );
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [walkMode, announceWalkCallout]);
+  }, [walkMode, announceWalkLiveSpot]);
 
   // Best-effort screen wake lock while a trip is active.
   useEffect(() => {
@@ -598,13 +586,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (prefsNow.locationUsed === 'device' && prefsNow.deviceCoords) {
       const origin = { lat: prefsNow.deviceCoords.lat, lng: prefsNow.deviceCoords.lng };
       walkScanRef.current = { ...origin };
-      for (const candidate of scanWalkCallouts(origin, 1.5, announcedWalkRef.current)) {
-        announceWalkCallout(candidate);
-      }
+      const liveNear = peekCachedLiveSpots(origin, 1.5).filter((spot) => !announcedWalkRef.current.has(spot.id));
+      for (const spot of liveNear.slice(0, 1)) announceWalkLiveSpot(spot);
     }
     setWalkMode(true);
     toast("Walking mode on — I'll point out anything worth a look", '🚶');
-  }, [activeTrip, toast, announceWalkCallout]);
+  }, [activeTrip, toast, announceWalkLiveSpot]);
 
   const endWalk = useCallback(() => {
     setWalkMode(false);

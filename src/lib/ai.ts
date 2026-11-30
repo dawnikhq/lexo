@@ -17,9 +17,8 @@ import {
 } from 'firebase/ai';
 import { getFirebaseApp, ensureAppCheck, isFirebaseConfigured, CLOUD_MODEL } from './firebase';
 import { aiCacheGet, aiCacheSet, loadSaved } from './storage';
-import { rankPlaces } from './discovery';
 import { PLACE_MAP } from '../data/places';
-import { estimateDrive, haversineKm } from './geo';
+import { peekCachedLiveSpots, liveKindLabel } from './live';
 import type { AiMode, AiSource, AnswerSource, DiscoveryProfile, Place, Prefs, ChatMessage } from '../types';
 
 export interface LexoAnswer {
@@ -42,7 +41,8 @@ Rules you never break:
 - Never exaggerate splendour; one "lovely" is plenty. No bullet-pointed encyclopedia tone.
 - No markdown headings or bold. Plain sentences, calm punctuation.
 - If the user may be driving, keep it to a couple of sentences and tell them to keep their eyes on the road.
-- If asked what you are: you're Lexo, not a generic chatbot — you help people notice interesting places and stories around them.`;
+- If asked what you are: you're Lexo, not a generic chatbot — you help people notice live places near them.
+- When places are suggested, suggest ONLY the live finds listed in the prompt (real-time OpenStreetMap, unverified) or the place the person is looking at. Never invent a place, never recall a far-away favourite. Present live finds as live, unverified finds within a short drive, and always suggest a double-check before committing.`;
 
 function profileSummary(p: DiscoveryProfile): string {
   if (!p.onboardingCompleted) return 'New user; no profile yet. Keep it broad and welcoming.';
@@ -172,7 +172,7 @@ export async function chatWithLexo(
   userText: string,
   ctx: { placeId?: string | null; profile: DiscoveryProfile; prefs: Prefs; ref: { lat: number; lng: number } },
 ): Promise<LexoAnswer> {
-  const recs = maybeRecommendations(userText, ctx.profile, ctx.prefs, ctx.ref);
+  const recs = maybeRecommendations(userText, ctx.ref);
   const place = ctx.placeId ? PLACE_MAP[ctx.placeId] : null;
 
   if (!isFirebaseConfigured) return offlineChatReply(userText, { ...ctx, place });
@@ -183,8 +183,12 @@ export async function chatWithLexo(
     .join('\n');
 
   const driving = ctx.prefs.notifications.drivingMode || /\b(driving|on the road|in (the|my) car|at the wheel)\b/i.test(userText);
+  const liveSpots = peekCachedLiveSpots(ctx.ref, 25).slice(0, 6);
+  const liveLine = liveSpots.length
+    ? `Live finds around the person right now — real-time from OpenStreetMap, unverified, within a short drive:\n${liveSpots.map((s) => `- ${s.name} (${liveKindLabel(s.kind)}, ${s.km < 1 ? '<1 km' : `${s.km.toFixed(1)} km`} away${s.notable ? ', notable' : ''})`).join('\n')}\nIf suggesting places, suggest ONLY from this list, and say plainly they are live, unverified finds nearby.`
+    : 'Live finds nearby right now: none loaded yet (the radar refreshes as the person moves). Never invent places — say plainly that you don’t have anything real to point to right now.';
 
-  const prompt = `${PERSONA}\n\nPerson profile: ${profileSummary(ctx.profile)}\nThey are near: ${ctx.ref.lat.toFixed(3)}, ${ctx.ref.lng.toFixed(3)}.\n${place ? `\nCurrent place context:\n${placeFacts(place)}\n` : ''}\nConversation so far:\n${recent || '(beginning)'}\n\nPerson: ${userText}\nLexo:${driving ? '\n(They may be driving — two short sentences max, no lists, no thinking prompts.)' : ''}`;
+  const prompt = `${PERSONA}\n\nPerson profile: ${profileSummary(ctx.profile)}\nThey are near: ${ctx.ref.lat.toFixed(3)}, ${ctx.ref.lng.toFixed(3)}.\n${liveLine}\n${place ? `\nCurrent place context:\n${placeFacts(place)}\n` : ''}\nConversation so far:\n${recent || '(beginning)'}\n\nPerson: ${userText}\nLexo:${driving ? '\n(They may be driving — two short sentences max, no lists, no thinking prompts.)' : ''}`;
 
   try {
     // One inference attempt only. The grounded-then-plain double attempt could
@@ -205,36 +209,29 @@ export async function chatWithLexo(
 
 function maybeRecommendations(
   text: string,
-  profile: DiscoveryProfile,
-  prefs: Prefs,
   ref: { lat: number; lng: number },
 ): { ids: string[] } | null {
-  if (!/\b(somewhere|anywhere|where (can|should)|recommend|suggest|find me|take me|go (to|somewhere)|places? (to|for|near|around)|afternoon|weekend|date|with (my )?(kids|family|friends)|chill|hang out)\b/i.test(text)) {
+  if (!/\b(somewhere|anywhere|where (can|should)|recommend|suggest|find me|take me|go (to|somewhere)|places? (to|for|near|around)|afternoon|weekend|date|with (my )?(kids|family|friends)|chill|hang out|near me|around here|nearby)\b/i.test(text)) {
     return null;
   }
-  const picks = rankPlaces(profile, prefs, ref, { limit: 3, includeAdventure: false });
-  return picks.length ? { ids: picks.map((p) => p.id) } : null;
+  const live = peekCachedLiveSpots(ref, 25).slice(0, 3);
+  return live.length ? { ids: live.map((s) => s.id) } : null;
 }
 
 /* ── Offline brain (curated, honest, always on) ─────────────────────────── */
-
-const STOP_WORDS = new Set(['the', 'a', 'an', 'and', 'or', 'to', 'of', 'is', 'it', 'in', 'on', 'for', 'with', 'me', 'my', 'i', 'you', 'your', 'what', 'where', 'how', 'are', 'there']);
 
 function offlineChatReply(
   userText: string,
   ctx: { placeId?: string | null; profile: DiscoveryProfile; prefs: Prefs; ref: { lat: number; lng: number }; place?: Place | null },
 ): LexoAnswer {
   const q = userText.toLowerCase();
-  const { profile, prefs, ref } = ctx;
+  const { ref } = ctx;
   const place = ctx.place ?? (ctx.placeId ? PLACE_MAP[ctx.placeId] : null);
 
-  const tokens = new Set(q.split(/[^a-z]+/).filter((t) => t.length > 2 && !STOP_WORDS.has(t)));
-
-  const named = Object.values(PLACE_MAP).find((p) =>
-    p.name.toLowerCase().split(/[\s()—-]+/).filter((w) => w.length > 4).some((w) => tokens.has(w)),
-  );
-
-  const top = (n = 3) => rankPlaces(profile, prefs, ref, { limit: n, includeAdventure: /\b(adventure|trip|day out|far)\b/i.test(q) });
+  const live = peekCachedLiveSpots(ref, 25).slice(0, 3);
+  const liveLine = live.length
+    ? `Live, as of just now: ${live.map((s) => `${s.name} (${liveKindLabel(s.kind)})`).join(', ')} — real-time from OpenStreetMap, unverified, within a short drive.`
+    : 'I don’t have any live spots cached at this moment — the radar refreshes as you move.';
 
   if (/\b(who|what) are you\b/.test(q)) {
     return {
@@ -245,7 +242,7 @@ function offlineChatReply(
   if (/(driv|on the road|in (the|my) car|at the wheel)/.test(q)) {
     return {
       source: 'offline',
-      text: "Then eyes on the road — I'll keep it short. There's a lovely Moraine Lake roughly that way if you're heading your usual direction. For anything longer, wait until you're parked.",
+      text: "Then eyes on the road — I'll keep it short. I'll only speak to what's live and verified on the radar; anything bigger, wait until you're parked.",
     };
   }
   if (/\b(hours?|open|closing|price|ticket|fee|cost)\b/.test(q) && place) {
@@ -254,52 +251,13 @@ function offlineChatReply(
       text: `Honest answer: I'd be guessing if I gave you exact hours or prices — venues change them often. ${place.hours}. Always worth a quick check before you go; I'd rather say that than send you to locked gates.`,
     };
   }
-  if (named) {
-    const km = haversineKm(ref, named);
+  if (/(peace|quiet|calm|relax|chill)/.test(q) || /\b(beautiful|photo|picture|view|scenic|sunset)\b/.test(q) || /\b(family|kids|children)\b/.test(q) || /\b(learn|history|story|stories|museum|old)\b/.test(q) || /\b(near|around|close|here|somewhere|anywhere|afternoon|weekend|go|recommend|suggest|what should|where should)\b/.test(q)) {
     return {
       source: 'offline',
-      placeIds: [named.id],
-      text: `Ah, ${named.name}. ${named.shortIntro} It's about ${km < 10 ? km.toFixed(1) : Math.round(km)} km from you — roughly ${estimateDrive(km).replace('≈ ', '')}. Want its story, or the practical bits?`,
-    };
-  }
-  if (/(peace|quiet|calm|relax|chill)/.test(q)) {
-    const picks = top(3);
-    return {
-      source: 'offline',
-      placeIds: picks.slice(0, 3).map((p) => p.id),
-      text: "Three properly calm options. Muri Okunola Park for a small dose, Lufasi or Jhalobia if you have more time — each one quieter than the last.",
-    };
-  }
-  if (/\b(beautiful|photo|picture|view|scenic|sunset)\b/.test(q)) {
-    const picks = rankPlaces(profile, prefs, ref, { limit: 6 }).filter((p) => p.experiences.includes('photo') || p.categories.includes('scenic') || p.categories.includes('beaches')).slice(0, 3);
-    return {
-      source: 'offline',
-      placeIds: picks.map((p) => p.id),
-      text: "Bring the camera. These three will not disappoint — golden hour at the beaches, the bridge at dusk, and Nike Art Centre any time the light is good inside.",
-    };
-  }
-  if (/\b(family|kids|children)\b/.test(q)) {
-    const picks = rankPlaces(profile, prefs, ref, { limit: 12 }).filter((p) => p.experiences.includes('family')).slice(0, 3);
-    return {
-      source: 'offline',
-      placeIds: picks.map((p) => p.id),
-      text: "Family-wise, you want space and something to wonder at. Moraine Lake by day, Cappadocia if they're brave, Fushimi Inari if they're smaller.",
-    };
-  }
-  if (/\b(learn|history|story|stories|museum|old)\b/.test(q)) {
-    const picks = rankPlaces(profile, prefs, ref, { limit: 12 }).filter((p) => p.experiences.includes('learn') || p.categories.includes('history')).slice(0, 3);
-    return {
-      source: 'offline',
-      placeIds: picks.map((p) => p.id),
-      text: "Oh, now you're speaking my language. Machu Picchu and Angkor Wat carry the guide's biggest stories; Cappadocia at sunrise if you fancy balloons with your history.",
-    };
-  }
-  if (/\b(near|around|close|here|somewhere|anywhere|afternoon|weekend|go)\b/.test(q)) {
-    const picks = top(3);
-    return {
-      source: 'offline',
-      placeIds: picks.map((p) => p.id),
-      text: "Here's where my attention keeps landing. Any of these works; tap one and I'll tell you why I chose it.",
+      placeIds: live.length ? live.map((s) => s.id) : undefined,
+      text: live.length
+        ? `My offline brain can't invent gems — but the live radar can prove them. ${liveLine} Which mood are we after, and I'll help you narrow it?`
+        : `My offline brain can't invent gems either. ${liveLine} Tell me your mood and I'll tell you honestly what I can and can't back up.`,
     };
   }
   if (/\b(save|saved|bookmark)\b/.test(q)) {
@@ -319,7 +277,7 @@ function offlineChatReply(
   }
   return {
     source: 'offline',
-    text: "I might be on my offline brain right now, but I never run dry on good places. Ask me for somewhere peaceful, beautiful, or full of history — or name a place and I'll tell you its story.",
+    text: "I might be on my offline brain right now, but the live radar still knows your neighbourhood. Ask me for somewhere calm, somewhere beautiful, or somewhere with a story — I'll answer from what's real around you.",
   };
 }
 

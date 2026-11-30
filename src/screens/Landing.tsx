@@ -82,8 +82,8 @@ export default function Landing() {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[
               { n: '01', title: 'Say where you are', body: 'Turn on location, or type any city on Earth — Lagos, Abuja, Sydney, your hometown. Your exact movements never leave your device; searches are rounded to a kilometre.' },
-              { n: '02', title: 'Get picked for you', body: 'Lexo ranks real places near you against your onboarding profile — live from OpenStreetMap, clearly labelled as unverified — plus a hand-checked world guide around Cape Town.' },
-              { n: '03', title: 'Go, with the story', body: 'Each place carries its story — hand-checked where we’ve stood in front of it, Wikipedia-linked where we haven’t. Navigate with one tap; keep the field notes for yourself or share them.' },
+              { n: '02', title: 'Get picked for you', body: 'Lexo scans live OpenStreetMap data around your anchor right now and ranks real, drive-to places against your onboarding profile — labelled as unverified, because they are, honestly.' },
+              { n: '03', title: 'Go, with the story', body: 'Each find comes with its Wikipedia story where one exists — opened by you, never rewritten by us. Navigate with one tap to live Google directions; keep the field notes for yourself or share them.' },
             ].map((step) => (
               <div key={step.n} className="rounded-[28px] border border-ink/8 bg-paper p-6 card-shadow">
                 <p className="font-display text-[13px] font-extrabold text-tangerine-deep">{step.n}</p>
@@ -100,12 +100,12 @@ export default function Landing() {
         <div className="mx-auto grid max-w-[1400px] grid-cols-1 items-center gap-8 px-6 py-16 md:grid-cols-2 lg:px-12">
           <div>
             <p className="text-[8.5px] font-bold uppercase tracking-[0.3em] text-ink-soft">Honest coverage, on purpose</p>
-            <h2 className="mt-3 font-display text-3xl font-bold leading-[1.05] tracking-[-0.02em] text-ink md:text-4xl">Cape Town, hand-checked.<br />Everywhere, honestly live.</h2>
+            <h2 className="mt-3 font-display text-3xl font-bold leading-[1.05] tracking-[-0.02em] text-ink md:text-4xl">Everywhere,<br />honestly live.</h2>
             <p className="mt-4 max-w-md text-[13px] font-medium leading-relaxed text-ink-soft">
-              The world guide is written by a human who has stood in front of every place: Cape Town first, more coming. Everywhere else — Lagos, Abuja, Sydney, London — Lexo shows you live places from OpenStreetMap, marked <span className="font-bold text-ink">“Live · unverified”</span>, with their Wikipedia story attached where one exists. It never invents a hidden gem, and it never pretends to have.
+              Lexo doesn’t curate a static list of faraway favourites. Every place it suggests is a live find from OpenStreetMap within a short drive of wherever you’re anchored — Lagos, Abuja, Sydney, London — marked <span className="font-bold text-ink">“Live · unverified”</span>, with its Wikipedia story attached where one exists. It never invents a hidden gem, and it never pretends to have.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
-              {['Lagos, Nigeria', 'Abuja, Nigeria', 'Cape Town, hand-checked', 'Sydney, Australia'].map((city) => (
+              {['Lagos, Nigeria', 'Abuja, Nigeria', 'Cape Town, South Africa', 'Sydney, Australia'].map((city) => (
                 <span key={city} className="rounded-full border border-ink/10 bg-figma-sage px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-ink">{city}</span>
               ))}
             </div>
@@ -114,11 +114,11 @@ export default function Landing() {
             <p className="text-[8.5px] font-extrabold uppercase tracking-[0.26em] text-apricot-soft">What you get, wherever you are</p>
             <ul className="mt-4 space-y-3 text-[13px] font-medium leading-snug text-honey/95">
               {[
-                'Pins + stories for Cape Town, written and verified by a person',
-                'Live radar anywhere on Earth: OSM finds, Wikipedia-tagged, unverified and honest about it',
+                'Live radar anywhere on Earth: real OSM finds within a drive of you, labelled unverified',
+                'Wikipedia-tagged stories wherever one exists — opened by you, never rewritten',
                 'Weather right now at your anchor — Open-Meteo, live',
                 'A co-pilot that rides along on the drive, and field notes when you get there',
-                'Works offline for the guide; syncs when you’re back',
+                'Works offline for your saved world and interests; live radar catches up when you’re back',
               ].map((line) => (
                 <li key={line} className="flex items-start gap-2.5">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="#EE874C" aria-hidden className="mt-0.5 shrink-0"><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
@@ -137,11 +137,11 @@ export default function Landing() {
           <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.02em] text-ink md:text-4xl">Fair questions, straight answers.</h2>
           <div className="mt-8 grid gap-3 md:grid-cols-2">
             {[
-              { q: 'What cities does Lexo work in?', a: 'All of them, honestly. The hand-checked world guide covers Cape Town today and grows from here. Everywhere else — Lagos, Abuja, Sydney, anywhere — the live radar shows real OpenStreetMap finds near your anchor, labelled unverified, with Wikipedia story links.' },
+              { q: 'What cities does Lexo work in?', a: 'All of them, honestly. Wherever you anchor — Lagos, Abuja, Sydney, anywhere — the live radar shows real OpenStreetMap finds within a short drive, labelled unverified, with Wikipedia story links where one exists.' },
               { q: 'Is the live data accurate?', a: 'It’s real, not verified. Live finds come straight from OpenStreetMap contributors — hours, access and quality unverified. Lexo shows the source, never hides it, and never upgrades a live find into a “hidden gem”.' },
-              { q: 'Does Lexo work offline?', a: 'The hand-checked guide, your saved places and your interests live on your device, so yes — the core works offline. Live radar, weather, stories and account sync need a connection; they catch up when you’re back.' },
+              { q: 'Does Lexo work offline?', a: 'Your saved places and your interests live on your device, so yes — the core works offline. Live radar, weather, stories and account sync need a connection; they catch up when you’re back.' },
               { q: 'Where does my location go?', a: 'Nowhere you wouldn’t expect. Distance math happens on your device. When Lexo asks OpenStreetMap for what’s nearby, the request is rounded to about a kilometre — never a precise trail. Weather goes to Open-Meteo at your anchor. Details: /privacy.' },
-              { q: 'Who writes the stories?', a: 'Two kinds. Hand-checked places carry stories written and verified by the Lexo field team. Everything else links straight out to Wikipedia — real articles, clearly marked, opened by you, never rewritten by us.' },
+              { q: 'Who writes the stories?', a: 'Wikipedia — real articles, clearly marked, opened by you, never rewritten by us. Field notes from the Lexo community (when you write one) get clearly marked as personal, unverified accounts of a visit.' },
               { q: 'What does Lexo cost?', a: 'Lexo is free to use today. If that ever changes you’ll hear it from Lexo — plainly — before anything touches your wallet.' },
             ].map(({ q, a }) => (
               <details key={q} className="group rounded-3xl border border-ink/8 bg-paper p-5 open:card-shadow">
