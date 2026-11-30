@@ -242,7 +242,7 @@ export default function FieldNote({ placeId }: { placeId: string }) {
           {(rating != null || recommend != null) && (
             <p className="text-[11px] font-bold text-sage-800">Rated {rating != null ? `${rating}/5` : '—'}{recommend ? ` · ${recommend === 'yes' ? 'would send a friend' : recommend === 'maybe' ? 'maybe would' : 'wouldn’t'}` : ''} — counts toward the community score.</p>
           )}
-          <p className="max-w-[36ch] text-[9.5px] font-semibold text-ink-soft/80">{tally.label} · community grade grows with honest notes. Rewards for top creators arrive with the creator program — the points are yours either way.</p>
+          <p className="max-w-[36ch] text-[9.5px] font-semibold text-ink-soft/80">{tally.label} · community grade grows with honest notes.</p>
           <div className="flex gap-2">
             <button onClick={() => { setPhoto(null); setText(''); setTags([]); setRating(null); setRecommend(null); setResult(null); setPhase('compose'); }} className="tap rounded-2xl border-2 border-sage-800 px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-sage-900">Add another</button>
             <button onClick={closeOverlay} className="tap rounded-2xl bg-sage-800 px-6 py-3 text-[11px] font-extrabold uppercase tracking-wider text-honey">Done</button>

@@ -21,7 +21,7 @@ import { liveKindIcon, liveKindLabel } from '../lib/live';
 export default function MapScreen() {
   const app = useApp();
   const { refPoint, refLabel, usingDeviceLocation, tripFix } = app;
-  const { spots, state: liveState, updatedAt } = useLiveSpots(refPoint, 25);
+  const { spots, state: liveState } = useLiveSpots(refPoint, 25);
   const [googleJsFailed, setGoogleJsFailed] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
   const { activeTrip, openNav, walkMode, walkFix, startWalk, endWalk, setChatSeed, openChat } = app;
@@ -63,10 +63,8 @@ export default function MapScreen() {
   const liveNote = liveState === 'error'
     ? 'Live radar unreachable — the map still works.'
     : liveState === 'empty'
-      ? 'OpenStreetMap knows nothing named nearby yet — under-mapped, not empty.'
-      : updatedAt
-        ? `Real-time · OpenStreetMap · unverified · ${spots.length} around you · updated ${new Date(updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-        : 'Real-time · OpenStreetMap · unverified';
+      ? 'Nothing named nearby yet.'
+      : `${spots.length} around you`;
 
   const topSpots = useMemo(() => [...spots].sort((a, b) => a.km - b.km).slice(0, 8), [spots]);
 
@@ -76,12 +74,8 @@ export default function MapScreen() {
       <aside className="hidden w-[400px] shrink-0 flex-col overflow-y-auto no-scrollbar border-r border-ink/8 bg-paper px-7 py-6 lg:flex xl:w-[440px]">
         <h1 className="font-display text-[40px] font-bold leading-[1.02] tracking-[-0.03em] text-ink">Around you,<br />right now.</h1>
         <p className="mt-2 text-[12.5px] font-medium text-ink-soft">
-          Real-time places from across the whole area around {refLabel} — straight from OpenStreetMap, live at the moment you look. Never hand-checked, never far away.
+          Places around {refLabel} right now.
         </p>
-        <div className="mt-4 flex w-fit items-center gap-2 rounded-full border border-[#1A73E8]/25 bg-[#1A73E8]/8 px-3 py-1.5 text-[8px] font-extrabold uppercase tracking-[0.18em] text-[#1A73E8]">
-          <span aria-hidden className="relative grid h-2 w-2 place-items-center"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1A73E8]/60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#1A73E8]" /></span>
-          Real-time · live · unverified
-        </div>
         <h2 className="mt-6 font-display text-[20px] font-bold tracking-[-0.01em] text-ink">Live around {refLabel.split(',')[0]}</h2>
         <p className="mt-0.5 text-[11px] font-medium text-ink-soft">{liveNote}</p>
         <ul className="mt-3 space-y-2.5 pb-6">
@@ -92,7 +86,7 @@ export default function MapScreen() {
             <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Live radar can’t reach OpenStreetMap from here. The map and your saved world still work — the radar catches up when you’re back online.</li>
           )}
           {liveState === 'empty' && (
-            <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Nothing named anywhere in your area on OpenStreetMap yet — likely under-mapped, not empty. Ask Lexo anyway.</li>
+            <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Nothing named nearby yet.</li>
           )}
           {topSpots.map((spot) => (
             <li key={spot.id}>
@@ -112,10 +106,6 @@ export default function MapScreen() {
             </li>
           ))}
         </ul>
-        <p className="mt-auto flex items-start gap-2 border-t border-ink/8 pt-4 text-[9.5px] font-medium leading-snug text-ink-soft/80">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--color-ink)" aria-hidden className="mt-0.5 shrink-0"><path d="M12 2c.3 3.89 2.93 6.52 6.82 6.82-3.89.3-6.52 2.93-6.82 6.82-.3-3.89-2.93-6.52-6.82-6.82C9.07 8.52 11.7 5.89 12 2z" /></svg>
-          Live means now: these are pulled from OpenStreetMap as you look. I can’t vouch for them — double-check anything you don’t want to drive for nothing.
-        </p>
       </aside>
 
       {/* ── The Google map ── */}

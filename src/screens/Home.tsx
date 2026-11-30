@@ -106,9 +106,6 @@ export default function Home() {
           </button>
         </div>
 
-        <p className="mt-6 px-6 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
-          {usingDeviceLocation ? 'Live around your position' : `Anchored around ${refLabel}`} · Real-time OpenStreetMap · every pick is a live find from across your whole area · always on-device
-        </p>
       </main>
 
       {/* ── Desktop layout ── */}
@@ -138,9 +135,6 @@ export default function Home() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg>
         </button>
 
-        <p className="mt-auto pt-2 text-center text-[9px] font-semibold uppercase tracking-[0.2em] text-ink-soft/50">
-          {usingDeviceLocation ? 'Live around your position' : `Anchored around ${refLabel}`} · Real-time OpenStreetMap · every pick is a live find from across your whole area · on-device
-        </p>
       </div>
 
       {locationSheet && <LocationSheet onClose={() => setLocationSheet(false)} />}

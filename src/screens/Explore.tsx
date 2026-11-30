@@ -35,7 +35,7 @@ function FeelingIcon({ id }: { id: FeelingId }) {
  */
 export default function Explore() {
   const app = useApp();
-  const { refPoint, refLabel, usingDeviceLocation } = app;
+  const { refPoint, refLabel } = app;
   const [query, setQuery] = useState('');
   const [intent, setIntent] = useState<FeelingId | null>(null);
   const [nameHits, setNameHits] = useState<LiveSpot[] | null>(null);
@@ -47,7 +47,7 @@ export default function Explore() {
     if (seed) { setQuery(seed); app.setChatSeed(null); }
   }, [app]);
 
-  const { spots, state, updatedAt } = useLiveSpots(refPoint);
+  const { spots, state } = useLiveSpots(refPoint);
   const activeFeeling = intent ? FEELINGS.find((f) => f.id === intent) ?? null : null;
 
   // Live name search — ask OSM directly for places whose name matches, so a find
@@ -128,7 +128,6 @@ export default function Explore() {
           </label>
           <button onClick={() => { app.setChatSeed('Surprise me with a live place near me I have not been — somewhere I will actually love.'); app.openChat(null); }} className="tap hidden h-13 shrink-0 rounded-full bg-ink px-6 py-3 font-display text-[13px] font-bold text-paper transition-transform hover:-translate-y-0.5 lg:block">Find my next discovery</button>
         </div>
-        <p className="mt-2 text-[8px] font-extrabold uppercase tracking-[0.2em] text-azure">Real-time · OpenStreetMap · unverified · from across the whole area around {usingDeviceLocation ? 'your live position' : refLabel.split(',')[0]}{updatedAt ? ` · updated ${new Date(updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 pb-6 md:mx-auto md:w-full md:max-w-6xl md:px-6 lg:px-10">
