@@ -166,6 +166,35 @@ function diversify<T extends Omit<LiveSpot, 'km'> & { km: number }>(spots: T[], 
   return out;
 }
 
+/** Public Overpass mirrors, tried in order — one rate-limited mirror must not empty the radar. */
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
+
+/** POST an Overpass QL query, walking the mirrors until one answers. Throws when every mirror fails. */
+async function postOverpass(query: string, timeoutMs: number, signal?: AbortSignal): Promise<{ elements?: OverpassElement[] }> {
+  const body = 'data=' + encodeURIComponent(query);
+  let lastError: unknown = null;
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    if (signal?.aborted) break;
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        body,
+        signal: withTimeoutSignal(signal, timeoutMs),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      });
+      if (!res.ok) { lastError = new Error(`Overpass ${res.status} from ${endpoint}`); continue; }
+      return (await res.json()) as { elements?: OverpassElement[] };
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('All Overpass mirrors unreachable');
+}
+
 const WORLD_POI_URL = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_WORLD_POI_URL ?? '').trim();
 const VALID_KINDS: ReadonlySet<string> = new Set(['attraction', 'museum', 'viewpoint', 'historic', 'natural', 'park', 'artwork']);
 
@@ -247,15 +276,7 @@ async function fetchFromOverpass(
   signal?: AbortSignal,
   bbox?: LiveBBox | null,
 ): Promise<Omit<LiveSpot, 'km'>[]> {
-  const body = 'data=' + encodeURIComponent(buildQuery(radiusM, anchor.lat, anchor.lng, bbox));
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    body,
-    signal: withTimeoutSignal(signal, 22_000),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  const json = (await res.json()) as { elements?: OverpassElement[] };
+  const json = await postOverpass(buildQuery(radiusM, anchor.lat, anchor.lng, bbox), 20_000, signal);
   return parseNamedElements(json.elements ?? []);
 }
 
@@ -313,15 +334,7 @@ export async function searchLiveSpots(
     }
   }
 
-  const body = 'data=' + encodeURIComponent(buildNameQuery(radiusM, from.lat, from.lng, q, bbox));
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    body,
-    signal: withTimeoutSignal(opts.signal, 22_000),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  const json = (await res.json()) as { elements?: OverpassElement[] };
+  const json = await postOverpass(buildNameQuery(radiusM, from.lat, from.lng, q, bbox), 20_000, opts.signal);
   return withDistance(parseNamedElements(json.elements ?? []), from).slice(0, MAX_RESULTS);
 }
 
