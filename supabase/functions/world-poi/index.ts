@@ -4,7 +4,8 @@
 //   → { source: "cache" | "overpass", spots: [...] }
 // Sweeps the WHOLE anchored area (default 90 km, cap 120 km) — popular
 // finds, quiet ones, unusual ones — round-robined across kinds so the mix
-// is never 30 of the same kind.
+// is never 30 of the same kind. The sweep covers the same categories the
+// client does, including leisure=nature_reserve (wildlife parks, reserves).
 //
 // 1) Serves rows from public.world_poi (bbox pre-filter + haversine, fast).
 // 2) On a cache miss it queries Overpass server-side, upserts what it finds
@@ -49,25 +50,50 @@ const haversine = (lat1: number, lng1: number, lat2: number, lng2: number) => {
   return 2 * R * Math.asin(Math.sqrt(a));
 };
 
-async function overpassFallback(lat: number, lng: number, radiusM: number) {
-  const q = `[out:json][timeout:20];(
-    nwr["tourism"~"^(attraction|museum|viewpoint|artwork)$"]["name"](around:${radiusM},${lat},${lng});
-    nwr["historic"]["name"](around:${radiusM},${lat},${lng});
-    nwr["natural"~"^(peak|waterfall|volcano|cave_entrance|beach)$"]["name"](around:${radiusM},${lat},${lng});
-  );out center 240;`;
-  const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: q });
+async function runOverpass(ql: string) {
+  const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: ql });
   if (!res.ok) return [];
   const json = await res.json();
   return (json.elements ?? []).filter((el: any) => el.tags?.name).map((el: any) => ({
     id: `osm/${el.type}/${el.id}`,
     name: el.tags.name,
-    kind: el.tags.tourism === 'museum' ? 'museum' : el.tags.tourism === 'viewpoint' || el.tags.natural === 'peak' ? 'viewpoint'
-      : el.tags.historic ? 'historic' : el.tags.natural ? 'natural'
-      : el.tags.tourism === 'artwork' ? 'artwork' : 'attraction',
+    kind: el.tags.tourism === 'museum' || el.tags.tourism === 'gallery' ? 'museum'
+      : el.tags.tourism === 'viewpoint' || el.tags.natural === 'peak' ? 'viewpoint'
+      : el.tags.tourism === 'artwork' ? 'artwork'
+      : el.tags.historic ? 'historic'
+      : el.tags.natural ? 'natural'
+      : el.tags.leisure ? 'park'
+      : el.tags.landuse === 'conservation' ? 'natural'
+      : 'attraction',
     lat: el.lat ?? el.center?.lat, lng: el.lon ?? el.center?.lon,
     notable: Boolean(el.tags.wikipedia || el.tags.wikidata),
     wikipedia: el.tags.wikipedia?.replace(/^en:/, ''), wikidata: el.tags.wikidata,
   })).filter((s: any) => Number.isFinite(s.lat));
+}
+
+const SWEEP_QUERY = (radiusM: number, lat: number, lng: number) => `[out:json][timeout:20];(
+  nwr["tourism"~"^(attraction|museum|viewpoint|artwork|zoo|aquarium|theme_park|gallery)$"]["name"](around:${radiusM},${lat},${lng});
+  nwr["historic"~"^(castle|monument|ruins|archaeological_site|memorial|ruin|fort|palace|monastery|abbey)$"]["name"](around:${radiusM},${lat},${lng});
+  nwr["natural"~"^(peak|waterfall|volcano|cave_entrance|beach|cliff|reef|glacier|geyser)$"]["name"](around:${radiusM},${lat},${lng});
+  nwr["leisure"~"^(park|garden|nature_reserve|wildlife_park|wildlife_reserve)$"]["name"](around:${radiusM},${lat},${lng});
+  nwr["landuse"="conservation"]["name"](around:${radiusM},${lat},${lng});
+);out center 240;`;
+
+const escapeOverpassRegex = (raw: string) => raw.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&').slice(0, 80);
+
+const NAME_QUERY = (radiusM: number, lat: number, lng: number, name: string) => {
+  const esc = escapeOverpassRegex(name);
+  return `[out:json][timeout:20];(
+  nwr["tourism"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
+  nwr["historic"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
+  nwr["natural"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
+  nwr["leisure"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
+  nwr["landuse"="conservation"]["name"~"${esc}",i](around:${radiusM},${lat},${lng});
+);out center 60;`;
+}
+
+async function overpassFallback(lat: number, lng: number, radiusM: number) {
+  return runOverpass(SWEEP_QUERY(radiusM, lat, lng));
 }
 
 Deno.serve(async (req) => {
@@ -77,6 +103,22 @@ Deno.serve(async (req) => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return Response.json({ error: 'lat & lng are required' }, { status: 400 });
   }
+  const radiusM = Math.round(radiusKm * 1000);
+
+  // Name search — live answer for "can I actually find X?". Never served from
+  // cache; straight to Overpass, deduped, notable-first, capped at 30.
+  const q = (url.searchParams.get('q') ?? '').trim();
+  if (q.length >= 2) {
+    const hits = (await runOverpass(NAME_QUERY(radiusM, lat, lng, q)))
+      .map((s: any) => ({ ...s, km: haversine(lat, lng, s.lat, s.lng) }))
+      .sort((a: any, b: any) => Number(b.notable) - Number(a.notable) || a.km - b.km)
+      .slice(0, 30);
+    return Response.json(
+      { source: 'search', attribution: '© OpenStreetMap contributors (ODbL)', spots: hits },
+      { headers: { 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' } },
+    );
+  }
+
   const dLat = radiusKm / 111, dLng = radiusKm / (111 * Math.max(Math.cos((lat * Math.PI) / 180), 0.01));
 
   // 1) cache lookup (bbox)

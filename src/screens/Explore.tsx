@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import { useLiveSpots } from '../lib/useLiveSpots';
-import { liveKindIcon, liveKindLabel, type LiveKind } from '../lib/live';
+import { liveKindIcon, liveKindLabel, searchLiveSpots, type LiveKind, type LiveSpot } from '../lib/live';
 
 const FEELINGS = [
   { id: 'peaceful', title: 'A little peace', sub: 'Somewhere calm and quiet.', fill: 'bg-figma-sage', kinds: ['park', 'natural', 'viewpoint'] as LiveKind[] },
@@ -38,6 +38,8 @@ export default function Explore() {
   const { refPoint, refLabel, usingDeviceLocation } = app;
   const [query, setQuery] = useState('');
   const [intent, setIntent] = useState<FeelingId | null>(null);
+  const [nameHits, setNameHits] = useState<LiveSpot[] | null>(null);
+  const [nameSearch, setNameSearch] = useState<'idle' | 'searching' | 'done' | 'error'>('idle');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -45,20 +47,45 @@ export default function Explore() {
     if (seed) { setQuery(seed); app.setChatSeed(null); }
   }, [app]);
 
-  const { spots, state, updatedAt } = useLiveSpots(refPoint, 25);
+  const { spots, state, updatedAt } = useLiveSpots(refPoint);
   const activeFeeling = intent ? FEELINGS.find((f) => f.id === intent) ?? null : null;
+
+  // Live name search — ask OSM directly for places whose name matches, so a find
+  // that didn't survive the area mix ("Lekki Conservation Centre") is still findable.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setNameHits(null);
+      setNameSearch('idle');
+      return;
+    }
+    setNameSearch('searching');
+    const ctl = new AbortController();
+    const timer = setTimeout(() => {
+      searchLiveSpots(refPoint, q, { radiusKm: 120, signal: ctl.signal })
+        .then((list) => { setNameHits(list); setNameSearch('done'); })
+        .catch(() => { setNameHits([]); setNameSearch('error'); });
+    }, 350);
+    return () => { clearTimeout(timer); ctl.abort(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, refPoint.lat, refPoint.lng]);
 
   const results = useMemo(() => {
     let list = [...spots].sort((a, b) => a.km - b.km);
-    if (activeFeeling) {
+    const q = query.trim().toLowerCase();
+    if (activeFeeling && !q) {
       const wanted = new Set<string>(activeFeeling.kinds);
       const matched = list.filter((s) => wanted.has(s.kind));
       list = intent === 'different' ? [...matched, ...list.filter((s) => s.notable && !wanted.has(s.kind))] : matched;
     }
-    const q = query.trim().toLowerCase();
-    if (q) list = list.filter((s) => `${s.name} ${liveKindLabel(s.kind)}`.toLowerCase().includes(q));
+    if (q) {
+      const local = list.filter((s) => `${s.name} ${liveKindLabel(s.kind)}`.toLowerCase().includes(q));
+      const seen = new Set(local.map((s) => s.id));
+      const remote = (nameHits ?? []).filter((s) => !seen.has(s.id));
+      list = [...local, ...remote].sort((a, b) => a.km - b.km);
+    }
     return list;
-  }, [spots, activeFeeling, intent, query]);
+  }, [spots, activeFeeling, intent, query, nameHits]);
 
   const searching = query.trim().length > 0 || !!intent;
 
@@ -136,7 +163,9 @@ export default function Explore() {
         {/* Result count */}
         <div className="mt-4 flex items-baseline justify-between">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">
-            {state === 'loading' ? 'Scanning OpenStreetMap…' : `${results.length} live place${results.length === 1 ? '' : 's'} across your whole area`}
+            {state === 'loading'
+              ? 'Scanning OpenStreetMap…'
+              : `${results.length} live place${results.length === 1 ? '' : 's'} across your whole area${query.trim().length >= 3 ? (nameSearch === 'searching' ? ' · searching by name…' : ' · includes live name search') : ''}`}
           </p>
           <button onClick={() => app.openChat(null)} className="text-[10px] font-extrabold uppercase tracking-wider text-tangerine-deep">Ask Lexo →</button>
         </div>
@@ -178,7 +207,7 @@ export default function Explore() {
           <div className="mt-10 flex flex-col items-center gap-3 text-center">
             <span className="text-4xl" aria-hidden>🗺️</span>
             <p className="font-display text-lg font-bold text-sage-900">{searching ? 'Nothing matches that — yet.' : 'Nothing named nearby — yet.'}</p>
-            <p className="max-w-[36ch] text-[12px] font-semibold text-ink-soft">OpenStreetMap is quiet here, or the filter is too tight. Widen it — live places are usually hiding in plain sight.</p>
+            <p className="max-w-[36ch] text-[12px] font-semibold text-ink-soft">OpenStreetMap is quiet here, or the filter is too tight. Widen it — live name search asks OSM directly, so refresh or try fewer words.</p>
             <button onClick={() => { setQuery(''); setIntent(null); }} className="tap mt-1 rounded-2xl bg-ink px-5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-paper">Widen the search</button>
           </div>
         )}

@@ -35,6 +35,7 @@ const HUBS = [ // [name, lat, lng] — radar sweep points, one Overpass query ea
   ['Cusco', -13.5319, -71.9675], ['Lima', -12.0464, -77.0428], ['Galapagos', -0.9538, -90.9656], ['Quito', -0.1807, -78.4678],
   ['Rio de Janeiro', -22.9068, -43.1729], ['Sao Paulo', -23.5505, -46.6333], ['Machu Picchu', -13.1631, -72.545],
   // Africa & Middle East
+  ['Lagos', 6.5244, 3.3792], ['Abuja', 9.0765, 7.3986], ['Port Harcourt', 4.8156, 7.0498], ['Kano', 12.0022, 8.5920],
   ['Cairo', 30.0444, 31.2357], ['Giza', 29.9773, 31.1325], ['Luxor', 25.6872, 32.6396], ['Marrakech', 31.6295, -7.9811],
   ['Fez', 34.0181, -5.0078], ['Cape Town', -33.9249, 18.4241], ['Victoria Falls', -17.9243, 25.8572], ['Nairobi', -1.2921, 36.8219],
   ['Zanzibar', -6.1659, 39.2026], ['Petra', 30.3285, 35.4444], ['Dubai', 25.2048, 55.2708], ['Jerusalem', 31.7683, 35.2137],
@@ -69,7 +70,8 @@ async function sweep(hub, attempt = 1) {
     nwr["tourism"~"^(attraction|museum|viewpoint|artwork|gallery|zoo)$"]["name"](around:${RADIUS_M},${hub.lat},${hub.lng});
     nwr["historic"]["name"](around:${RADIUS_M},${hub.lat},${hub.lng});
     nwr["natural"~"^(peak|waterfall|volcano|cave_entrance|beach|reef)$"]["name"](around:${RADIUS_M},${hub.lat},${hub.lng});
-    nwr["leisure"~"^(park|nature_reserve|garden)$"]["name"]["wikidata"](around:${RADIUS_M},${hub.lat},${hub.lng});
+    nwr["leisure"~"^(park|nature_reserve|garden)$"]["name"](around:${RADIUS_M},${hub.lat},${hub.lng});
+    nwr["landuse"="conservation"]["name"](around:${RADIUS_M},${hub.lat},${hub.lng});
   );out center 500;`;
   const res = await fetch(OVERPASS, { method: 'POST', body: q, headers: { 'content-type': 'text/plain' } });
   if (!res.ok) throw new Error(`${hub.name}: HTTP ${res.status} (attempt ${attempt})`);
