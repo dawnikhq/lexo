@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchLiveSpots, type LiveSpot } from './live';
+import { fetchLiveSpots, type LiveBBox, type LiveSpot } from './live';
 
 export interface LiveSpotsState {
   spots: LiveSpot[];
@@ -14,7 +14,8 @@ export interface LiveSpotsState {
  * public Overpass fallback and a 6h on-device cache — never static, never
  * hand-checked, always labelled unverified by the UI.
  */
-export function useLiveSpots(anchor: { lat: number; lng: number }, radiusKm = 90): LiveSpotsState {
+export function useLiveSpots(anchor: { lat: number; lng: number }, radiusKm = 90, bbox: LiveBBox | null = null): LiveSpotsState {
+  const bboxKey = bbox ? bbox.join(',') : '';
   const [spots, setSpots] = useState<LiveSpot[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
@@ -22,7 +23,7 @@ export function useLiveSpots(anchor: { lat: number; lng: number }, radiusKm = 90
   useEffect(() => {
     const ctl = new AbortController();
     setState('loading');
-    fetchLiveSpots(anchor, { radiusKm, signal: ctl.signal })
+    fetchLiveSpots(anchor, { radiusKm, signal: ctl.signal, bbox })
       .then((list) => {
         if (ctl.signal.aborted) return;
         setSpots(list);
@@ -32,7 +33,7 @@ export function useLiveSpots(anchor: { lat: number; lng: number }, radiusKm = 90
       .catch(() => { if (!ctl.signal.aborted) setState('error'); });
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anchor.lat, anchor.lng, radiusKm]);
+  }, [anchor.lat, anchor.lng, radiusKm, bboxKey]);
 
   return { spots, state, updatedAt };
 }

@@ -18,6 +18,11 @@ export const GLOBAL_SUGGESTIONS: GlobalLocation[] = [
   { id: 'toronto-ca', label: 'Toronto, Canada', country: 'Canada', lat: 43.6532, lng: -79.3832, source: 'search' },
   { id: 'cape-town-za', label: 'Cape Town, South Africa', country: 'South Africa', lat: -33.9249, lng: 18.4241, source: 'search' },
   { id: 'lagos-ng', label: 'Lagos, Nigeria', country: 'Nigeria', lat: 6.5244, lng: 3.3792, source: 'search' },
+  { id: 'ibadan-ng', label: 'Ibadan, Nigeria', country: 'Nigeria', lat: 7.3775, lng: 3.9470, source: 'search' },
+  { id: 'enugu-ng', label: 'Enugu, Nigeria', country: 'Nigeria', lat: 6.4584, lng: 7.5464, source: 'search' },
+  { id: 'kaduna-ng', label: 'Kaduna, Nigeria', country: 'Nigeria', lat: 10.5105, lng: 7.4165, source: 'search' },
+  { id: 'benin-city-ng', label: 'Benin City, Nigeria', country: 'Nigeria', lat: 6.3350, lng: 5.6037, source: 'search' },
+  { id: 'calabar-ng', label: 'Calabar, Nigeria', country: 'Nigeria', lat: 4.9757, lng: 8.3417, source: 'search' },
   { id: 'abuja-ng', label: 'Abuja, Nigeria', country: 'Nigeria', lat: 9.0765, lng: 7.3986, source: 'search' },
   { id: 'port-harcourt-ng', label: 'Port Harcourt, Nigeria', country: 'Nigeria', lat: 4.8156, lng: 7.0498, source: 'search' },
   { id: 'accra-gh', label: 'Accra, Ghana', country: 'Ghana', lat: 5.6037, lng: -0.187, source: 'search' },
@@ -34,14 +39,31 @@ interface NominatimItem {
   lon?: string;
   display_name?: string;
   name?: string;
+  class?: string;
+  type?: string;
+  addresstype?: string;
+  boundingbox?: [string, string, string, string];
   address?: {
     city?: string;
     town?: string;
     village?: string;
     suburb?: string;
     state?: string;
+    county?: string;
     country?: string;
   };
+}
+
+function parseBBox(item: NominatimItem): [number, number, number, number] | undefined {
+  const raw = item.boundingbox;
+  if (!raw || raw.length !== 4) return undefined;
+  const nums = raw.map(Number);
+  if (!nums.every(Number.isFinite)) return undefined;
+  const [south, north, west, east] = nums;
+  if (!(south < north && west < east)) return undefined;
+  // Beyond ~5° a footprint stops being useful for a sweep — fall back to radius.
+  if (north - south > 5 || east - west > 5) return undefined;
+  return [south, west, north, east];
 }
 
 function toLocation(item: NominatimItem): GlobalLocation | null {
@@ -49,7 +71,11 @@ function toLocation(item: NominatimItem): GlobalLocation | null {
   const lng = Number(item.lon);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const a = item.address ?? {};
-  const primary = a.city || a.town || a.village || a.suburb || item.name || (item.display_name ?? '').split(',')[0] || 'Somewhere';
+  const isRegion = item.addresstype === 'state' || item.addresstype === 'county' || item.addresstype === 'region'
+    || item.class === 'boundary';
+  const primary = (isRegion ? (a.state || a.county) : null)
+    || a.city || a.town || a.village || a.suburb || item.name
+    || (item.display_name ?? '').split(',')[0] || 'Somewhere';
   const country = a.country;
   const label = country && !primary.toLowerCase().includes(country.toLowerCase())
     ? `${primary}, ${country}`
@@ -61,6 +87,7 @@ function toLocation(item: NominatimItem): GlobalLocation | null {
     lat,
     lng,
     source: 'search',
+    bbox: parseBBox(item),
   };
 }
 
@@ -70,7 +97,8 @@ export async function searchLocations(query: string, signal?: AbortSignal): Prom
   if (q.length < 3) return [];
   const url = new URL('https://nominatim.openstreetmap.org/search');
   url.searchParams.set('format', 'jsonv2');
-  url.searchParams.set('limit', '6');
+  url.searchParams.set('limit', '8');
+  url.searchParams.set('dedupe', '1');
   url.searchParams.set('addressdetails', '1');
   url.searchParams.set('accept-language', 'en');
   url.searchParams.set('q', q);

@@ -12,14 +12,14 @@ type RankedSpot = LiveSpot & LiveScore;
  */
 export default function LiveForYou({ limit = 8, compact = false }: { limit?: number; compact?: boolean }) {
   const app = useApp();
-  const { refPoint, refLabel, profile, openChat, setChatSeed } = app;
+  const { refPoint, refLabel, refBBox, profile, openChat, setChatSeed } = app;
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [spots, setSpots] = useState<RankedSpot[]>([]);
 
   useEffect(() => {
     const ctl = new AbortController();
     setState('loading');
-    fetchLiveSpots(refPoint, { signal: ctl.signal })
+    fetchLiveSpots(refPoint, { signal: ctl.signal, bbox: refBBox })
       .then((list) => {
         const ranked = rankLiveSpots(list, profile).slice(0, limit);
         setSpots(ranked);
@@ -28,7 +28,7 @@ export default function LiveForYou({ limit = 8, compact = false }: { limit?: num
       .catch(() => setState('error'));
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refPoint.lat, refPoint.lng, limit]);
+  }, [refPoint.lat, refPoint.lng, limit, refBBox ? refBBox.join(',') : '']);
 
   const askLexo = (spot: RankedSpot) => {
     setChatSeed(`Live find near my anchor: ${spot.name} (${liveKindLabel(spot.kind)}, about ${spot.km < 1 ? 'under a kilometre' : `${spot.km.toFixed(1)} km`} away). What is it, and is it worth a stop? Be honest — you've never hand-checked it.`);
