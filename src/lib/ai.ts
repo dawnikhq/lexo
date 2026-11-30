@@ -42,7 +42,7 @@ Rules you never break:
 - No markdown headings or bold. Plain sentences, calm punctuation.
 - If the user may be driving, keep it to a couple of sentences and tell them to keep their eyes on the road.
 - If asked what you are: you're Lexo, not a generic chatbot — you help people notice live places near them.
-- When places are suggested, suggest ONLY the live finds listed in the prompt (real-time OpenStreetMap, unverified) or the place the person is looking at. Never invent a place, never recall a far-away favourite. Present live finds as live, unverified finds from across their whole area, and always suggest a double-check before committing.`;
+- When places are suggested, suggest ONLY the live finds listed in the prompt (real-time from the live map, unchecked) or the place the person is looking at. Never invent a place, never recall a far-away favourite. Present live finds as live, unchecked finds from across their whole area, and always suggest a double-check before committing.`;
 
 function profileSummary(p: DiscoveryProfile): string {
   if (!p.onboardingCompleted) return 'New user; no profile yet. Keep it broad and welcoming.';
@@ -208,7 +208,7 @@ export async function chatWithLexo(
   const driving = ctx.prefs.notifications.drivingMode || /\b(driving|on the road|in (the|my) car|at the wheel)\b/i.test(userText);
   const liveSpots = fed;
   const liveLine = liveSpots.length
-    ? `Live finds around the person right now — real-time from OpenStreetMap, unverified, from across the whole area around them:\n${liveSpots.map((s) => `- ${s.name} (${liveKindLabel(s.kind)}, ${s.km < 1 ? '<1 km' : `${s.km.toFixed(1)} km`} away${s.notable ? ', notable' : ''})`).join('\n')}\nIf suggesting places, suggest ONLY from this list, and say plainly they are live, unverified finds nearby.`
+    ? `Live finds around the person right now — real-time from the live map, unchecked, from across the whole area around them:\n${liveSpots.map((s) => `- ${s.name} (${liveKindLabel(s.kind)}, ${s.km < 1 ? '<1 km' : `${s.km.toFixed(1)} km`} away${s.notable ? ', notable' : ''})`).join('\n')}\nIf suggesting places, suggest ONLY from this list, and say plainly they are live, unchecked finds nearby.`
     : 'Live finds nearby right now: none — the radar came back empty or unreachable and I will not invent places. If they ask for somewhere to go, be honest: point them at Explore, and say the radar refreshes as they move.';
 
   const prompt = `${PERSONA}\n\nPerson profile: ${profileSummary(ctx.profile)}\nThey are near: ${ctx.ref.lat.toFixed(3)}, ${ctx.ref.lng.toFixed(3)}.\n${liveLine}\n${place ? `\nCurrent place context:\n${placeFacts(place)}\n` : ''}\nConversation so far:\n${recent || '(beginning)'}\n\nPerson: ${userText}\nLexo:${driving ? '\n(They may be driving — two short sentences max, no lists, no thinking prompts.)' : ''}`;
@@ -254,7 +254,7 @@ function offlineChatReply(
 
   const live = peekCachedLiveSpots(ref, 150).slice(0, 3);
   const liveLine = live.length
-    ? `Live, as of just now: ${live.map((s) => `${s.name} (${liveKindLabel(s.kind)})`).join(', ')} — real-time from OpenStreetMap, unverified, from across the whole area around them.`
+    ? `Live, as of just now: ${live.map((s) => `${s.name} (${liveKindLabel(s.kind)})`).join(', ')} — real-time from the live map, unchecked, from across the whole area around them.`
     : 'I don’t have any live spots cached at this moment — the radar refreshes as you move.';
 
   if (/\b(who|what) are you\b/.test(q)) {
@@ -280,7 +280,7 @@ function offlineChatReply(
       source: 'offline',
       placeIds: live.length ? live.map((s) => s.id) : undefined,
       text: live.length
-        ? `My offline brain can't invent gems — but the live radar can prove them. ${liveLine} Which mood are we after, and I'll help you narrow it?`
+        ? `My offline brain can't invent gems — but the live finds can prove them. ${liveLine} Which mood are we after, and I'll help you narrow it?`
         : `My offline brain can't invent gems either. ${liveLine} Tell me your mood and I'll tell you honestly what I can and can't back up.`,
     };
   }
@@ -301,7 +301,7 @@ function offlineChatReply(
   }
   return {
     source: 'offline',
-    text: "I might be on my offline brain right now, but the live radar still knows your neighbourhood. Ask me for somewhere calm, somewhere beautiful, or somewhere with a story — I'll answer from what's real around you.",
+    text: "I might be on my offline brain right now, but the live finds still know your neighbourhood. Ask me for somewhere calm, somewhere beautiful, or somewhere with a story — I'll answer from what's real around you.",
   };
 }
 

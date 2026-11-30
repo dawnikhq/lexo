@@ -81,7 +81,7 @@ export default function WalkCompanion() {
                       <a href={`https://www.google.com/maps/search/?api=1&query=${live.lat},${live.lng}`} target="_blank" rel="noreferrer" className="block text-left font-display text-[13px] font-bold leading-tight text-sage-900 hover:underline">{live.name}</a>
                       <button onClick={() => dismissWalkCard(c.id)} aria-label="Dismiss" className="tap h-6 w-6 shrink-0 rounded-full text-[12px] font-black leading-6 text-ink-soft">✕</button>
                     </div>
-                    <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[#1A73E8]">Live · {liveKindLabel(live.kind)} · {live.km < 1 ? '<1 km' : `${live.km.toFixed(1)} km`} · unverified</p>
+                    <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-[#1A73E8]">Live · {liveKindLabel(live.kind)} · {live.km < 1 ? '<1 km' : `${live.km.toFixed(1)} km`} · unchecked</p>
                     {c.text && <p className="mt-1 text-[10.5px] font-semibold leading-snug text-ink">{c.text}</p>}
                   </div>
                 </div>
@@ -123,14 +123,14 @@ export default function WalkCompanion() {
             <span aria-hidden className="text-[15px]">👣</span>
             <span className="min-w-0 flex-1">
               <span className="block text-[11.5px] font-extrabold text-sage-900">Near you now</span>
-              <span className="block text-[8px] font-bold uppercase tracking-[0.16em] text-ink-soft">{near.length === 0 ? 'No named live spots within 1.5 km — the streets stay honest and unwritten' : `${near.length} live spot${near.length === 1 ? '' : 's'} within 1.5 km · real-time · unverified`}</span>
+              <span className="block text-[8px] font-bold uppercase tracking-[0.16em] text-ink-soft">{near.length === 0 ? 'No named live spots within 1.5 km — the streets stay honest and unwritten' : `${near.length} live spot${near.length === 1 ? '' : 's'} within 1.5 km · real-time · unchecked`}</span>
             </span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 text-ink-soft transition-transform ${listOpen ? '' : 'rotate-180'}`}><path d="m6 9 6 6 6-6" /></svg>
           </button>
           {listOpen && (
             <div className="max-h-[34vh] overflow-y-auto no-scrollbar px-3 pb-[max(0.8rem,env(safe-area-inset-bottom))]">
               {near.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-ink/15 p-3 text-[11px] font-semibold text-ink-soft">Nothing named within 1.5 km on OpenStreetMap yet — walk on; the live radar keeps listening.</p>
+                <p className="rounded-2xl border border-dashed border-ink/15 p-3 text-[11px] font-semibold text-ink-soft">Nothing named within 1.5 km yet — walk on; Lexo keeps looking.</p>
               ) : (
                 <div className="space-y-1.5 pb-1">
                   {near.map((spot) => (
@@ -138,7 +138,7 @@ export default function WalkCompanion() {
                       <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#1A73E8]/8 text-2xl">{liveKindIcon(spot.kind)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[11px] font-extrabold text-sage-900">{spot.name}</span>
-                        <span className="block text-[8px] font-bold uppercase tracking-[0.14em] text-[#1A73E8]">Live · {liveKindLabel(spot.kind)} · unverified</span>
+                        <span className="block text-[8px] font-bold uppercase tracking-[0.14em] text-[#1A73E8]">Live · {liveKindLabel(spot.kind)} · unchecked</span>
                       </span>
                       <span className="shrink-0 rounded-full bg-[#1A73E8]/10 px-2 py-1 text-[9px] font-extrabold text-[#1A73E8]">{spot.km < 1 ? `${Math.round(spot.km * 1000)} m` : `${spot.km.toFixed(1)} km`}</span>
                     </a>

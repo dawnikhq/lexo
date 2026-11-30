@@ -28,7 +28,7 @@ export default function Terms() {
         <P>Notes you write are stored on your device. If you choose to share them, they may be shown to other explorers with attribution you control. Don’t post unlawful, private or harmful content; Lexo may hide notes that are reported and found to break that rule.</P>
 
         <H>4 · Acceptable use</H>
-        <P>Don’t scrape, resell or republish Lexo’s live data feeds in bulk; don’t misrepresent unverified finds as Lexo-verified; don’t use Lexo to trespass, harass or endanger anyone. Don’t break the law — the fun kind of unexpected doesn’t include that.</P>
+        <P>Don’t scrape, resell or republish Lexo’s live data feeds in bulk; don’t misrepresent unchecked finds as Lexo-verified; don’t use Lexo to trespass, harass or endanger anyone. Don’t break the law — the fun kind of unexpected doesn’t include that.</P>
 
         <H>5 · Open data licences</H>
         <P>Map data © OpenStreetMap contributors, Open Database License (ODbL). ODbL requires share-alike for derived databases — the Lexo world cache carries the same attribution. Wikipedia text is CC BY-SA; we link rather than copy. Open-Meteo weather CC BY 4.0.</P>

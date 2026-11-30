@@ -385,8 +385,11 @@ export async function fetchLiveSpots(
     const spots = diversify(merged.map((s) => ({ ...s, km: haversineKm(anchor, s) })), MAX_RESULTS)
       .map(({ km: _km, ...rest }) => rest);
 
-    cache[cell] = { ts: Date.now(), radiusM, spots };
-    writeCache(cache);
+    // Never cache an empty sweep — a quiet day must not poison the radar for 6 h
+    if (spots.length) {
+      cache[cell] = { ts: Date.now(), radiusM, spots };
+      writeCache(cache);
+    }
     return withDistance(spots, anchor);
   } catch (err) {
     // Offline / endpoint down / rate-limited — fall back to whatever we cached.

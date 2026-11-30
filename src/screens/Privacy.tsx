@@ -37,7 +37,7 @@ export default function Privacy() {
 
         <H>What leaves your device, and to whom</H>
         <UL items={[
-          'OpenStreetMap/Overpass (live radar): a request for named places within a radius of your anchor, with coordinates rounded to ~1 km — never a precise trail',
+          'Open map data, served via OpenStreetMap/Overpass (live finds): a request for named places within a radius of your anchor, with coordinates rounded to ~1 km — never a precise trail',
           'Nominatim/OpenStreetMap (location search): the text you type (e.g. “Lagos”), never your GPS',
           'Open-Meteo (weather): your anchor coordinates for current conditions',
           'Wikipedia (story links): nothing unless you open a linked article; your browser then talks to Wikipedia directly',
@@ -48,7 +48,7 @@ export default function Privacy() {
         <P>No advertising identifiers. No cross-site trackers. No sale or rental of personal data — there isn’t a dossier to sell.</P>
 
         <H>The live world cache</H>
-        <P>Lexo keeps a small server-side cache of public OpenStreetMap POIs (via Supabase) so the live radar gets faster with use. It contains only public map data — names, kinds, coordinates, Wikipedia flags. No user data, ever, enters that table.</P>
+        <P>Lexo keeps a small server-side cache of public map places (names, kinds, coordinates — via our Supabase service, OpenStreetMap data) so live finds get faster with use. It contains only public map data — names, kinds, coordinates, Wikipedia flags. No user data, ever, enters that table.</P>
 
         <H>Your controls</H>
         <UL items={[

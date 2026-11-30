@@ -61,7 +61,7 @@ export default function MapScreen() {
   }, [activeTrip?.destId, activeTrip?.startLat, activeTrip?.startLng, tripDest?.lat, tripDest?.lng, refPoint.lat, refPoint.lng, refLabel]);
 
   const liveNote = liveState === 'error'
-    ? 'Live radar unreachable — the map still works.'
+    ? 'Fresh finds couldn’t load — the map still works.'
     : liveState === 'empty'
       ? 'Nothing named nearby yet.'
       : `${spots.length} around you`;
@@ -83,7 +83,7 @@ export default function MapScreen() {
             <li key={i} className="h-[74px] animate-pulse rounded-3xl border border-ink/8 bg-ink/5" />
           ))}
           {liveState === 'error' && (
-            <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Live radar can’t reach OpenStreetMap from here. The map and your saved world still work — the radar catches up when you’re back online.</li>
+            <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Fresh finds couldn’t load from here. The map and your saved world still work — finds catch up when you’re back online.</li>
           )}
           {liveState === 'empty' && (
             <li className="rounded-3xl border border-ink/10 bg-cream p-4 text-[11.5px] font-semibold leading-relaxed text-ink-soft">Nothing named nearby yet.</li>
@@ -197,7 +197,7 @@ export default function MapScreen() {
               <p className="min-w-0 flex-1 truncate text-[9px] font-extrabold uppercase tracking-[0.18em] text-[#1A73E8]">{liveNote}</p>
             </div>
             <div className="max-h-40 overflow-y-auto no-scrollbar">
-              {liveState === 'loading' && <p className="px-4 py-3 text-[11px] font-semibold text-ink-soft">Scanning OpenStreetMap around {usingDeviceLocation ? 'you' : refLabel.split(',')[0]}…</p>}
+              {liveState === 'loading' && <p className="px-4 py-3 text-[11px] font-semibold text-ink-soft">Sniffing around for fresh finds around {usingDeviceLocation ? 'you' : refLabel.split(',')[0]}…</p>}
               {(liveState === 'error' || liveState === 'empty') && <p className="px-4 py-3 text-[11px] font-semibold leading-snug text-ink-soft">{liveNote}</p>}
               {topSpots.slice(0, 5).map((spot) => (
                 <button key={spot.id} onClick={() => askAbout(spot)} className="flex w-full items-center gap-2.5 border-b border-ink/6 px-4 py-2.5 text-left last:border-b-0 active:bg-cream">
