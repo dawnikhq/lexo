@@ -24,7 +24,7 @@ export interface NotableSpot {
 }
 
 const ENDPOINT = 'https://query.wikidata.org/sparql';
-const CACHE_KEY = 'lexo.notable.v1';
+const CACHE_KEY = 'lexo.notable.v2';
 const TTL_MS = 24 * 3600 * 1000;
 const MAX_RESULTS = 30;
 

@@ -204,7 +204,9 @@ export async function fetchLiveSpots(
   const cell = cellKey(anchor);
   const cache = readCache();
   const hit = cache[cell];
-  if (hit && Date.now() - hit.ts < CACHE_TTL_MS) {
+  // A cached cell only counts if it covers at least the requested sweep —
+  // a 25 km scan from before the whole-area upgrade must not masquerade as one.
+  if (hit && hit.radiusM >= radiusM && Date.now() - hit.ts < CACHE_TTL_MS) {
     return withDistance(hit.spots, anchor);
   }
   try {

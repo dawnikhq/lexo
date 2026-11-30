@@ -29,7 +29,7 @@ const KEY = (ENV.VITE_OPENTRIPMAP_API_KEY ?? '').trim();
 
 export const opentripmapConfigured = Boolean(KEY);
 
-const CACHE_KEY = 'lexo.otm.v1';
+const CACHE_KEY = 'lexo.otm.v2';
 const TTL_MS = 12 * 3600 * 1000;
 const cacheCell = (lat: number, lng: number) => `${lat.toFixed(1)},${lng.toFixed(1)}`;
 
