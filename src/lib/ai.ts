@@ -18,7 +18,7 @@ import {
 import { getFirebaseApp, ensureAppCheck, isFirebaseConfigured, CLOUD_MODEL } from './firebase';
 import { aiCacheGet, aiCacheSet, loadSaved } from './storage';
 import { PLACE_MAP } from '../data/places';
-import { peekCachedLiveSpots, liveKindLabel } from './live';
+import { peekCachedLiveSpots, liveKindLabel, fetchLiveSpots } from './live';
 import type { AiMode, AiSource, AnswerSource, DiscoveryProfile, Place, Prefs, ChatMessage } from '../types';
 
 export interface LexoAnswer {
@@ -120,6 +120,28 @@ async function ask(prompt: string, mode: AiMode): Promise<LexoAnswer> {
   return { text, source };
 }
 
+/**
+ * Feed Lexo the real radar. The device cache is preferred; when it's cold
+ * (first question of the session, cleared cache), pull one live sweep so the
+ * prompt carries actual finds instead of an empty bracket. Bounded by a hard
+ * timeout so a slow upstream never stalls the chat bubble.
+ */
+async function fedLiveSpots(ref: { lat: number; lng: number }, max = 8) {
+  const cached = peekCachedLiveSpots(ref, 150).slice(0, max);
+  if (cached.length) return cached;
+  try {
+    const list = await Promise.race([
+      fetchLiveSpots(ref, { radiusKm: 90 }),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('live radar timeout')), 14_000)),
+    ]);
+    // fetchLiveSpots populates the on-device cache; read it back so distances/order stay consistent
+    const warm = peekCachedLiveSpots(ref, 150).slice(0, max);
+    return warm.length ? warm : list.slice(0, max);
+  } catch {
+    return []; // stay honest — the prompt will say the radar has nothing real right now
+  }
+}
+
 /* ── Public API ────────────────────────────────────────────────────────── */
 
 function getCached(key: string, ttlMs: number): LexoAnswer | null {
@@ -172,7 +194,8 @@ export async function chatWithLexo(
   userText: string,
   ctx: { placeId?: string | null; profile: DiscoveryProfile; prefs: Prefs; ref: { lat: number; lng: number } },
 ): Promise<LexoAnswer> {
-  const recs = maybeRecommendations(userText, ctx.ref);
+  const fed = await fedLiveSpots(ctx.ref);
+  const recs = maybeRecommendations(userText, ctx.ref, fed);
   const place = ctx.placeId ? PLACE_MAP[ctx.placeId] : null;
 
   if (!isFirebaseConfigured) return offlineChatReply(userText, { ...ctx, place });
@@ -183,10 +206,10 @@ export async function chatWithLexo(
     .join('\n');
 
   const driving = ctx.prefs.notifications.drivingMode || /\b(driving|on the road|in (the|my) car|at the wheel)\b/i.test(userText);
-  const liveSpots = peekCachedLiveSpots(ctx.ref, 150).slice(0, 8);
+  const liveSpots = fed;
   const liveLine = liveSpots.length
     ? `Live finds around the person right now — real-time from OpenStreetMap, unverified, from across the whole area around them:\n${liveSpots.map((s) => `- ${s.name} (${liveKindLabel(s.kind)}, ${s.km < 1 ? '<1 km' : `${s.km.toFixed(1)} km`} away${s.notable ? ', notable' : ''})`).join('\n')}\nIf suggesting places, suggest ONLY from this list, and say plainly they are live, unverified finds nearby.`
-    : 'Live finds nearby right now: none loaded yet (the radar refreshes as the person moves). Never invent places — say plainly that you don’t have anything real to point to right now.';
+    : 'Live finds nearby right now: none — the radar came back empty or unreachable and I will not invent places. If they ask for somewhere to go, be honest: point them at Explore, and say the radar refreshes as they move.';
 
   const prompt = `${PERSONA}\n\nPerson profile: ${profileSummary(ctx.profile)}\nThey are near: ${ctx.ref.lat.toFixed(3)}, ${ctx.ref.lng.toFixed(3)}.\n${liveLine}\n${place ? `\nCurrent place context:\n${placeFacts(place)}\n` : ''}\nConversation so far:\n${recent || '(beginning)'}\n\nPerson: ${userText}\nLexo:${driving ? '\n(They may be driving — two short sentences max, no lists, no thinking prompts.)' : ''}`;
 
@@ -210,11 +233,12 @@ export async function chatWithLexo(
 function maybeRecommendations(
   text: string,
   ref: { lat: number; lng: number },
+  fed?: Array<{ id: string }>,
 ): { ids: string[] } | null {
   if (!/\b(somewhere|anywhere|where (can|should)|recommend|suggest|find me|take me|go (to|somewhere)|places? (to|for|near|around)|afternoon|weekend|date|with (my )?(kids|family|friends)|chill|hang out|near me|around here|nearby)\b/i.test(text)) {
     return null;
   }
-  const live = peekCachedLiveSpots(ref, 150).slice(0, 3);
+  const live = (fed ?? peekCachedLiveSpots(ref, 150)).slice(0, 3);
   return live.length ? { ids: live.map((s) => s.id) } : null;
 }
 

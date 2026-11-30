@@ -50,14 +50,33 @@ const haversine = (lat1: number, lng1: number, lat2: number, lng2: number) => {
   return 2 * R * Math.asin(Math.sqrt(a));
 };
 
+const OVERPASS_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
+
 async function runOverpass(ql: string) {
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-    body: 'data=' + encodeURIComponent(ql),
-  });
-  if (!res.ok) return [];
-  const json = await res.json();
+  let json: any = null;
+  for (const mirror of OVERPASS_MIRRORS) {
+    try {
+      const res = await fetch(mirror, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'User-Agent': 'LexoPOI/1.0 (+https://lexo-dawnik.vercel.app)',
+          'Accept': 'application/json',
+        },
+        body: 'data=' + encodeURIComponent(ql),
+      });
+      if (!res.ok) { console.error('overpass upstream HTTP', res.status, 'from', mirror); continue; }
+      json = await res.json();
+      break;
+    } catch (err) {
+      console.error('overpass upstream error from', mirror, String(err));
+    }
+  }
+  if (!json) return [];
   return (json.elements ?? []).filter((el: any) => el.tags?.name).map((el: any) => ({
     id: `osm/${el.type}/${el.id}`,
     name: el.tags.name,
