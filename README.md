@@ -99,7 +99,7 @@ src/
 
 | Criterion | Where to look |
 | --- | --- |
-| **Technological implementation** | `src/lib/ai.ts` — InferenceMode.PREFER_ON_DEVICE + ONLY_ON_DEVICE + ONLY_IN_CLOUD; `inferenceSource` surfaced in the UI on every AI response; App Check wired in `src/lib/firebase.ts`; ranking runs on-device; Leaflet map; cached AI responses |
+| **Technological implementation** | `src/lib/ai.ts` — InferenceMode.PREFER_ON_DEVICE + ONLY_ON_DEVICE + ONLY_IN_CLOUD; `inferenceSource` surfaced in the UI on every AI response; App Check wired in `src/lib/firebase.ts`; ranking runs on-device; MapLibre GL map; Uber H3 hex coverage grid (Apache-2.0, computed on-device); cached AI responses |
 | **Design** | The full product: onboarding → discovery → place → journey → saved → profile; coherent personality (mascot, copy, empty states, error states, driving guard) |
 | **Potential impact** | Designed around a real, universal problem (the discovery tax — hours of research for one outing) with a a hand-checked world guide instead of invented POIs; works offline for low-data settings |
 | **Quality of the idea** | A discovery companion that understands *the person × the environment × the moment* — not a POI search. Hybrid inference is load-bearing: private on-device chat + deep cloud stories |

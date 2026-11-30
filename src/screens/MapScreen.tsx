@@ -36,6 +36,7 @@ export default function MapScreen() {
   const prevFixRef = useRef<LatLng | null>(null);
   const directionalRef = useRef(false);
   const [showLive, setShowLive] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
   const [liveSpots, setLiveSpots] = useState<LiveSpot[]>([]);
   const [liveState, setLiveState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const [category, setCategory] = useState<PlaceCategory | 'all'>('all');
@@ -402,6 +403,41 @@ export default function MapScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showLive, provider, refPoint.lat, refPoint.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* ── H3 coverage grid (Uber H3) — optional hex layer, computed on-device ── */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    let cancelled = false;
+    const removeLayers = () => {
+      try {
+        if (map.getLayer('h3-grid-line')) map.removeLayer('h3-grid-line');
+        if (map.getLayer('h3-grid-fill')) map.removeLayer('h3-grid-fill');
+        if (map.getSource('h3-grid')) map.removeSource('h3-grid');
+      } catch { /* style mid-swap — safe to ignore */ }
+    };
+    removeLayers();
+    if (!showGrid || provider !== 'maplibre') return;
+    const add = async () => {
+      try {
+        const { buildHexGrid } = await import('../lib/hexgrid');
+        if (cancelled) return;
+        const m = mapRef.current;
+        if (!m) return;
+        const { geojson } = buildHexGrid({ lat: refPoint.lat, lng: refPoint.lng }, 25);
+        removeLayers();
+        m.addSource('h3-grid', { type: 'geojson', data: geojson });
+        m.addLayer({ id: 'h3-grid-fill', type: 'fill', source: 'h3-grid', paint: { 'fill-color': '#1A73E8', 'fill-opacity': 0.08 } });
+        m.addLayer({ id: 'h3-grid-line', type: 'line', source: 'h3-grid', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1A73E8', 'line-width': 1.5, 'line-opacity': 0.55 } });
+      } catch {
+        // h3-js failed to load or WebGL refused the layer — the map stays fully usable.
+        app.toast('Hex grid unavailable on this device', '⬡');
+      }
+    };
+    if (map.isStyleLoaded()) { void add(); } else map.once('style.load', () => { void add(); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showGrid, provider, refPoint.lat, refPoint.lng, styleGen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const MORE_CATS: PlaceCategory[] = ['beaches', 'culture', 'history', 'scenic', 'recreation'];
   const selected = (selectedId && PLACE_MAP[selectedId] && visible.some((p) => p.id === selectedId) ? PLACE_MAP[selectedId] : visible[0]) ?? null;
   const selectedKm = selected ? haversineKm(guideRef, selected) : 0;
@@ -544,6 +580,9 @@ export default function MapScreen() {
           <button onClick={() => setSavedOnly((v) => !v)} aria-pressed={savedOnly} className={`tap shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${savedOnly ? 'bg-ink text-paper' : 'bg-cream/95 text-ink'}`}>Saved</button>
           <button onClick={() => { if (provider === 'google') { setProvider('maplibre'); app.toast('Live radar needs the Lexo map — switched for you', '📡'); } setShowLive((v) => !v); }} aria-pressed={showLive && provider === 'maplibre'} className={`tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${showLive && provider === 'maplibre' ? 'bg-azure text-white' : 'bg-cream/95 text-azure'}`}>
             {liveState === 'loading' ? <span className="h-3 w-3 animate-spin rounded-full border border-current border-t-transparent" aria-hidden /> : <span aria-hidden>📡</span>}Live radar
+          </button>
+          <button onClick={() => { if (provider === 'google') { setProvider('maplibre'); app.toast('H3 grid needs the Lexo map — switched for you', '⬡'); } setShowGrid((v) => !v); }} aria-pressed={showGrid && provider === 'maplibre'} title="Hex coverage grid — Uber H3, computed on-device" className={`tap flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[11.5px] font-semibold shadow-sm ${showGrid && provider === 'maplibre' ? 'bg-azure text-white' : 'bg-cream/95 text-azure'}`}>
+            <span aria-hidden>⬡</span>H3 grid
           </button>
         </div>
         {showMoreCats && (

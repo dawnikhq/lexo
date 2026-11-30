@@ -2,7 +2,7 @@
 
 **Project name:** Lexo — a more human way to experience the world
 **Platform:** Web (Chrome)
-**Built with:** Firebase AI Logic (hybrid inference) · Gemini Nano (on-device) · Gemini 2.5 Flash (cloud fallback) · Firebase App Check · React · TypeScript · Vite · Leaflet · OpenStreetMap
+**Built with:** Firebase AI Logic (hybrid inference) · Gemini Nano (on-device) · Gemini 3.8 Flash (cloud path) · Firebase App Check · React · TypeScript · Vite · MapLibre GL · Uber H3 · OpenStreetMap · OSRM routing
 
 ## What it does
 
