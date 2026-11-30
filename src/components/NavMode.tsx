@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useApp } from '../state/AppContext';
 import { PLACE_MAP } from '../data/places';
 import { getOsrmRoute, straightRoute, maneuverRotation, type NavRoute } from '../lib/routing';
 import { haversineKm, formatDistance, destinationPoint, type LatLng } from '../lib/geo';
+import { routeProgress, smoothSpeed, effectiveSpeedKmh, OFF_ROUTE_M } from '../lib/liveNav';
+import { fetchTrafficEstimate, trafficLevel, type TrafficEstimate } from '../lib/traffic';
 import { speak, stopSpeaking } from '../lib/voice';
 import { placeRating } from '../lib/storage';
 import Mascot from './Mascot';
@@ -34,7 +36,7 @@ const bearingBetween = (a: LatLng, b: LatLng): number => {
  */
 export default function NavMode() {
   const app = useApp();
-  const { activeTrip, tripFix, endTrip, openCopilot, voiceOn, setVoiceOn, tripFeed, openOverlay, navOpen, closeNav } = app;
+  const { activeTrip, tripFix, endTrip, openCopilot, voiceOn, setVoiceOn, tripFeed, openOverlay, navOpen, closeNav, toast } = app;
   const dest = activeTrip ? PLACE_MAP[activeTrip.destId] : null;
 
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -58,6 +60,11 @@ export default function NavMode() {
   const [mapReady, setMapReady] = useState(false);
   const [mapFatal, setMapFatal] = useState(false);
   const [maneuver, setManeuver] = useState<{ text: string; rotation: number | null; distanceM: number; roundabout: boolean } | null>(null);
+  const [traffic, setTraffic] = useState<TrafficEstimate | null>(null);
+  const [rerouting, setRerouting] = useState(false);
+  const speedEmaRef = useRef<number | null>(null);
+  const offRouteCountRef = useRef(0);
+  const lastRerouteAtRef = useRef(0);
 
   const start = activeTrip ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null;
   const pos = tripFix ? { lat: tripFix.lat, lng: tripFix.lng } : start;
@@ -69,6 +76,11 @@ export default function NavMode() {
     stepIndexRef.current = 0;
     spokenFarRef.current = new Set();
     spokenNowRef.current = new Set();
+    speedEmaRef.current = null;
+    offRouteCountRef.current = 0;
+    lastRerouteAtRef.current = 0;
+    setTraffic(null);
+    setRerouting(false);
   }, [activeTrip?.startedAt]);
 
   // ── Route: paint the straight shot instantly, upgrade to real road geometry when OSRM answers ──
@@ -224,6 +236,27 @@ export default function NavMode() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pos?.lat, pos?.lng, heading, follow]);
 
+  // ── Smoothed speed for the live ETA ─────────────────────────────────────
+  useEffect(() => {
+    if (!tripFix) return;
+    speedEmaRef.current = smoothSpeed(speedEmaRef.current, tripFix.speedKmh);
+  }, [tripFix]);
+
+  // ── Live traffic estimate — Google duration_in_traffic when configured ──
+  useEffect(() => {
+    if (!activeTrip || !dest) return;
+    const startPt = { lat: activeTrip.startLat, lng: activeTrip.startLng };
+    const endPt = { lat: dest.lat, lng: dest.lng };
+    let cancelled = false;
+    const pull = () => {
+      void fetchTrafficEstimate(tripFix ?? startPt, endPt).then((est) => { if (!cancelled && est) setTraffic(est); });
+    };
+    pull();
+    const id = window.setInterval(pull, 3 * 60_000);
+    return () => { cancelled = true; window.clearInterval(id); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTrip?.startedAt, dest?.id]);
+
   // ── Heading from successive fixes ───────────────────────────────────────
   useEffect(() => {
     if (!tripFix) return;
@@ -262,6 +295,48 @@ export default function NavMode() {
       speak(`You have arrived at ${dest?.name ?? 'your destination'}.`);
     }
   }, [route, pos?.lat, pos?.lng, voiceOn, dest]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Manual/auto re-route when the driver leaves the road ───────────────
+  const reroute = useCallback(async () => {
+    if (rerouting || !dest) return;
+    const from = tripFix ? { lat: tripFix.lat, lng: tripFix.lng }
+      : activeTrip ? { lat: activeTrip.startLat, lng: activeTrip.startLng } : null;
+    if (!from) return;
+    setRerouting(true);
+    try {
+      const r = await getOsrmRoute(from, { lat: dest.lat, lng: dest.lng }, dest.name);
+      routeRef.current = r;
+      setRoute(r);
+      stepIndexRef.current = 0;
+      spokenFarRef.current = new Set();
+      spokenNowRef.current = new Set();
+      offRouteCountRef.current = 0;
+      lastRerouteAtRef.current = Date.now();
+      toast('Rerouted — new road painted', '🧭');
+    } catch {
+      toast('Couldn’t reach the routing service — staying on the current route', '📡');
+    } finally {
+      setRerouting(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rerouting, dest?.id, tripFix?.lat, tripFix?.lng, activeTrip?.startLat, activeTrip?.startLng]);
+
+  // sustained off-route (4 consecutive fixes ≈ 8–12 s) → auto re-route, max once per 45 s
+  useEffect(() => {
+    if (!route || !pos) return;
+    const prog = routeProgress(route.geometry, pos);
+    const off = prog?.offRouteM ?? 0;
+    if (off > OFF_ROUTE_M && prog && prog.distAlongM > 60) {
+      offRouteCountRef.current += 1;
+      if (offRouteCountRef.current >= 4 && Date.now() - lastRerouteAtRef.current > 45_000) {
+        offRouteCountRef.current = 0;
+        void reroute();
+      }
+    } else {
+      offRouteCountRef.current = 0;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos?.lat, pos?.lng, route]);
 
   // ── Passing-place popups land on the road itself ────────────────────────
   useEffect(() => {
@@ -303,18 +378,23 @@ export default function NavMode() {
 
   useEffect(() => () => stopSpeaking(), []);
 
-  // ── Remaining stats ─────────────────────────────────────────────────────
+  // ── Remaining stats — live: polyline progress + smoothed GPS speed ──────
   const stats = useMemo(() => {
     if (!route || !dest || !pos) return null;
-    const straight = haversineKm({ lat: activeTrip!.startLat, lng: activeTrip!.startLng }, dest);
-    const detour = Math.min(1.8, Math.max(1, straight > 0.2 ? route.distanceKm / straight : 1));
-    const remainingKm = Math.max(0, Math.min(route.distanceKm, haversineKm(pos, dest) * detour));
-    const frac = route.distanceKm > 0 ? remainingKm / route.distanceKm : 0;
-    const remainingMin = Math.max(1, Math.round(route.durationMin * frac));
+    const prog = routeProgress(route.geometry, pos);
+    const totalM = Math.max(1, route.distanceKm * 1000);
+    const remainingM = prog ? Math.min(prog.distRemainingM, totalM) : haversineKm(pos, dest) * 1000;
+    const routeAvgKmh = route.durationMin > 0 ? route.distanceKm / (route.durationMin / 60) : 30;
+    const effKmh = effectiveSpeedKmh(speedEmaRef.current, routeAvgKmh);
+    // Google's duration_in_traffic vs free-flow scales the live estimate
+    const trafficScale = traffic?.baseDurationSec && traffic.baseDurationSec > 0
+      ? Math.min(2.5, Math.max(1, traffic.durationSec / traffic.baseDurationSec))
+      : 1;
+    const remainingMin = Math.max(1, Math.round(((remainingM / (effKmh / 3.6)) / 60) * trafficScale));
     const arrival = new Date(Date.now() + remainingMin * 60_000);
-    const progress = route.distanceKm > 0 ? 1 - frac : 0;
-    return { remainingKm, remainingMin, arrival, progress };
-  }, [route, dest, pos?.lat, pos?.lng, activeTrip]); // eslint-disable-line react-hooks/exhaustive-deps
+    const progress = Math.min(1, Math.max(0, 1 - remainingM / totalM));
+    return { remainingKm: remainingM / 1000, remainingMin, arrival, progress, offRouteM: prog?.offRouteM ?? 0 };
+  }, [route, dest, pos?.lat, pos?.lng, activeTrip, traffic]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!navOpen || !activeTrip || !dest) return null;
 
@@ -398,7 +478,7 @@ export default function NavMode() {
           <div className="mt-2 flex items-end justify-between gap-3">
             <div>
               <p className="font-display text-[30px] font-bold leading-none text-sage-900">{stats ? stats.arrival.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '--:--'}</p>
-              <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">Arrival · est.</p>
+              <p className="mt-1 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" /></span>Arrival · live</p>
             </div>
             <div className="text-center">
               <p className="font-display text-[22px] font-bold leading-none text-tangerine-deep">{stats ? `${stats.remainingMin}` : '–'}<span className="text-[12px]"> min</span></p>
@@ -409,7 +489,27 @@ export default function NavMode() {
               <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink-soft">To go</p>
             </div>
           </div>
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
+          <div className="mt-2 flex min-h-[22px] flex-wrap items-center gap-1.5">
+            <span className="rounded-full border border-ink/10 bg-paper px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.16em] text-ink-soft">ETA updates as you drive</span>
+            {traffic && (() => {
+              const lvl = trafficLevel(traffic);
+              const delayMin = Math.round((traffic.delaySec ?? 0) / 60);
+              const tone = lvl === 'clear' ? 'text-emerald-700 border-emerald-600/30 bg-emerald-50'
+                : lvl === 'normal' ? 'text-emerald-700 border-emerald-600/30 bg-emerald-50'
+                : lvl === 'busy' ? 'text-amber-800 border-amber-500/40 bg-amber-50'
+                : 'text-red-800 border-red-500/40 bg-red-50';
+              const label = lvl === 'clear' ? 'Live traffic · clear run'
+                : lvl === 'normal' ? `Live traffic · +${delayMin} min`
+                : `Live traffic · +${delayMin} min delay`;
+              return <span className={`rounded-full border px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.16em] ${tone}`}>{label}</span>;
+            })()}
+            {stats && stats.offRouteM > OFF_ROUTE_M && (
+              <button onClick={() => void reroute()} disabled={rerouting} className="tap rounded-full border border-tangerine/50 bg-tangerine px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.16em] text-honey disabled:opacity-60">
+                {rerouting ? 'Rerouting…' : 'Off route · Reroute →'}
+              </button>
+            )}
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
             <div className="h-full rounded-full bg-tangerine transition-[width] duration-500" style={{ width: `${Math.round((stats?.progress ?? 0) * 100)}%` }} />
           </div>
           <button onClick={endTrip} className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-tangerine py-3.5 font-display text-[15px] font-bold text-honey">

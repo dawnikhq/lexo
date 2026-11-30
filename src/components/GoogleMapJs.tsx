@@ -56,6 +56,8 @@ export default function GoogleMapJs({
   const unavailableRef = useRef(false);
   const wasDirectionalRef = useRef(false);
   const [booted, setBooted] = useState(false);
+  const [trafficOn, setTrafficOn] = useState(false);
+  const trafficLayerRef = useRef<google.maps.TrafficLayer | null>(null);
 
   const fail = () => {
     if (unavailableRef.current) return;
@@ -252,5 +254,31 @@ export default function GoogleMapJs({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [directional, liveFix?.lat, liveFix?.lng, heading, walkMode, booted]);
 
-  return <div ref={containerRef} className="absolute inset-0 z-0" role="application" aria-label="Google map — Lexo ranked places" />;
+  // ── Live traffic overlay (Google) — toggled from the corner button ─────
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !booted) return;
+    if (!trafficLayerRef.current) trafficLayerRef.current = new google.maps.TrafficLayer();
+    trafficLayerRef.current.setMap(trafficOn ? map : null);
+    return () => { /* layer detached on toggle/unmount below */ };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trafficOn, booted]);
+
+  useEffect(() => () => { trafficLayerRef.current?.setMap(null); }, []);
+
+  return (
+    <div className="absolute inset-0 z-0">
+      <div ref={containerRef} className="absolute inset-0" role="application" aria-label="Google map — Lexo ranked places" />
+      {booted && (
+        <button
+          onClick={() => setTrafficOn((v) => !v)}
+          aria-pressed={trafficOn}
+          title="Toggle live traffic"
+          className={`tap absolute right-3 top-3 z-10 rounded-full px-3.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.16em] shadow-lg backdrop-blur ${trafficOn ? 'bg-[#1A73E8] text-white' : 'bg-cream/95 text-ink'}`}
+        >
+          Traffic
+        </button>
+      )}
+    </div>
+  );
 }
